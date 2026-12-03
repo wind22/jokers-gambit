@@ -1,0 +1,13 @@
+{
+  "params": {
+    "startingHands": { "label": "每关出牌次数", "min": 2, "max": 7, "step": 1, "value": 4 },
+    "startingDiscards": { "label": "每关弃牌次数", "min": 1, "max": 6, "step": 1, "value": 3 },
+    "anteScale": { "label": "盲注目标倍率", "min": 0.6, "max": 1.8, "step": 0.1, "value": 1.0 },
+    "animSpeed": { "label": "跳分动画速度", "min": 0.5, "max": 2.5, "step": 0.25, "value": 1.0 }
+  },
+  "presets": [
+    { "name": "白注 · 标准 (10万)", "values": { "startingHands": 4, "startingDiscards": 3, "anteScale": 1.0, "animSpeed": 1.0 } },
+    { "name": "绿注 · 进阶 (20万)", "values": { "startingHands": 4, "startingDiscards": 3, "anteScale": 1.25, "animSpeed": 1.25 } },
+    { "name": "金注 · 地狱 (40万)", "values": { "startingHands": 4, "startingDiscards": 2, "anteScale": 1.5, "animSpeed": 1.5 } }
+  ]
+}

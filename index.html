@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小丑狂牌 · Joker's Gambit</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./deck-viewer.css" />
+</head>
+<body>
+  <div id="game" class="om-game-root">
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+    <!-- Main Playing Layout -->
+    <div id="app-shell" class="app-shell">
+      <!-- Left CRT Score & Run HUD Sidebar -->
+      <aside class="sidebar">
+        <div class="blind-panel" id="blind-panel">
+          <div class="blind-header">
+            <span class="blind-tag" id="blind-tag">底注 1 · 小盲注</span>
+            <span class="blind-reward" id="blind-reward">奖励 $3</span>
+          </div>
+          <div class="blind-title-row">
+            <div class="blind-chip-emblem" id="blind-emblem">♠</div>
+            <div class="blind-target-box">
+              <div class="tiny-label">至少得分 · <span id="stake-pill-hud">白注</span></div>
+              <div class="target-score" id="target-score">300</div>
+            </div>
+          </div>
+          <div class="boss-banner hidden" id="boss-banner"></div>
+          <div class="round-progress-wrap">
+            <div class="round-score-row">
+              <span class="tiny-label">本回合得分</span>
+              <span class="round-score-num" id="round-score">0</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Poker Hand & Chips x Mult CRT Machine -->
+        <div class="score-machine" id="score-machine">
+          <div class="hand-preview-header">
+            <span class="hand-name" id="preview-hand-name">选择 1–5 张牌</span>
+            <span class="hand-level" id="preview-hand-level">Lv.1</span>
+          </div>
+          <div class="mult-equation">
+            <div class="meter-box chips-box" id="chips-box">
+              <div class="meter-label">筹码</div>
+              <div class="meter-value" id="chips-val">0</div>
+            </div>
+            <div class="times-sign">×</div>
+            <div class="meter-box mult-box" id="mult-box">
+              <div class="meter-label">倍率</div>
+              <div class="meter-value" id="mult-val">0</div>
+            </div>
+          </div>
+          <div class="hand-total-banner" id="hand-total-banner">点击或拖动滑选 1–5 张牌实时预览</div>
+        </div>
+
+        <!-- Counters & Utility Buttons -->
+        <div class="counters-grid">
+          <div class="counter-card hands-card">
+            <div class="tiny-label">出牌</div>
+            <div class="counter-num" id="hands-left">4</div>
+          </div>
+          <div class="counter-card discards-card">
+            <div class="tiny-label">弃牌</div>
+            <div class="counter-num" id="discards-left">3</div>
+          </div>
+          <div class="counter-card money-card">
+            <div class="tiny-label">金币</div>
+            <div class="counter-num" id="money-val">$4</div>
+          </div>
+          <div class="counter-card ante-card">
+            <div class="tiny-label">底注</div>
+            <div class="counter-num" id="ante-val">1/8</div>
+          </div>
+        </div>
+
+        <div class="sidebar-tools">
+          <button type="button" class="tool-btn" id="btn-run-info">牌型表 (H)</button>
+          <button type="button" class="tool-btn" id="btn-mute">音效: 开</button>
+          <button type="button" class="tool-btn danger-btn" id="btn-new-run">重开</button>
+        </div>
+      </aside>
+
+      <!-- Right Table Stage -->
+      <main class="table-stage">
+        <!-- Top Joker Rack -->
+        <section class="joker-rack-wrap">
+          <div class="rack-header">
+            <span class="rack-title">小丑牌槽位 (<span id="joker-count">0</span>/5)</span>
+            <span class="rack-hint">从左到右触发 · +倍率放左、×倍率放右、蓝图放目标左侧</span>
+          </div>
+          <div class="joker-rack" id="joker-rack"></div>
+        </section>
+
+        <!-- Center Dynamic Arena (Play Stage / Cashout / Shop / Blind Select) -->
+        <section class="center-stage" id="center-stage">
+          <!-- Active Scoring Stage -->
+          <div class="play-zone" id="play-zone">
+            <div class="played-cards-row" id="played-cards-row">
+              <div class="play-hint-pill" id="play-hint-pill">点击或按住左键滑动批量选牌（最多 5 张），右键一键取消</div>
+            </div>
+            <div class="floating-pop-layer" id="floating-pop-layer"></div>
+          </div>
+
+          <!-- Cashout Overlay inside Center Stage -->
+          <div class="stage-modal hidden" id="cashout-panel">
+            <div class="modal-badge">盲注通关!</div>
+            <h2 class="modal-title" id="cashout-title">小盲注已击败</h2>
+            <div class="cashout-rows" id="cashout-rows"></div>
+            <button type="button" class="primary-cta pulse-cta" id="btn-cashout">领取赏金进入商店</button>
+          </div>
+
+          <!-- Authentic Balatro Casino Counter Shop -->
+          <div class="stage-modal shop-modal hidden" id="shop-panel">
+            <div class="shop-marquee">
+              <div class="shop-brand">
+                <div class="shop-neon-sign">
+                  <span class="neon-star">★</span>
+                  <span class="neon-cn">小丑商店</span>
+                  <span class="neon-en">SHOP</span>
+                  <span class="neon-star">★</span>
+                </div>
+                <div class="shop-tip">每存 $5 吃 $1 利息 (上限 $5) · 合理搭配筹码 / +倍率 / ×倍率</div>
+              </div>
+              <div class="shop-actions-top">
+                <button type="button" class="reroll-btn" id="btn-reroll">↻ 刷新 $5</button>
+                <button type="button" class="next-round-btn" id="btn-next-round">下一关 →</button>
+              </div>
+            </div>
+            <div class="shop-tray-labels">
+              <span class="tray-label">小丑展台 · JOKERS</span>
+              <span class="tray-label right">星球与塔罗 · CONSUMABLES</span>
+            </div>
+            <div class="shop-grid" id="shop-grid"></div>
+          </div>
+
+          <!-- Blind Select Panel inside Center Stage -->
+          <div class="stage-modal blind-select-modal hidden" id="blind-select-panel">
+            <div class="modal-badge">选择下一个挑战</div>
+            <h2 class="modal-title" id="blind-select-heading">底注 1 盲注路线</h2>
+            <div class="blinds-row" id="blinds-row"></div>
+          </div>
+        </section>
+
+        <!-- Bottom Hand & Controls -->
+        <section class="hand-area" id="hand-area">
+          <div class="hand-cards-row" id="hand-cards-row"></div>
+          <div class="controls-bar">
+            <button type="button" class="action-btn play-btn" id="btn-play" disabled>
+              出牌 <span class="btn-kbd">Space</span>
+            </button>
+            <div class="sort-group">
+              <span class="sort-label">排序</span>
+              <button type="button" class="sort-btn active" id="btn-sort-rank">点数 (R)</button>
+              <button type="button" class="sort-btn" id="btn-sort-suit">花色 (S)</button>
+              <button type="button" class="sort-btn clear-btn hidden" id="btn-clear-sel" title="右键也可快速取消全选">清空</button>
+            </div>
+            <button type="button" class="action-btn discard-btn" id="btn-discard" disabled>
+              弃牌 <span class="btn-kbd">D</span>
+            </button>
+            <div class="deck-pill" id="deck-pill" title="查看牌组 (V)">
+              <span class="deck-icon">🂠</span>
+              <span id="deck-count">44/52</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Title / Start Overlay -->
+    <div class="full-overlay" id="title-overlay">
+      <div class="title-card">
+        <div class="title-joker-fan" id="title-joker-fan"></div>
+        <div class="title-eyebrow">BALATRO-STYLE 8-ANTE ROGUELIKE POKER</div>
+        <h1 class="game-logo">小丑狂牌</h1>
+        <p class="title-subtitle">原汁原味 8 轮底注指数曲线：0 小丑、$4 白手起家，构筑筹码 × 倍率 × 乘区连携，迎战 8 大机制 Boss！</p>
+        <div class="stake-selector" id="stake-selector">
+          <button type="button" class="stake-chip active" data-stake="white">白注 · 10万</button>
+          <button type="button" class="stake-chip" data-stake="green">绿注 · 20万</button>
+          <button type="button" class="stake-chip" data-stake="purple">紫注 · 40万</button>
+          <button type="button" class="stake-chip" data-stake="gold">金注 · 地狱</button>
+        </div>
+        <div class="stake-desc" id="stake-desc">经典 8 轮底注 (300 → 100,000)，0 小丑 / $4 起步</div>
+        <button type="button" class="start-cta pulse-cta" id="start">开始新局</button>
+      </div>
+    </div>
+
+    <!-- Win / Loss Overlay -->
+    <div class="full-overlay hidden" id="end-overlay">
+      <div class="title-card end-card">
+        <div class="modal-badge" id="end-badge">胜利!</div>
+        <h2 class="game-logo end-logo" id="end-title">底注制霸!</h2>
+        <p class="title-subtitle" id="end-subtitle"></p>
+        <div class="end-stats" id="end-stats"></div>
+        <div class="end-btn-row">
+          <button type="button" class="primary-cta hidden" id="btn-endless">进入无尽模式</button>
+          <button type="button" class="start-cta" id="btn-restart-end">再来一局</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Run Info / Hand Ranks Modal -->
+    <div class="full-overlay hidden" id="info-overlay">
+      <div class="info-modal">
+        <div class="info-header">
+          <h3>扑克牌型与当前等级</h3>
+          <button type="button" class="tool-btn" id="btn-close-info">关闭 (Esc)</button>
+        </div>
+        <div class="hand-table" id="hand-table"></div>
+      </div>
+    </div>
+
+    <!-- Joker Detail Popover -->
+    <div class="joker-popover hidden" id="joker-popover"></div>
+  </div>
+
+  <script type="module" src="./client.js"></script>
+</body>
+</html>

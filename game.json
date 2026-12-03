@@ -1,0 +1,33 @@
+{
+  "rawPrompt": "复刻《小丑牌》(Balatro) 核心玩法的单人肉鸽扑克牌构筑游戏：8手牌出牌/弃牌、完整扑克牌型判定与筹码×倍率阶梯连锁跳分动画、多张特色小丑牌(Joker)槽位与触发特效、盲注(小盲注/大盲注/Boss盲注含特殊限制机制)逐关挑战、过关结算利息与商店购买小丑牌/星球牌升级牌型/塔罗牌强化卡牌/刷新商店，搭配复古CRT霓虹牌桌质感、双层WebAudio爵士牌桌BGM与清脆发牌计分音效。",
+  "orientation": "landscape",
+  "id": "bafde598-f0b4-4938-b1a0-f5d38778af50",
+  "title": "Joker's Gambit (小丑狂牌)",
+  "description": "An authentic Balatro-style 8-Ante roguelike poker deckbuilder featuring official White/Green/Purple/Gold Stake scaling (300 to 400,000+), 0-Joker/$4 start, 23 synergistic Jokers with Foil/Holo/Polychrome editions & Blueprint copying, Planet/Tarot shop economy, 8 unique Boss Blinds, and Endless Mode.",
+  "genre": "strategy",
+  "style": "pixel",
+  "setting": "retro",
+  "multiplayer": false,
+  "maxPlayers": 1,
+  "status": "ready",
+  "cover": "assets/cover.png",
+  "playUrl": "./index.html",
+  "plays": 0,
+  "likes": 0,
+  "dislikes": 0,
+  "source": "mine",
+  "remixOf": null,
+  "controls": "Click or press-and-drag across hand cards (or press 1-8) to batch-select up to 5 cards; right-click to clear selection; Space/Enter to Play Hand; D to Discard; R/S to sort; V to inspect Deck; H for Hand Ranks; M to toggle audio; click Jokers to reorder or sell.",
+  "createdAt": "2026-12-03T14:30:23.181Z",
+  "updatedAt": "2026-12-03T15:52:35.973Z",
+  "kit": "arcade-2d",
+  "metadataEdited": true,
+  "playableAd": false,
+  "i18n": {
+    "zh-CN": {
+      "title": "小丑狂牌 · Joker's Gambit",
+      "description": "还原正版《小丑牌》8 轮底注指数数值模型的单人肉鸽扑克构筑游戏：0 小丑 / $4 白手起家，支持白注(10万)/绿注(20万)/紫注(40万)/金注(40万·少1弃牌)四档注码、23 张含成长与蓝图复制的小丑牌、箔片/全息/多彩版本、8 大机制 Boss 盲注与无尽模式。",
+      "controls": "点击或按住鼠标左键横向滑选（也可按 1–8）批量选中最多 5 张牌；右键一键取消全选；空格/回车出牌；D 弃牌；R/S 排序；V 查看完整牌组；H 查看牌型等级表；M 开关音效；点击上方小丑牌可调整顺序或出售。"
+    }
+  }
+}

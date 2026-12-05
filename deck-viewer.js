@@ -17,9 +17,10 @@ const ENH_META = {
   glass: { short: '×2',  nameZh: '玻璃牌', detail: '计分时 ×2 倍率（25% 概率碎裂）', toneClass: 'dv-tip-xmult' },
   steel: { short: '钢',  nameZh: '钢铁牌', detail: '留在手牌中时 ×1.5 倍率', toneClass: 'dv-tip-xmult' },
   gold:  { short: '金',  nameZh: '黄金牌', detail: '回合结束留在手牌中 +$3 金币', toneClass: 'dv-tip-xmult' },
+  lucky: { short: '幸',  nameZh: '幸运牌', detail: '计分时 1/5 概率 +20 倍率、1/15 概率 +$20 金币', toneClass: 'dv-tip-chips' },
 };
 
-const ENH_ORDER = ['bonus', 'mult', 'glass', 'steel', 'gold'];
+const ENH_ORDER = ['bonus', 'mult', 'glass', 'steel', 'gold', 'lucky'];
 
 const SEAL_META = {
   red:    { short: '红', icon: '↻', nameZh: '红蜡封', detail: '计分或留手触发时额外重触发 1 次', toneClass: 'dv-tip-mult' },

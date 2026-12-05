@@ -1215,6 +1215,15 @@ html, body {
   box-shadow: 0 8px 18px rgba(217, 119, 6, 0.4), inset 0 0 0 1.5px rgba(255, 251, 235, 0.75);
 }
 
+.playing-card.enh-lucky {
+  border-color: #10b981;
+  background:
+    radial-gradient(circle at 78% 22%, rgba(250, 204, 21, 0.34), transparent 54%),
+    radial-gradient(circle at 22% 80%, rgba(16, 185, 129, 0.22), transparent 56%),
+    linear-gradient(165deg, #f0fdf4 0%, #dcfce7 55%, #fef9c3 100%);
+  box-shadow: 0 8px 18px rgba(16, 185, 129, 0.36), inset 0 0 0 1.5px rgba(52, 211, 153, 0.48);
+}
+
 .card-corner {
   display: flex;
   flex-direction: column;
@@ -1268,6 +1277,7 @@ html, body {
 .playing-card.enh-glass .card-enh-tag { background: #0284c7; }
 .playing-card.enh-steel .card-enh-tag { background: #475569; }
 .playing-card.enh-gold .card-enh-tag  { background: #b45309; }
+.playing-card.enh-lucky .card-enh-tag { background: #059669; }
 
 /* Embossed Circular Wax Seal Medallion (Clear of Corner Ranks & Enh Tag) */
 .card-seal {
@@ -1417,6 +1427,14 @@ html, body {
   position: absolute;
   inset: 0;
   box-shadow: inset 0 0 16px rgba(225, 29, 72, 0.55);
+}
+
+.playing-card.has-face-art.enh-lucky .card-face-art-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 18px rgba(16, 185, 129, 0.58);
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.16), transparent 50%, rgba(250, 204, 21, 0.2));
 }
 
 .playing-card.has-face-art .card-corner {
@@ -2685,6 +2703,8 @@ html, body {
 .rarity-pill.r-tarot    { background: #9333ea; }
 .rarity-pill.r-voucher  { background: #b45309; }
 .rarity-pill.r-pack     { background: #0369a1; }
+.rarity-pill.r-pack.tier-jumbo { background: linear-gradient(135deg, #4f46e5, #0284c7); }
+.rarity-pill.r-pack.tier-mega  { background: linear-gradient(135deg, #d97706, #db2777); }
 
 .ed-pill {
   font-size: 8px;

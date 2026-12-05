@@ -704,6 +704,7 @@
 .dv-enh-chip.enh-glass { border-color: rgba(103, 232, 249, 0.55); color: #a5f3fc; background: rgba(8, 145, 178, 0.18); }
 .dv-enh-chip.enh-steel { border-color: rgba(148, 163, 184, 0.55); color: #e2e8f0; background: rgba(100, 116, 139, 0.22); }
 .dv-enh-chip.enh-gold  { border-color: rgba(251, 191, 36, 0.55); color: #fde68a; background: rgba(217, 119, 6, 0.18); }
+.dv-enh-chip.enh-lucky { border-color: rgba(52, 211, 153, 0.58); color: #6ee7b7; background: rgba(5, 150, 105, 0.2); }
 
 /* Wax Seal Summary Chips & Mini Badges */
 .dv-seal-chips {
@@ -1067,6 +1068,11 @@
   background: linear-gradient(165deg, #fffbeb 0%, #fde68a 100%);
 }
 
+.dv-cell.dv-enh-lucky {
+  border-color: #10b981;
+  background: linear-gradient(165deg, #ecfdf5 0%, #a7f3d0 62%, #fef08a 100%);
+}
+
 .dv-enh-pip {
   font-size: 9px;
   font-weight: 900;
@@ -1081,6 +1087,7 @@
 .dv-enh-pip.enh-glass { background: #0891b2; }
 .dv-enh-pip.enh-steel { background: #475569; }
 .dv-enh-pip.enh-gold  { background: #d97706; }
+.dv-enh-pip.enh-lucky { background: #059669; }
 
 /* Boss Debuff Badge */
 .dv-cell.dv-debuffed {

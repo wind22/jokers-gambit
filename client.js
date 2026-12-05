@@ -130,6 +130,7 @@ const ENH_LABEL = {
   glass: '玻璃×2',
   steel: '钢铁',
   gold: '黄金',
+  lucky: '幸运',
 };
 
 const ENH_GUIDE = [
@@ -138,6 +139,7 @@ const ENH_GUIDE = [
   { id: 'glass', name: '玻璃牌', badge: '×2倍',  color: '#7dd3fc', desc: '计分时 ×2 倍率，每次计分有 25% 概率碎裂销毁。' },
   { id: 'steel', name: '钢铁牌', badge: '留手×1.5', color: '#cbd5e1', desc: '留在手牌中未打出时，自动触发 ×1.5 倍率。' },
   { id: 'gold',  name: '黄金牌', badge: '留手+$3',  color: '#fbbf24', desc: '通关结算时留在手牌中，每张额外获得 +$3 金币。' },
+  { id: 'lucky', name: '幸运牌', badge: '🍀幸运',   color: '#4ade80', desc: '计分时 1/5 概率 +20 倍率、1/15 概率 +$20 金币（独立判定）。' },
 ];
 
 const SEAL_UI = {
@@ -2063,9 +2065,11 @@ function renderShop() {
     const slot = document.createElement('div');
     slot.className = 'shop-slot' + (item.sold ? ' sold' : '');
 
-    const goesToConsSlot = item.itemType === 'tarot' && (item.minTargets || 0) > 0;
+    const isFoolShop = item.itemType === 'tarot' && item.kind === 'fool';
+    const hasLastConsumable = !!(state.lastUsedConsumable && (state.lastUsedConsumable.itemType === 'planet' || (state.lastUsedConsumable.itemType === 'tarot' && state.lastUsedConsumable.tarotId !== 'fool')));
+    const goesToConsSlot = (item.itemType === 'tarot' && (item.minTargets || 0) > 0) || (isFoolShop && !hasLastConsumable);
     const fullJokers = item.itemType === 'joker' && state.jokers.length >= maxJokers;
-    const fullCons = goesToConsSlot && (state.consumables || []).length >= maxCons;
+    const fullCons = (goesToConsSlot || isFoolShop) && (state.consumables || []).length >= maxCons;
     const canAfford = state.money >= item.cost && !item.sold && !fullJokers && !fullCons;
 
     const priceTag = document.createElement('div');
@@ -2086,7 +2090,9 @@ function renderShop() {
           ? '消耗槽满'
           : goesToConsSlot
             ? `入槽 $${item.cost}`
-            : `购买 $${item.cost}`;
+            : isFoolShop && hasLastConsumable
+              ? `复制 $${item.cost}`
+              : `购买 $${item.cost}`;
 
     meta.innerHTML = `
       <div class="shop-item-desc">${formatRichDesc(item.desc)}</div>
@@ -2097,7 +2103,10 @@ function renderShop() {
     if (!item.sold) {
       slot.addEventListener('pointerenter', (ev) => {
         if (ev.pointerType === 'touch') return;
-        showHoverTooltip(slot, `<strong>${item.name}</strong><div>${formatRichDesc(item.desc)}</div>`);
+        const foolHint = isFoolShop
+          ? `<div style="color:#f9a8d4;font-weight:800;">${hasLastConsumable ? `上次使用：${state.lastUsedConsumable.name}` : '尚无历史记录，购买后先入槽待用'}</div>`
+          : '';
+        showHoverTooltip(slot, `<strong>${item.name}</strong><div>${formatRichDesc(item.desc)}</div>${foolHint}`);
       });
       slot.addEventListener('pointerleave', hideHoverTooltip);
     }
@@ -2113,7 +2122,8 @@ function renderShop() {
         item.tarotId === 'wheel_of_fortune' &&
         !state.jokers.some(j => !j.edition) &&
         (state.consumables || []).length < maxCons;
-      dispatch({ type: 'buyShop', uid: item.uid, mode: wheelNeedsSlot ? 'slot' : undefined });
+      const foolNeedsSlot = isFoolShop && !hasLastConsumable;
+      dispatch({ type: 'buyShop', uid: item.uid, mode: (wheelNeedsSlot || foolNeedsSlot) ? 'slot' : undefined });
     });
 
     el.shopGrid.appendChild(slot);
@@ -2181,10 +2191,11 @@ function renderShop() {
 
     const info = document.createElement('div');
     info.className = 'pack-info';
+    const tierCls = pk.tier === 'mega' ? ' tier-mega' : pk.tier === 'jumbo' ? ' tier-jumbo' : '';
     info.innerHTML = `
       <div class="voucher-name-row">
         <span class="pack-name">${pk.name}</span>
-        <span class="rarity-pill r-pack">${pk.size}选${pk.choose}</span>
+        <span class="rarity-pill r-pack${tierCls}">${pk.size}选${pk.choose}</span>
       </div>
       <div class="pack-desc">${pk.desc}</div>
       <button type="button" class="buy-btn" ${canBuyPk ? '' : 'disabled'}>
@@ -2279,6 +2290,22 @@ function renderPackOverlay() {
       } else if (item.kind === 'wheel' && !state.jokers.some(j => !j.edition)) {
         okTargets = false;
         hint = '无可用无版小丑';
+      } else if (item.kind === 'fool') {
+        const last = state.lastUsedConsumable;
+        const validLast = !!(last && (last.itemType === 'planet' || (last.itemType === 'tarot' && last.tarotId !== 'fool')));
+        const maxCons = state.maxConsumables || 2;
+        if (!validLast) {
+          okTargets = false;
+          hint = '尚无历史牌';
+        } else if ((state.consumables || []).length >= maxCons) {
+          okTargets = false;
+          hint = '消耗槽已满';
+        } else {
+          hint = `复制 ${last.name.split('·')[0].trim()}`;
+        }
+      } else if (item.kind === 'temperance') {
+        const tmpGain = Math.min(30, (state.jokers || []).reduce((s, j) => s + (j.sellValue || 0), 0));
+        hint = `变现 +$${tmpGain}`;
       }
       canPick = canPick && okTargets;
       btnLabel = item.picked ? '已施放' : hint;
@@ -2621,6 +2648,8 @@ function renderCenterStage() {
         </div>
         <div style="font-size:24px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;">目标 ${formatNum(d.target)}</div>
         <div style="font-size:12px;color:#cbd5e1;line-height:1.4;flex:1;">${d.desc}</div>
+        ${isCur && (state.tempHandSizeBonus || 0) > 0 ? `<div class="skip-tag-preview">🤹 <strong>杂耍生效</strong>：本回合手牌上限临时 <strong>+${state.tempHandSizeBonus}</strong></div>` : ''}
+        ${isCur && (state.pendingFreeRerolls || 0) > 0 ? `<div class="skip-tag-preview">🎲 <strong>免费刷新已存</strong>：下次进店免费刷新 <strong>×${state.pendingFreeRerolls}</strong></div>` : ''}
         ${d.idx === 2 && (state.pendingInvestmentBonus || 0) > 0 ? `<div class="skip-tag-preview">💰 <strong>投资标签待兑现</strong>：击败此 Boss 结算额外 <strong>+$${formatNum(state.pendingInvestmentBonus)}</strong></div>` : ''}
         ${isCur && d.idx < 2 && tag ? `<div class="skip-tag-preview">${tag.icon} <strong>${tag.name}</strong>：${tag.desc}</div>` : ''}
         ${isCur ? `<button type="button" class="primary-cta" id="btn-enter-blind">迎战此盲注</button>` : `<div style="font-size:12px;color:#94a3b8;font-weight:800;">${isPast ? '已通过' : '等待解锁'}</div>`}
@@ -3199,8 +3228,27 @@ async function playSingleCelebration(spec) {
       audio.playDeal();
 
       await waitCelMs(1700, cancelSignal);
+    } else if (ev.rewardKind === 'juggle') {
+      const granted = ev.tempHandSizeGranted || 2;
+      const juggleAccent = ev.tagColor || '#38bdf8';
+      card.style.setProperty('--cel-accent', juggleAccent);
+      card.style.setProperty('--cel-accent-soft', 'rgba(56, 189, 248, 0.34)');
+      card.style.setProperty('--cel-accent-glow', 'rgba(56, 189, 248, 0.72)');
+      card.innerHTML = `
+        <span class="cel-eyebrow">${ev.tagIcon || '🤹'} 跳过盲注奖励 · ${ev.tagName || '杂耍标签'}</span>
+        <div class="cel-money-hero">手牌上限 +${granted}</div>
+        <div class="cel-subtitle">仅下一回合生效（本回合手牌上限临时 +${state.tempHandSizeBonus || granted}，过盲恢复）</div>
+        <div class="cel-skip-hint">点击卡片或按 Space 快速跳过</div>
+      `;
+      el.celebrationLayer.appendChild(card);
+
+      vfx.skipTagBurst(cx, cy, juggleAccent);
+      audio.playSkipTagBurst();
+      audio.playDeal();
+
+      await waitCelMs(1700, cancelSignal);
     } else if (ev.rewardKind === 'investment') {
-      const deferred = ev.deferredMoney || 25;
+      const deferred = ev.deferredMoney ?? 18;
       const pendingTotal = ev.pendingInvestmentBonus ?? state.pendingInvestmentBonus ?? deferred;
       card.innerHTML = `
         <span class="cel-eyebrow">${ev.tagIcon || '💰'} 跳过盲注奖励 · ${ev.tagName || '投资标签'}</span>
@@ -3295,12 +3343,15 @@ async function playSingleCelebration(spec) {
       }
     } else if (ev.rewardKind === 'planets') {
       const ups = Array.isArray(ev.upgrades) ? ev.upgrades : [];
+      const planetTitle = ups.length === 1
+        ? `${ups[0].handName} 轨道跃升 +${ups[0].deltaLevels || Math.max(1, (ups[0].toLevel || 2) - (ups[0].fromLevel || 1))} 级!`
+        : '星辰牌型跃升!';
       card.innerHTML = `
         <div class="cel-head">
           <div class="cel-planet-orb">${renderItemSvg({ itemType: 'planet', accent })}</div>
           <div style="text-align:left;">
             <span class="cel-eyebrow">${ev.tagIcon || '🪐'} 跳过盲注奖励 · ${ev.tagName}</span>
-            <div class="cel-title">双牌型星辰跃升!</div>
+            <div class="cel-title">${planetTitle}</div>
           </div>
         </div>
         <div class="cel-upgrade-list">
@@ -3627,6 +3678,13 @@ async function playHandAnimated() {
           vfx.pop(cardNode, step.deltaText, 'xmult', { speedMult: animSpeed });
           vfx.shake('medium');
           await vfx.hitstop(Math.round(45 / animSpeed));
+        } else if (step.tone === 'money' || (step.deltaMoney || 0) > 0) {
+          runningMoney += (step.deltaMoney || 20);
+          el.moneyVal.textContent = `$${runningMoney}`;
+          audio.playSealGold();
+          vfx.pop(cardNode || el.moneyCard, step.deltaText || `幸运 +$${step.deltaMoney || 20}!`, 'gold', { speedMult: animSpeed });
+          if (cardNode) vfx.coinFlight(cardNode, el.moneyCard, 7);
+          vfx.shake('light');
         } else {
           vfx.pop(cardNode, step.deltaText, 'debuff', { speedMult: animSpeed });
         }

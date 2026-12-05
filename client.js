@@ -577,6 +577,11 @@ const el = {
   cashoutCtaAmount: document.getElementById('cashout-cta-amount'),
   btnCashout: document.getElementById('btn-cashout'),
   shopPanel: document.getElementById('shop-panel'),
+  shopMobileTitle: document.getElementById('shop-mobile-title'),
+  shopMobileMoney: document.getElementById('shop-mobile-money'),
+  shopMobileRoster: document.getElementById('shop-mobile-roster'),
+  btnShopMobileHands: document.getElementById('btn-shop-mobile-hands'),
+  btnShopMobileDeck: document.getElementById('btn-shop-mobile-deck'),
   shopTip: document.getElementById('shop-tip'),
   shopDiscountPill: document.getElementById('shop-discount-pill'),
   shopGrid: document.getElementById('shop-grid'),
@@ -584,6 +589,8 @@ const el = {
   shopPacksRow: document.getElementById('shop-packs-row'),
   btnReroll: document.getElementById('btn-reroll'),
   packPanel: document.getElementById('pack-panel'),
+  packMobileRoster: document.getElementById('pack-mobile-roster'),
+  mobileStageBackdrop: document.getElementById('mobile-stage-backdrop'),
   packBadge: document.getElementById('pack-badge'),
   packTitle: document.getElementById('pack-title'),
   packSub: document.getElementById('pack-sub'),
@@ -1390,7 +1397,8 @@ function showPopoverForJoker(joker, anchorEl) {
   });
   document.getElementById('pop-sell')?.addEventListener('click', () => {
     audio.playCoin();
-    vfx.coinFlight(anchorEl, el.moneyCard, 5);
+    const moneyTarget = (window.innerWidth <= 820 && state.screen === 'shop' && el.shopMobileMoney) ? el.shopMobileMoney : el.moneyCard;
+    vfx.coinFlight(anchorEl, moneyTarget, 5);
     dispatch({ type: 'sellJoker', uid: joker.uid });
     hidePopover();
   });
@@ -1425,7 +1433,8 @@ function showPopoverForConsumable(item, anchorEl) {
   });
   document.getElementById('pop-sell-cons')?.addEventListener('click', () => {
     audio.playCoin();
-    vfx.coinFlight(anchorEl, el.moneyCard, 4);
+    const moneyTarget = (window.innerWidth <= 820 && state.screen === 'shop' && el.shopMobileMoney) ? el.shopMobileMoney : el.moneyCard;
+    vfx.coinFlight(anchorEl, moneyTarget, 4);
     dispatch({ type: 'sellConsumable', uid: item.uid });
     hidePopover();
   });
@@ -1912,10 +1921,107 @@ function renderShopCardFace(item) {
   return face;
 }
 
+function renderMobileShopRoster(container, { jokersOnly = false } = {}) {
+  if (!container) return;
+  const maxJokers = state.maxJokers || 5;
+  const maxCons = state.maxConsumables || 2;
+  const jokers = state.jokers || [];
+  const consumables = jokersOnly ? [] : (state.consumables || []);
+
+  container.innerHTML = '';
+
+  const counts = document.createElement('div');
+  counts.className = 'smr-counts';
+  counts.innerHTML = jokersOnly
+    ? `<span class="smr-badge${jokers.length >= maxJokers ? ' is-full' : ''}">小丑 ${jokers.length}/${maxJokers}</span>`
+    : `<span class="smr-badge${jokers.length >= maxJokers ? ' is-full' : ''}">小丑 ${jokers.length}/${maxJokers}</span><span class="smr-badge smr-cons${consumables.length >= maxCons ? ' is-full' : ''}">消耗 ${consumables.length}/${maxCons}</span>`;
+  container.appendChild(counts);
+
+  if (jokers.length === 0 && consumables.length === 0) {
+    const empty = document.createElement('span');
+    empty.className = 'smr-empty-hint';
+    empty.textContent = jokersOnly ? '暂无持有小丑' : '购入后点此可随时换位或出售腾槽';
+    container.appendChild(empty);
+    return;
+  }
+
+  for (const joker of jokers) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    const edCls = joker.edition ? ` ed-${joker.edition}` : '';
+    chip.className = `smr-item smr-joker${edCls}`;
+    chip.dataset.jokerUid = String(joker.uid);
+    chip.title = `${joker.name}（点击换位或出售 $${joker.sellValue}）`;
+
+    const thumb = document.createElement('span');
+    thumb.className = 'smr-thumb';
+    const fb = document.createElement('span');
+    fb.className = 'smr-thumb-fb';
+    fb.innerHTML = renderItemSvg({ itemType: 'joker', id: joker.id, accent: joker.accent });
+    thumb.appendChild(fb);
+    const artUrl = getJokerArtUrl(joker.art);
+    if (artUrl) {
+      thumb.appendChild(createProgressiveImg(artUrl, joker.name, '', fb));
+    }
+    chip.appendChild(thumb);
+
+    const text = document.createElement('span');
+    text.className = 'smr-text';
+    text.innerHTML = `<span class="smr-name">${joker.name}</span><span class="smr-sub">卖 $${joker.sellValue}</span>`;
+    chip.appendChild(text);
+
+    chip.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (isAnimating) return;
+      if (activePopoverKey === `joker:${joker.uid}`) hidePopover();
+      else showPopoverForJoker(joker, chip);
+    });
+
+    container.appendChild(chip);
+  }
+
+  for (const item of consumables) {
+    const check = canUseConsumable(state, item.uid);
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    const kindCls = item.itemType === 'planet' ? ' is-planet' : '';
+    chip.className = `smr-item smr-cons-item${kindCls}${check.usable ? ' usable-now' : ''}`;
+    chip.dataset.consUid = String(item.uid);
+    const shortName = item.name.split('·')[0].trim();
+
+    const thumb = document.createElement('span');
+    thumb.className = 'smr-thumb';
+    thumb.innerHTML = renderItemSvg(item);
+    chip.appendChild(thumb);
+
+    const text = document.createElement('span');
+    text.className = 'smr-text';
+    text.innerHTML = `<span class="smr-name">${shortName}</span><span class="smr-sub">${check.usable ? '✨ 可用' : `卖 $${item.sellValue}`}</span>`;
+    chip.appendChild(text);
+
+    chip.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (isAnimating) return;
+      if (activePopoverKey === `cons:${item.uid}`) hidePopover();
+      else showPopoverForConsumable(item, chip);
+    });
+
+    container.appendChild(chip);
+  }
+}
+
 function renderShop() {
   const maxInterest = state.maxInterest || 5;
   el.shopTip.textContent = `每存 $5 吃 $1 利息 (上限 $${maxInterest}) · 塔罗入槽对局修牌 · 补充包即开多选一`;
   el.shopDiscountPill.textContent = state.shopDiscount > 0 ? `🏷️ 清仓特卖 ${Math.round((1 - state.shopDiscount) * 100)}折生效` : '';
+
+  if (el.shopMobileTitle) {
+    el.shopMobileTitle.textContent = `🛒 商店 · 底注 ${state.ante}`;
+  }
+  if (el.shopMobileMoney) {
+    el.shopMobileMoney.textContent = `$${formatNum(state.money)}`;
+  }
+  renderMobileShopRoster(el.shopMobileRoster);
 
   el.btnReroll.textContent = `↻ 刷新 $${state.rerollCost}`;
   el.btnReroll.disabled = state.money < state.rerollCost;
@@ -2095,6 +2201,12 @@ function renderPackOverlay() {
           ? '选择星球永久升级牌型'
           : '选择扑克牌永久加入牌组';
   el.packPicksBadge.textContent = `剩余选择 ${pack.remainingPicks} / ${pack.totalPicks}`;
+
+  if (el.packMobileRoster) {
+    const showPackRoster = pack.kind === 'buffoon' && state.jokers.length > 0;
+    el.packMobileRoster.classList.toggle('hidden', !showPackRoster);
+    if (showPackRoster) renderMobileShopRoster(el.packMobileRoster, { jokersOnly: true });
+  }
 
   el.packChoicesRow.innerHTML = '';
   const maxJokers = state.maxJokers || 5;
@@ -2378,6 +2490,14 @@ function renderCenterStage() {
   el.shopPanel.classList.toggle('hidden', state.screen !== 'shop');
   el.packPanel.classList.toggle('hidden', state.screen !== 'pack');
   el.blindSelectPanel.classList.toggle('hidden', state.screen !== 'blind_select');
+
+  const mobileModalActive = (state.screen === 'shop' || state.screen === 'pack') && !state.result;
+  if (el.mobileStageBackdrop) {
+    el.mobileStageBackdrop.classList.toggle('hidden', !mobileModalActive);
+  }
+  if (el.gameRoot) {
+    el.gameRoot.classList.toggle('mobile-modal-open', mobileModalActive);
+  }
 
   if (state.screen !== 'cashout') {
     lastCashoutRenderKey = '';
@@ -3598,6 +3718,18 @@ document.getElementById('btn-run-info').addEventListener('click', () => {
   renderHandInfoTable();
   audio.playModal(true);
   el.infoOverlay.classList.remove('hidden');
+});
+
+el.btnShopMobileHands?.addEventListener('click', () => {
+  hidePopover();
+  renderHandInfoTable();
+  audio.playModal(true);
+  el.infoOverlay.classList.remove('hidden');
+});
+
+el.btnShopMobileDeck?.addEventListener('click', () => {
+  hidePopover();
+  deckViewer.open();
 });
 
 document.getElementById('btn-close-info').addEventListener('click', () => {

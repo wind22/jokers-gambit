@@ -158,8 +158,23 @@
             </button>
           </div>
 
-          <!-- Compact 3-Zone Balatro Casino Counter Shop -->
+          <!-- Compact 3-Zone Balatro Casino Counter Shop (Desktop Inline / Mobile Fullscreen Modal) -->
           <div class="stage-modal shop-modal hidden" id="shop-panel">
+            <!-- Mobile-Only Sticky Modal Header + Held Roster Strip (display:none on desktop > 820px) -->
+            <div class="shop-mobile-top" id="shop-mobile-top">
+              <div class="shop-mobile-bar">
+                <div class="shop-mobile-title-wrap">
+                  <span class="shop-mobile-title" id="shop-mobile-title">🛒 商店 · 底注 1</span>
+                  <span class="shop-mobile-money" id="shop-mobile-money">$4</span>
+                </div>
+                <div class="shop-mobile-quick-btns">
+                  <button type="button" class="shop-mobile-chip-btn" id="btn-shop-mobile-hands">牌型表</button>
+                  <button type="button" class="shop-mobile-chip-btn" id="btn-shop-mobile-deck">牌组</button>
+                </div>
+              </div>
+              <div class="shop-mobile-roster" id="shop-mobile-roster" aria-label="已持有小丑与消耗品"></div>
+            </div>
+
             <div class="shop-marquee">
               <div class="shop-brand">
                 <div class="shop-neon-sign">
@@ -176,36 +191,38 @@
               </div>
             </div>
 
-            <!-- Zone 1: Single Cards Shelf -->
-            <div class="shop-section">
-              <div class="shop-zone-head">
-                <span class="tray-label">单卡货架 · JOKERS &amp; CONSUMABLES</span>
-                <span class="tray-sub" id="shop-discount-pill"></span>
-              </div>
-              <div class="shop-grid" id="shop-grid"></div>
-            </div>
-
-            <!-- Zone 2 & 3: Voucher (Left) + Booster Packs (Right) -->
-            <div class="shop-bottom-row">
-              <div class="shop-voucher-zone">
+            <div class="shop-scroll-body" id="shop-scroll-body">
+              <!-- Zone 1: Single Cards Shelf -->
+              <div class="shop-section">
                 <div class="shop-zone-head">
-                  <span class="tray-label voucher-label">优惠券专区 · VOUCHER</span>
-                  <span class="tray-sub">每底注限购 1 张</span>
+                  <span class="tray-label">单卡货架 · JOKERS &amp; CONSUMABLES</span>
+                  <span class="tray-sub" id="shop-discount-pill"></span>
                 </div>
-                <div class="shop-voucher-slot" id="shop-voucher-slot"></div>
+                <div class="shop-grid" id="shop-grid"></div>
               </div>
 
-              <div class="shop-packs-zone">
-                <div class="shop-zone-head">
-                  <span class="tray-label pack-label">补充包专区 · BOOSTER PACKS</span>
-                  <span class="tray-sub">即开多选一</span>
+              <!-- Zone 2 & 3: Voucher (Left) + Booster Packs (Right) -->
+              <div class="shop-bottom-row">
+                <div class="shop-voucher-zone">
+                  <div class="shop-zone-head">
+                    <span class="tray-label voucher-label">优惠券专区 · VOUCHER</span>
+                    <span class="tray-sub">每底注限购 1 张</span>
+                  </div>
+                  <div class="shop-voucher-slot" id="shop-voucher-slot"></div>
                 </div>
-                <div class="shop-packs-row" id="shop-packs-row"></div>
+
+                <div class="shop-packs-zone">
+                  <div class="shop-zone-head">
+                    <span class="tray-label pack-label">补充包专区 · BOOSTER PACKS</span>
+                    <span class="tray-sub">即开多选一</span>
+                  </div>
+                  <div class="shop-packs-row" id="shop-packs-row"></div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Pack Opening Multi-Pick Overlay inside Center Stage -->
+          <!-- Pack Opening Multi-Pick Overlay (Desktop Inline / Mobile Fullscreen Modal) -->
           <div class="stage-modal pack-modal hidden" id="pack-panel">
             <div class="pack-header">
               <div class="pack-title-group">
@@ -218,20 +235,23 @@
                 <button type="button" class="skip-btn" id="btn-skip-pack">跳过此包</button>
               </div>
             </div>
-            <div class="pack-choices-row" id="pack-choices-row"></div>
-            <div class="pack-hand-wrap hidden" id="pack-hand-wrap">
-              <div class="pack-hand-head">
-                <span class="pack-hand-title" id="pack-hand-title">先点选下方目标手牌，再点击上方塔罗牌生效</span>
-                <div class="pack-hand-tools">
-                  <div class="reorder-btn-group hidden" id="pack-reorder-group">
-                    <button type="button" class="reorder-mini-btn" id="btn-pack-move-left" title="将选中牌左移一格">◀ 左移</button>
-                    <button type="button" class="reorder-mini-btn swap-btn hidden" id="btn-pack-swap" title="一键互换两张选中牌的左右位置">⇄ 互换</button>
-                    <button type="button" class="reorder-mini-btn" id="btn-pack-move-right" title="将选中牌右移一格">右移 ▶</button>
+            <div class="shop-mobile-roster pack-mobile-roster hidden" id="pack-mobile-roster" aria-label="已持有小丑（可点选出售腾槽位）"></div>
+            <div class="pack-scroll-body" id="pack-scroll-body">
+              <div class="pack-choices-row" id="pack-choices-row"></div>
+              <div class="pack-hand-wrap hidden" id="pack-hand-wrap">
+                <div class="pack-hand-head">
+                  <span class="pack-hand-title" id="pack-hand-title">先点选下方目标手牌，再点击上方塔罗牌生效</span>
+                  <div class="pack-hand-tools">
+                    <div class="reorder-btn-group hidden" id="pack-reorder-group">
+                      <button type="button" class="reorder-mini-btn" id="btn-pack-move-left" title="将选中牌左移一格">◀ 左移</button>
+                      <button type="button" class="reorder-mini-btn swap-btn hidden" id="btn-pack-swap" title="一键互换两张选中牌的左右位置">⇄ 互换</button>
+                      <button type="button" class="reorder-mini-btn" id="btn-pack-move-right" title="将选中牌右移一格">右移 ▶</button>
+                    </div>
+                    <span class="pack-hand-sel" id="pack-hand-sel">已选 0 张</span>
                   </div>
-                  <span class="pack-hand-sel" id="pack-hand-sel">已选 0 张</span>
                 </div>
+                <div class="pack-hand-row" id="pack-hand-row"></div>
               </div>
-              <div class="pack-hand-row" id="pack-hand-row"></div>
             </div>
           </div>
 
@@ -275,6 +295,9 @@
         </section>
       </main>
     </div>
+
+    <!-- Mobile-Only Backdrop for Shop / Pack Fullscreen Modal (display:none on desktop) -->
+    <div class="mobile-stage-backdrop hidden" id="mobile-stage-backdrop" aria-hidden="true"></div>
 
     <!-- Title / Start Overlay -->
     <div class="full-overlay" id="title-overlay">

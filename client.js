@@ -1104,6 +1104,10 @@ function getDynamicJokerBadge(joker) {
     for (const h of HAND_DEFS) ups += Math.max(0, (state.handLevels[h.id] || 1) - 1);
     return `+${ups * 15}筹`;
   }
+  if (joker.id === 'ice_cream') return `+${joker.iceChips ?? 100}筹`;
+  if (joker.id === 'popcorn') return `+${joker.popMult ?? 20}倍`;
+  if (joker.id === 'banner') return `+${(state.discardsLeft || 0) * 30}筹`;
+  if (joker.id === 'egg_joker') return `售价 $${joker.sellValue ?? 2}`;
   return joker.badge;
 }
 
@@ -1375,7 +1379,15 @@ function showPopoverForJoker(joker, anchorEl) {
   const edText = joker.edition ? `<div style="font-size:11px;color:#fde047;font-weight:800;">版本特效：${EDITION_LABEL[joker.edition]}</div>` : '';
   const extraProgress = joker.id === 'yorick_discard'
     ? `<div style="font-size:11px;color:#d8b4fe;font-weight:800;">当前成长：×${joker.scaleXMult ?? 1} · 弃牌进度 ${joker.discardProgress ?? 0}/23</div>`
-    : '';
+    : joker.id === 'ice_cream'
+      ? `<div style="font-size:11px;color:#7dd3fc;font-weight:800;">当前剩余：+${joker.iceChips ?? 100} 筹码（每次出牌 -5）</div>`
+      : joker.id === 'popcorn'
+        ? `<div style="font-size:11px;color:#fdba74;font-weight:800;">当前剩余：+${joker.popMult ?? 20} 倍率（每清盲注 -4）</div>`
+        : joker.id === 'egg_joker'
+          ? `<div style="font-size:11px;color:#fef08a;font-weight:800;">当前售价：$${joker.sellValue ?? 2}（每清盲注 +$3）</div>`
+          : joker.id === 'banner'
+            ? `<div style="font-size:11px;color:#93c5fd;font-weight:800;">当前加成：+${(state.discardsLeft || 0) * 30} 筹码</div>`
+            : '';
   el.jokerPopover.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <strong style="font-size:15px;color:#fde68a;">${joker.name}</strong>
@@ -2031,8 +2043,16 @@ function renderShop() {
   }
   renderMobileShopRoster(el.shopMobileRoster);
 
-  el.btnReroll.textContent = `↻ 刷新 $${state.rerollCost}`;
-  el.btnReroll.disabled = state.money < state.rerollCost;
+  const freeRerolls = state.freeRerolls || 0;
+  if (freeRerolls > 0) {
+    el.btnReroll.textContent = `🎲 免费刷新 (${freeRerolls})`;
+    el.btnReroll.disabled = false;
+    el.btnReroll.classList.add('is-free-reroll');
+  } else {
+    el.btnReroll.textContent = `↻ 刷新 $${state.rerollCost}`;
+    el.btnReroll.disabled = state.money < state.rerollCost;
+    el.btnReroll.classList.remove('is-free-reroll');
+  }
 
   // Zone 1: Single Cards Shelf
   el.shopGrid.innerHTML = '';
@@ -2482,13 +2502,21 @@ function renderCashoutPanel() {
   }
 
   if (Array.isArray(c.extinctJokers) && c.extinctJokers.length > 0) {
-    const pills = c.extinctJokers.map(ex => `<span class="cashout-extinct-pill">🍌 ${ex.name || '香蕉'}灭绝${ex.unlockedCavendish ? ' · 解锁卡文迪什' : ''}</span>`).join('');
+    const formatExtinctPill = (ex) => {
+      if (ex.reason === 'melted') return `<span class="cashout-extinct-pill">🍦 ${ex.name || '冰淇淋'}已融化</span>`;
+      if (ex.reason === 'eaten') return `<span class="cashout-extinct-pill">🍿 ${ex.name || '爆米花'}已吃光</span>`;
+      return `<span class="cashout-extinct-pill">🍌 ${ex.name || '香蕉'}灭绝${ex.unlockedCavendish ? ' · 解锁卡文迪什' : ''}</span>`;
+    };
+    const pills = c.extinctJokers.map(formatExtinctPill).join('');
+    const firstReason = c.extinctJokers[0]?.reason;
+    const rowIcon = firstReason === 'melted' ? '🍦' : firstReason === 'eaten' ? '🍿' : '🍌';
+    const rowTitle = firstReason === 'melted' ? '小丑融化退场' : firstReason === 'eaten' ? '小丑消耗退场' : '香蕉灭绝事件';
     html += `
       <div class="cashout-line" style="--row-i:${rows.length + extraRowsCount}">
-        <span class="cashout-row-icon ic-gold">🍌</span>
+        <span class="cashout-row-icon ic-gold">${rowIcon}</span>
         <div class="cashout-row-label">
-          <span>香蕉灭绝事件</span>
-          <span class="cashout-row-sub">已自毁移出小丑槽</span>
+          <span>${rowTitle}</span>
+          <span class="cashout-row-sub">已自动移出小丑槽</span>
         </div>
         <span class="cashout-row-dots"></span>
         <div class="cashout-planet-pills">${pills}</div>
@@ -3151,6 +3179,26 @@ async function playSingleCelebration(spec) {
       audio.playSkipTagBurst();
       audio.playPackOpen();
       await waitCelMs(1850, cancelSignal);
+    } else if (ev.rewardKind === 'free_reroll') {
+      const granted = ev.freeRerollsGranted || 2;
+      const totalFree = ev.pendingFreeRerolls ?? state.pendingFreeRerolls ?? granted;
+      const diceAccent = ev.tagColor || '#34d399';
+      card.style.setProperty('--cel-accent', diceAccent);
+      card.style.setProperty('--cel-accent-soft', 'rgba(52, 211, 153, 0.34)');
+      card.style.setProperty('--cel-accent-glow', 'rgba(52, 211, 153, 0.72)');
+      card.innerHTML = `
+        <span class="cel-eyebrow">${ev.tagIcon || '🎲'} 跳过盲注奖励 · ${ev.tagName || '免费刷新标签'}</span>
+        <div class="cel-money-hero">免费刷新 ×${granted}</div>
+        <div class="cel-subtitle">下次进店可免费刷新 ${totalFree} 次（不消耗金币，离店重置）</div>
+        <div class="cel-skip-hint">点击卡片或按 Space 快速跳过</div>
+      `;
+      el.celebrationLayer.appendChild(card);
+
+      vfx.skipTagBurst(cx, cy, diceAccent);
+      audio.playSkipTagBurst();
+      audio.playDeal();
+
+      await waitCelMs(1700, cancelSignal);
     } else if (ev.rewardKind === 'investment') {
       const deferred = ev.deferredMoney || 25;
       const pendingTotal = ev.pendingInvestmentBonus ?? state.pendingInvestmentBonus ?? deferred;
@@ -3305,28 +3353,56 @@ async function playSingleCelebration(spec) {
     }
   } else if (spec.kind === 'joker_extinct') {
     const ev = spec.event;
-    const accent = '#facc15';
-    card.style.setProperty('--cel-accent', accent);
-    card.style.setProperty('--cel-accent-soft', 'rgba(250, 204, 21, 0.34)');
-    card.style.setProperty('--cel-accent-glow', 'rgba(250, 204, 21, 0.72)');
+    const reason = ev.reason || 'extinct';
+    const theme = reason === 'melted'
+      ? {
+          accent: '#38bdf8',
+          soft: 'rgba(56, 189, 248, 0.34)',
+          glow: 'rgba(56, 189, 248, 0.72)',
+          eyebrow: '🍦 融化！MELTED!',
+          title: `${ev.name || '冰淇淋'} 已全部融化!`,
+          fallbackMsg: '冰淇淋已经完全融化，从小丑槽中消失',
+        }
+      : reason === 'eaten'
+        ? {
+            accent: '#fb923c',
+            soft: 'rgba(251, 146, 60, 0.34)',
+            glow: 'rgba(251, 146, 60, 0.72)',
+            eyebrow: '🍿 吃光！EATEN!',
+            title: `${ev.name || '爆米花'} 已全部吃光!`,
+            fallbackMsg: '爆米花已经全部吃光，从小丑槽中消失',
+          }
+        : {
+            accent: '#facc15',
+            soft: 'rgba(250, 204, 21, 0.34)',
+            glow: 'rgba(250, 204, 21, 0.72)',
+            eyebrow: '🍌 灭绝！EXTINCT!',
+            title: `${ev.name || '大麦克'} 已灭绝自毁!`,
+            fallbackMsg: '香蕉品种已灭绝，从小丑槽中消失',
+          };
+
+    card.style.setProperty('--cel-accent', theme.accent);
+    card.style.setProperty('--cel-accent-soft', theme.soft);
+    card.style.setProperty('--cel-accent-glow', theme.glow);
     const unlockBanner = ev.unlockedCavendish
       ? `<div class="cel-unlock-pill">✨ 传奇「卡文迪什 (×3 倍)」已解锁进入卡池！</div>`
       : '';
     card.innerHTML = `
-      <span class="cel-eyebrow">🍌 灭绝！EXTINCT!</span>
-      <div class="cel-title">${ev.name || '大麦克'} 已灭绝自毁!</div>
-      <div class="cel-subtitle">${ev.message || '香蕉品种已灭绝，从小丑槽中消失'}</div>
+      <span class="cel-eyebrow">${theme.eyebrow}</span>
+      <div class="cel-title">${theme.title}</div>
+      <div class="cel-subtitle">${ev.message || theme.fallbackMsg}</div>
       ${unlockBanner}
       <div class="cel-skip-hint">点击卡片或按 Space 快速跳过</div>
     `;
     el.celebrationLayer.appendChild(card);
 
-    vfx.skipTagBurst(cx, cy, '#facc15');
-    audio.playGlassShatter();
+    vfx.skipTagBurst(cx, cy, theme.accent);
+    if (reason === 'extinct') audio.playGlassShatter();
+    else audio.playModal(false);
     if (ev.unlockedCavendish) {
       setTimeout(() => { if (!cancelSignal.cancelled) audio.playSkipTagBurst(); }, 180);
     }
-    await waitCelMs(2100, cancelSignal);
+    await waitCelMs(reason === 'extinct' ? 2100 : 1650, cancelSignal);
   }
 
   activeCelebrationDismiss = null;
@@ -3399,6 +3475,12 @@ function processNewEvents() {
     } else if (kind === 'joker_safe') {
       const targetEl = ev.jokerUid ? el.jokerRack.querySelector(`[data-joker-uid="${ev.jokerUid}"]`) : el.jokerRack;
       vfx.pop(targetEl || el.jokerRack, `🍌 ${ev.name || '大麦克'} 安全!`, 'gold');
+    } else if (kind === 'joker_scale') {
+      const targetEl = ev.jokerUid ? el.jokerRack.querySelector(`[data-joker-uid="${ev.jokerUid}"]`) : el.jokerRack;
+      const msg = ev.id === 'egg_joker'
+        ? `🥚 金蛋增值 +$${ev.deltaSell || 3} (卖 $${ev.sellValue ?? ''})`
+        : (ev.message || '小丑成长!');
+      vfx.pop(targetEl || el.jokerRack, msg, 'gold');
     }
   }
 }

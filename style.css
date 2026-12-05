@@ -2502,6 +2502,11 @@ html, body {
 
 .reroll-btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
 .reroll-btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+.reroll-btn.is-free-reroll {
+  border-color: #fef08a;
+  background: linear-gradient(180deg, #10b981, #047857);
+  box-shadow: 0 3px 0 #064e3b, 0 0 18px rgba(52, 211, 153, 0.55);
+}
 
 .next-round-btn {
   border: 2px solid #fca5a5;

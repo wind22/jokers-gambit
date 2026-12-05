@@ -1087,18 +1087,22 @@ function refreshTitleStatus() {
 
 // ===== Joker Dynamic Badge & Helpers =====
 function getDynamicJokerBadge(joker) {
-  if (joker.id === 'green_joker') return `+${joker.scaleMult ?? 1}倍`;
+  if (joker.id === 'green_joker') return `+${joker.scaleMult ?? 0}倍`;
   if (joker.id === 'constellation') {
     const val = Number.isFinite(joker.scaleXMult) ? joker.scaleXMult : 1.0;
-    return `×${val.toFixed(2).replace(/0$/, '')}`;
+    return `×${val.toFixed(1)}`;
   }
-  if (joker.id === 'yorick_discard') return `×${(joker.scaleXMult ?? 1).toFixed(1)}`;
-  if (joker.id === 'golden_bull') return `+${state.money * 4}筹`;
+  if (joker.id === 'yorick_discard') {
+    const xm = Number.isFinite(joker.scaleXMult) ? joker.scaleXMult : 1;
+    const prog = joker.discardProgress ?? 0;
+    return `×${xm % 1 === 0 ? xm : xm.toFixed(1)} (${prog}/23)`;
+  }
+  if (joker.id === 'golden_bull') return `+${state.money * 2}筹`;
   if (joker.id === 'abstract_joker') return `+${state.jokers.length * 3}倍`;
   if (joker.id === 'cosmic_chips') {
     let ups = 0;
     for (const h of HAND_DEFS) ups += Math.max(0, (state.handLevels[h.id] || 1) - 1);
-    return `+${30 + ups * 20}筹`;
+    return `+${ups * 15}筹`;
   }
   return joker.badge;
 }
@@ -1369,12 +1373,16 @@ function showPopoverForJoker(joker, anchorEl) {
   activePopoverKey = `joker:${joker.uid}`;
   const idx = state.jokers.findIndex(j => j.uid === joker.uid);
   const edText = joker.edition ? `<div style="font-size:11px;color:#fde047;font-weight:800;">版本特效：${EDITION_LABEL[joker.edition]}</div>` : '';
+  const extraProgress = joker.id === 'yorick_discard'
+    ? `<div style="font-size:11px;color:#d8b4fe;font-weight:800;">当前成长：×${joker.scaleXMult ?? 1} · 弃牌进度 ${joker.discardProgress ?? 0}/23</div>`
+    : '';
   el.jokerPopover.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <strong style="font-size:15px;color:#fde68a;">${joker.name}</strong>
       <span style="font-size:11px;color:#94a3b8;">${joker.rarity}</span>
     </div>
     ${edText}
+    ${extraProgress}
     <div style="font-size:12px;color:#e2e8f0;line-height:1.45;">${formatRichDesc(joker.desc)}</div>
     <div class="popover-actions">
       <button type="button" class="tool-btn" id="pop-left" ${idx <= 0 ? 'disabled' : ''}>← 左移</button>
@@ -2424,6 +2432,16 @@ function renderCashoutPanel() {
     });
   }
 
+  if (c.investmentBonus > 0) {
+    rows.push({
+      icon: '💰',
+      icCls: 'ic-gold',
+      label: '投资标签兑现',
+      sub: '击败 Boss 延迟赏金一次性发放',
+      amount: c.investmentBonus,
+    });
+  }
+
   const cashoutKey = `${state.ante}:${state.blindIndex}:${state.blindsCleared}:${c.totalEarn}`;
   const isFreshOpen = lastCashoutRenderKey !== cashoutKey;
   lastCashoutRenderKey = cashoutKey;
@@ -2446,10 +2464,11 @@ function renderCashoutPanel() {
     `;
   });
 
+  let extraRowsCount = 0;
   if (Array.isArray(c.blueSealPlanets) && c.blueSealPlanets.length > 0) {
     const pills = c.blueSealPlanets.map(p => `<span class="cashout-planet-pill">🪐 ${p}</span>`).join('');
     html += `
-      <div class="cashout-line" style="--row-i:${rows.length}">
+      <div class="cashout-line" style="--row-i:${rows.length + extraRowsCount}">
         <span class="cashout-row-icon ic-planet">🪐</span>
         <div class="cashout-row-label">
           <span>蓝蜡封星辰奖励</span>
@@ -2459,9 +2478,26 @@ function renderCashoutPanel() {
         <div class="cashout-planet-pills">${pills}</div>
       </div>
     `;
+    extraRowsCount += 1;
   }
 
-  const totalIdx = rows.length + (Array.isArray(c.blueSealPlanets) && c.blueSealPlanets.length > 0 ? 1 : 0);
+  if (Array.isArray(c.extinctJokers) && c.extinctJokers.length > 0) {
+    const pills = c.extinctJokers.map(ex => `<span class="cashout-extinct-pill">🍌 ${ex.name || '香蕉'}灭绝${ex.unlockedCavendish ? ' · 解锁卡文迪什' : ''}</span>`).join('');
+    html += `
+      <div class="cashout-line" style="--row-i:${rows.length + extraRowsCount}">
+        <span class="cashout-row-icon ic-gold">🍌</span>
+        <div class="cashout-row-label">
+          <span>香蕉灭绝事件</span>
+          <span class="cashout-row-sub">已自毁移出小丑槽</span>
+        </div>
+        <span class="cashout-row-dots"></span>
+        <div class="cashout-planet-pills">${pills}</div>
+      </div>
+    `;
+    extraRowsCount += 1;
+  }
+
+  const totalIdx = rows.length + extraRowsCount;
   html += `
     <div class="cashout-line total" style="--row-i:${totalIdx}">
       <span>本关总计赏金</span>
@@ -2557,6 +2593,7 @@ function renderCenterStage() {
         </div>
         <div style="font-size:24px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;">目标 ${formatNum(d.target)}</div>
         <div style="font-size:12px;color:#cbd5e1;line-height:1.4;flex:1;">${d.desc}</div>
+        ${d.idx === 2 && (state.pendingInvestmentBonus || 0) > 0 ? `<div class="skip-tag-preview">💰 <strong>投资标签待兑现</strong>：击败此 Boss 结算额外 <strong>+$${formatNum(state.pendingInvestmentBonus)}</strong></div>` : ''}
         ${isCur && d.idx < 2 && tag ? `<div class="skip-tag-preview">${tag.icon} <strong>${tag.name}</strong>：${tag.desc}</div>` : ''}
         ${isCur ? `<button type="button" class="primary-cta" id="btn-enter-blind">迎战此盲注</button>` : `<div style="font-size:12px;color:#94a3b8;font-weight:800;">${isPast ? '已通过' : '等待解锁'}</div>`}
         ${isCur && d.idx < 2 && tag ? `<button type="button" class="skip-btn" id="btn-skip-blind">跳过获取 ${tag.icon} ${tag.name}</button>` : ''}
@@ -3114,6 +3151,22 @@ async function playSingleCelebration(spec) {
       audio.playSkipTagBurst();
       audio.playPackOpen();
       await waitCelMs(1850, cancelSignal);
+    } else if (ev.rewardKind === 'investment') {
+      const deferred = ev.deferredMoney || 25;
+      const pendingTotal = ev.pendingInvestmentBonus ?? state.pendingInvestmentBonus ?? deferred;
+      card.innerHTML = `
+        <span class="cel-eyebrow">${ev.tagIcon || '💰'} 跳过盲注奖励 · ${ev.tagName || '投资标签'}</span>
+        <div class="cel-money-hero">+$${formatNum(deferred)}</div>
+        <div class="cel-subtitle">投资标签已存：击败本轮 Boss 结算时一次性发放（累计待兑现 $${formatNum(pendingTotal)}）</div>
+        <div class="cel-skip-hint">点击卡片或按 Space 快速跳过</div>
+      `;
+      el.celebrationLayer.appendChild(card);
+
+      vfx.skipTagBurst(cx, cy, accent);
+      audio.playSkipTagBurst();
+      audio.playCoin();
+
+      await waitCelMs(1750, cancelSignal);
     } else if (ev.rewardKind === 'money') {
       const gained = ev.deltaMoney || 0;
       card.innerHTML = `
@@ -3250,6 +3303,30 @@ async function playSingleCelebration(spec) {
 
       await waitCelMs(1350, cancelSignal);
     }
+  } else if (spec.kind === 'joker_extinct') {
+    const ev = spec.event;
+    const accent = '#facc15';
+    card.style.setProperty('--cel-accent', accent);
+    card.style.setProperty('--cel-accent-soft', 'rgba(250, 204, 21, 0.34)');
+    card.style.setProperty('--cel-accent-glow', 'rgba(250, 204, 21, 0.72)');
+    const unlockBanner = ev.unlockedCavendish
+      ? `<div class="cel-unlock-pill">✨ 传奇「卡文迪什 (×3 倍)」已解锁进入卡池！</div>`
+      : '';
+    card.innerHTML = `
+      <span class="cel-eyebrow">🍌 灭绝！EXTINCT!</span>
+      <div class="cel-title">${ev.name || '大麦克'} 已灭绝自毁!</div>
+      <div class="cel-subtitle">${ev.message || '香蕉品种已灭绝，从小丑槽中消失'}</div>
+      ${unlockBanner}
+      <div class="cel-skip-hint">点击卡片或按 Space 快速跳过</div>
+    `;
+    el.celebrationLayer.appendChild(card);
+
+    vfx.skipTagBurst(cx, cy, '#facc15');
+    audio.playGlassShatter();
+    if (ev.unlockedCavendish) {
+      setTimeout(() => { if (!cancelSignal.cancelled) audio.playSkipTagBurst(); }, 180);
+    }
+    await waitCelMs(2100, cancelSignal);
   }
 
   activeCelebrationDismiss = null;
@@ -3317,6 +3394,11 @@ function processNewEvents() {
     } else if (kind === 'secret_hand_unlock') {
       vfx.pop(el.scoreMachine, `🌌 解锁隐藏牌型：${ev.handName || ev.handId}!`, 'xmult');
       vfx.packRevealBurst(viewW * 0.5, viewH * 0.35, '#c084fc');
+    } else if (kind === 'joker_extinct') {
+      enqueueCelebration({ kind: 'joker_extinct', event: ev });
+    } else if (kind === 'joker_safe') {
+      const targetEl = ev.jokerUid ? el.jokerRack.querySelector(`[data-joker-uid="${ev.jokerUid}"]`) : el.jokerRack;
+      vfx.pop(targetEl || el.jokerRack, `🍌 ${ev.name || '大麦克'} 安全!`, 'gold');
     }
   }
 }

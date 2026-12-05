@@ -108,50 +108,51 @@ export const BOSS_DEFS = [
 ];
 
 export const SKIP_TAGS = [
-  { id: 'investment',   name: '投资标签',   desc: '跳过盲注立即获得 +$12',                     icon: '💰', color: '#fbbf24' },
+  { id: 'investment',   name: '投资标签',   desc: '击败本轮 Boss 盲注后结算额外获得 +$25',      icon: '💰', color: '#fbbf24' },
   { id: 'free_joker',   name: '稀有礼盒',   desc: '跳过盲注立即获得 1 张罕见/稀有小丑',         icon: '🃏', color: '#a855f7' },
   { id: 'planet_boost', name: '天体暴击',   desc: '跳过盲注随机升级 2 个已解锁牌型',           icon: '🪐', color: '#38bdf8' },
   { id: 'mega_arcana',  name: '免费奥秘包', desc: '跳过盲注立即免费开启 1 个巨型奥秘包 (4选2)', icon: '🔮', color: '#ec4899' },
   { id: 'holo_joker',   name: '全息礼盒',   desc: '跳过盲注立即获得 1 张全息版 (+10倍) 小丑',   icon: '✨', color: '#22d3ee' },
-  { id: 'double_money', name: '财富翻倍',   desc: '跳过盲注使当前金币翻倍（最高 +$30）',       icon: '💎', color: '#4ade80' },
+  { id: 'double_money', name: '财富翻倍',   desc: '跳过盲注使当前金币翻倍（最高 +$40）',       icon: '💎', color: '#4ade80' },
 ];
 
-// 30 Synergistic Jokers (23 Classic + 7 Archetype Expansion)
+// 31 Authentic Balatro Patch 1.0.1f Synergistic Jokers (incl. Gros Michel -> Cavendish 2-stage)
 export const JOKER_CATALOG = [
-  // Common (14)
+  // Common (17)
   { id: 'classic_joker',   name: '经典小丑', rarity: '普通', tier: 'mult',      cost: 2, art: 'classic',         badge: '+4 倍',    accent: '#ef4444', desc: '固定 +4 倍率' },
-  { id: 'lusty_hearts',    name: '红桃狂热', rarity: '普通', tier: 'card',      cost: 5, art: 'lusty_hearts',    badge: '♥+3倍',   accent: '#f43f5e', desc: '打出的每张 ♥ 红桃计分牌 +3 倍率' },
-  { id: 'wrath_spades',    name: '黑桃刺客', rarity: '普通', tier: 'card',      cost: 5, art: 'wrath_spades',    badge: '♠+3倍',   accent: '#64748b', desc: '打出的每张 ♠ 黑桃计分牌 +3 倍率' },
-  { id: 'greedy_diamonds', name: '钻石大亨', rarity: '普通', tier: 'card',      cost: 5, art: 'greedy_diamonds', badge: '♦+3倍',   accent: '#f59e0b', desc: '打出的每张 ♦ 方块计分牌 +3 倍率' },
-  { id: 'glutton_clubs',   name: '梅花魔师', rarity: '普通', tier: 'card',      cost: 5, art: 'glutton_clubs',   badge: '♣+3倍',   accent: '#10b981', desc: '打出的每张 ♣ 梅花计分牌 +3 倍率' },
+  { id: 'lusty_hearts',    name: '红桃狂热', rarity: '普通', tier: 'card',      cost: 5, art: 'lusty_hearts',    badge: '♥+4倍',   accent: '#f43f5e', desc: '打出的每张 ♥ 红桃计分牌 +4 倍率' },
+  { id: 'wrath_spades',    name: '黑桃刺客', rarity: '普通', tier: 'card',      cost: 5, art: 'wrath_spades',    badge: '♠+4倍',   accent: '#64748b', desc: '打出的每张 ♠ 黑桃计分牌 +4 倍率' },
+  { id: 'greedy_diamonds', name: '钻石大亨', rarity: '普通', tier: 'card',      cost: 5, art: 'greedy_diamonds', badge: '♦+4倍',   accent: '#f59e0b', desc: '打出的每张 ♦ 方块计分牌 +4 倍率' },
+  { id: 'glutton_clubs',   name: '梅花魔师', rarity: '普通', tier: 'card',      cost: 5, art: 'glutton_clubs',   badge: '♣+4倍',   accent: '#10b981', desc: '打出的每张 ♣ 梅花计分牌 +4 倍率' },
   { id: 'half_joker',      name: '半张小丑', rarity: '普通', tier: 'mult',      cost: 5, art: 'half_joker',      badge: '≤3 +20',  accent: '#ec4899', desc: '出牌张数 ≤ 3 张时，+20 倍率' },
-  { id: 'jolly_pair',      name: '成双成对', rarity: '普通', tier: 'mult',      cost: 3, art: 'jolly_pair',      badge: '对+10倍', accent: '#eab308', desc: '打出牌型包含「一对」时，+10 倍率' },
-  { id: 'droll_flush',     name: '霓虹同花', rarity: '普通', tier: 'mult',      cost: 4, art: 'droll_flush',     badge: '花+12倍', accent: '#06b6d4', desc: '打出牌型包含「同花」时，+12 倍率' },
-  { id: 'scary_face',      name: '人头盛宴', rarity: '普通', tier: 'chips',     cost: 4, art: 'scary_face',      badge: 'JQK+35',  accent: '#a855f7', desc: '打出的每张 J/Q/K 计分牌 +35 筹码' },
-  { id: 'green_joker',     name: '绿色小丑', rarity: '普通', tier: 'mult',      cost: 4, art: 'green_joker',     badge: '成长倍',  accent: '#22c55e', desc: '每次出牌永久 +1 倍率，每次弃牌 -1 倍率（初始 +1）' },
+  { id: 'jolly_pair',      name: '成双成对', rarity: '普通', tier: 'mult',      cost: 3, art: 'jolly_pair',      badge: '对+8倍',  accent: '#eab308', desc: '打出牌型包含「一对」时，+8 倍率' },
+  { id: 'droll_flush',     name: '霓虹同花', rarity: '普通', tier: 'mult',      cost: 4, art: 'droll_flush',     badge: '花+10倍', accent: '#06b6d4', desc: '打出牌型包含「同花」时，+10 倍率' },
+  { id: 'scary_face',      name: '人头盛宴', rarity: '普通', tier: 'chips',     cost: 4, art: 'scary_face',      badge: 'JQK+30',  accent: '#a855f7', desc: '打出的每张 J/Q/K 计分牌 +30 筹码' },
+  { id: 'green_joker',     name: '绿色小丑', rarity: '普通', tier: 'mult',      cost: 4, art: 'green_joker',     badge: '成长倍',  accent: '#22c55e', desc: '每次出牌永久 +1 倍率，每次弃牌 -1 倍率（初始 +0）' },
   { id: 'photograph',      name: '复古照片', rarity: '普通', tier: 'card',      cost: 5, art: 'photograph',      badge: '首人头×2',accent: '#38bdf8', desc: '本手打出的第一张 J/Q/K 计分牌 ×2 倍率' },
   { id: 'abstract_joker',  name: '抽象小丑', rarity: '普通', tier: 'mult',      cost: 4, art: 'abstract_joker',  badge: '每丑+3',  accent: '#f472b6', desc: '每拥有 1 张小丑牌 +3 倍率' },
   { id: 'hanging_chad',    name: '悬而未决', rarity: '普通', tier: 'retrigger', cost: 4, art: 'hanging_chad',    badge: '首牌×3',  accent: '#fb7185', desc: '本手打出的第一张计分牌额外重触发 2 次' },
-  { id: 'golden_joker',    name: '黄金小丑', rarity: '普通', tier: 'econ',      cost: 4, art: 'golden_joker',    badge: '清盲+$4', accent: '#facc15', desc: '每清完 1 个盲注结算额外获得 +$4 金币' },
+  { id: 'golden_joker',    name: '黄金小丑', rarity: '普通', tier: 'econ',      cost: 6, art: 'golden_joker',    badge: '清盲+$4', accent: '#facc15', desc: '每清完 1 个盲注结算额外获得 +$4 金币' },
+  { id: 'splash_joker',    name: '溅射水花', rarity: '普通', tier: 'util',      cost: 3, art: 'splash_joker',    badge: '全计分',  accent: '#0ea5e9', desc: '所有打出的牌全部参与计分' },
+  { id: 'gros_michel',     name: '大麦克',   rarity: '普通', tier: 'mult',      cost: 5, art: 'gros_michel',     badge: '+15 倍',  accent: '#eab308', desc: '固定 +15 倍率；每击败 1 个盲注有 1/6 概率灭绝（灭绝后解锁卡文迪什）' },
+  { id: 'cavendish',       name: '卡文迪什', rarity: '普通', tier: 'xmult',     cost: 4, art: 'cavendish',       badge: '×3 倍',   accent: '#dc2626', requiresGrosMichelExtinct: true, desc: '无条件最终 ×3 倍率；每击败 1 个盲注有 1/1000 概率灭绝（需大麦克灭绝解锁）' },
 
-  // Uncommon (10)
-  { id: 'cosmic_chips',    name: '星界学者', rarity: '罕见', tier: 'chips',     cost: 6, art: 'cosmic',          badge: '星筹码',  accent: '#38bdf8', desc: '每拥有 1 次牌型升级提供 +20 筹码（基础 +30）' },
-  { id: 'constellation',   name: '星座矩阵', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'constellation',   badge: '成长×倍', accent: '#818cf8', desc: '每使用 1 张星球牌永久 +0.15× 倍率（初始 ×1.0）' },
+  // Uncommon (9)
+  { id: 'cosmic_chips',    name: '星界学者', rarity: '罕见', tier: 'chips',     cost: 5, art: 'cosmic',          badge: '星筹码',  accent: '#38bdf8', desc: '每拥有 1 次牌型升级提供 +15 筹码（基础 +0）' },
+  { id: 'constellation',   name: '星座矩阵', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'constellation',   badge: '成长×倍', accent: '#818cf8', desc: '每使用 1 张星球牌永久 +0.1× 倍率（初始 ×1.0）' },
   { id: 'card_sharp',      name: '牌桌老千', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'card_sharp',      badge: '复打×3',  accent: '#f97316', desc: '若本回合之前已打过相同牌型，最终 ×3 倍率' },
-  { id: 'flame_mult',      name: '烈焰狂徒', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'flame',           badge: '0弃×2.5', accent: '#ea580c', desc: '剩余弃牌为 0 时，最终 ×2.5 倍率' },
-  { id: 'golden_bull',     name: '黄金金牛', rarity: '罕见', tier: 'chips',     cost: 6, art: 'golden_bull',     badge: '$→筹码',  accent: '#fbbf24', desc: '每拥有 $1 金币，提供 +4 筹码' },
-  { id: 'blackboard',      name: '黑板决胜', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'blackboard',      badge: '黑×3',    accent: '#334155', desc: '手牌剩余牌全为黑桃/梅花时，×3 倍率' },
-  { id: 'splash_joker',    name: '溅射水花', rarity: '罕见', tier: 'util',      cost: 5, art: 'splash_joker',    badge: '全计分',  accent: '#0ea5e9', desc: '所有打出的牌全部参与计分' },
+  { id: 'flame_mult',      name: '烈焰狂徒', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'flame',           badge: '末手×3',  accent: '#ea580c', desc: '本回合最后一次出牌时，最终 ×3 倍率' },
+  { id: 'golden_bull',     name: '黄金金牛', rarity: '罕见', tier: 'chips',     cost: 6, art: 'golden_bull',     badge: '$→筹码',  accent: '#fbbf24', desc: '每拥有 $1 金币，提供 +2 筹码' },
+  { id: 'blackboard',      name: '黑板决胜', rarity: '罕见', tier: 'xmult',     cost: 8, art: 'blackboard',      badge: '黑×3',    accent: '#334155', desc: '留手牌全为黑桃/梅花（含空手牌）时，×3 倍率' },
   { id: 'sock_and_buskin', name: '笑剧面具', rarity: '罕见', tier: 'retrigger', cost: 6, art: 'sock_and_buskin', badge: '人头重触',accent: '#f472b6', desc: '打出的所有人头牌 (J/Q/K) 计分时额外重触发 1 次' },
   { id: 'mime_joker',      name: '默剧大师', rarity: '罕见', tier: 'retrigger', cost: 5, art: 'mime_joker',      badge: '留手重触',accent: '#60a5fa', desc: '重新触发所有留在手牌中卡牌的能力 1 次（钢铁/男爵/黄金/蓝封）' },
   { id: 'hack_joker',      name: '喜剧演员', rarity: '罕见', tier: 'retrigger', cost: 6, art: 'hack_joker',      badge: '2-5重触', accent: '#fb923c', desc: '打出的每张 2/3/4/5 计分牌额外重触发 1 次' },
 
-  // Rare (6)
-  { id: 'stuntman',        name: '特技演员', rarity: '稀有', tier: 'chips',     cost: 7, art: 'stuntman',        badge: '+250筹',  accent: '#2563eb', desc: '+250 筹码，但手牌上限 -1' },
+  // Rare (5)
+  { id: 'stuntman',        name: '特技演员', rarity: '稀有', tier: 'chips',     cost: 7, art: 'stuntman',        badge: '+250筹',  accent: '#2563eb', desc: '+250 筹码，但手牌上限 -2' },
   { id: 'baron_king',      name: '钢铁男爵', rarity: '稀有', tier: 'xmult',     cost: 8, art: 'baron_king',      badge: '留K×1.5', accent: '#94a3b8', desc: '留在手牌中的每张 K 触发 ×1.5 倍率' },
-  { id: 'cavendish',       name: '卡文迪什', rarity: '稀有', tier: 'xmult',     cost: 9, shopWeight: 0.5, art: 'cavendish',       badge: '×3 倍',   accent: '#dc2626', desc: '无条件最终 ×3 倍率（传奇香蕉乘区！）' },
-  { id: 'blueprint',       name: '蓝图镜像', rarity: '稀有', tier: 'copy',      cost: 9, art: 'blueprint',       badge: '复制右侧',accent: '#1d4ed8', desc: '复制右侧相邻小丑牌的核心计分/重触发效果！' },
-  { id: 'yorick_discard',  name: '尤里卡',   rarity: '稀有', tier: 'xmult',     cost: 8, art: 'yorick_discard',  badge: '弃牌×倍', accent: '#c084fc', desc: '每累计弃掉 10 张牌永久 +1× 倍率（初始 ×1）' },
+  { id: 'blueprint',       name: '蓝图镜像', rarity: '稀有', tier: 'copy',      cost: 10, art: 'blueprint',      badge: '复制右侧',accent: '#1d4ed8', desc: '复制右侧相邻小丑牌的核心计分/重触发效果！' },
+  { id: 'yorick_discard',  name: '尤里卡',   rarity: '稀有', tier: 'xmult',     cost: 10, shopWeight: 0.25, art: 'yorick_discard', badge: '弃牌×倍', accent: '#c084fc', desc: '每累计弃掉 23 张牌永久 +1× 倍率（初始 ×1.0）' },
   { id: 'dna_joker',       name: '双螺旋',   rarity: '稀有', tier: 'util',      cost: 8, art: 'dna_joker',       badge: '首手复制',accent: '#34d399', desc: '回合第 1 次出牌若仅出 1 张牌，永久复制 1 张相同牌加入牌组与手牌' },
 ];
 
@@ -194,16 +195,16 @@ export const VOUCHER_CATALOG = [
   { id: 'reroll_surplus', name: '刷新折扣', cost: 10, icon: '🎲', accent: '#fb923c', desc: '商店基础刷新费用永久 -$2' },
 ];
 
-// Booster Packs
+// Booster Packs (Authentic Balatro 1.0.1f Pricing & Pick Counts)
 export const PACK_CATALOG = [
-  { id: 'buffoon',        kind: 'buffoon',   name: '小丑补充包',     art: 'pack-buffoon',   cost: 4, size: 3, choose: 1, accent: '#ef4444', icon: '🃏', desc: '从 3 张小丑牌中任选 1 张加入阵容' },
+  { id: 'buffoon',        kind: 'buffoon',   name: '小丑补充包',     art: 'pack-buffoon',   cost: 4, size: 2, choose: 1, accent: '#ef4444', icon: '🃏', desc: '从 2 张小丑牌中任选 1 张加入阵容' },
   { id: 'arcana',         kind: 'arcana',    name: '奥秘补充包',     art: 'pack-arcana',    cost: 4, size: 3, choose: 1, accent: '#a855f7', icon: '🔮', desc: '从 3 张塔罗/印章牌中任选 1 张立即施放' },
   { id: 'celestial',      kind: 'celestial', name: '天体补充包',     art: 'pack-celestial', cost: 4, size: 3, choose: 1, accent: '#38bdf8', icon: '🪐', desc: '从 3 张星球牌中任选 1 张立即升级牌型' },
-  { id: 'standard',       kind: 'standard',  name: '标准牌补充包',   art: 'pack-standard',  cost: 4, size: 3, choose: 1, accent: '#fbbf24', icon: '🎴', desc: '从 3 张扑克牌（高概率含强化/蜡封）中任选 1 张加入牌组' },
-  { id: 'mega_buffoon',   kind: 'buffoon',   name: '巨型小丑包',     art: 'pack-buffoon',   cost: 6, size: 4, choose: 2, accent: '#dc2626', icon: '🃏', desc: '从 4 张小丑牌中任选 2 张加入阵容' },
-  { id: 'mega_arcana',    kind: 'arcana',    name: '巨型奥秘包',     art: 'pack-arcana',    cost: 6, size: 4, choose: 2, accent: '#9333ea', icon: '🔮', desc: '从 4 张塔罗/印章牌中任选 2 张立即施放' },
-  { id: 'mega_celestial', kind: 'celestial', name: '巨型天体包',     art: 'pack-celestial', cost: 6, size: 4, choose: 2, accent: '#0284c7', icon: '🪐', desc: '从 4 张星球牌中任选 2 张立即升级牌型' },
-  { id: 'mega_standard',  kind: 'standard',  name: '巨型标准牌包',   art: 'pack-standard',  cost: 6, size: 4, choose: 2, accent: '#d97706', icon: '🎴', desc: '从 4 张附魔/蜡封扑克牌中任选 2 张加入牌组' },
+  { id: 'standard',       kind: 'standard',  name: '标准牌补充包',   art: 'pack-standard',  cost: 4, size: 3, choose: 1, accent: '#fbbf24', icon: '🎴', desc: '从 3 张扑克牌（可能含强化/蜡封）中任选 1 张加入牌组' },
+  { id: 'mega_buffoon',   kind: 'buffoon',   name: '巨型小丑包',     art: 'pack-buffoon',   cost: 8, size: 4, choose: 2, accent: '#dc2626', icon: '🃏', desc: '从 4 张小丑牌中任选 2 张加入阵容' },
+  { id: 'mega_arcana',    kind: 'arcana',    name: '巨型奥秘包',     art: 'pack-arcana',    cost: 8, size: 4, choose: 2, accent: '#9333ea', icon: '🔮', desc: '从 4 张塔罗/印章牌中任选 2 张立即施放' },
+  { id: 'mega_celestial', kind: 'celestial', name: '巨型天体包',     art: 'pack-celestial', cost: 8, size: 4, choose: 2, accent: '#0284c7', icon: '🪐', desc: '从 4 张星球牌中任选 2 张立即升级牌型' },
+  { id: 'mega_standard',  kind: 'standard',  name: '巨型标准牌包',   art: 'pack-standard',  cost: 8, size: 4, choose: 2, accent: '#d97706', icon: '🎴', desc: '从 4 张附魔/蜡封扑克牌中任选 2 张加入牌组' },
 ];
 
 const NORMAL_PACK_IDS = ['buffoon', 'arcana', 'celestial', 'standard'];
@@ -491,7 +492,7 @@ function getMostPlayedHandId(handPlays) {
 
 function getCurrentHandSize(state) {
   const stuntCount = (state.jokers || []).filter(j => j.id === 'stuntman' && !j.disabled).length;
-  return Math.max(5, config.handSize + (state.handSizeBonus || 0) - stuntCount);
+  return Math.max(3, config.handSize + (state.handSizeBonus || 0) - stuntCount * 2);
 }
 
 function getActiveHand(state) {
@@ -511,18 +512,26 @@ function setActiveHand(state, cards) {
   }
 }
 
+function editionExtraCost(edition) {
+  if (edition === 'polychrome') return 5;
+  if (edition === 'holo') return 3;
+  if (edition === 'foil') return 2;
+  return 0;
+}
+
+// Authentic Balatro 1.0.1f 4% Edition Rate: Foil 2.0%, Holo 1.4%, Polychrome 0.6%
 function rollEdition(state) {
   const r = rand(state);
-  if (r < 0.04) return 'polychrome';
-  if (r < 0.10) return 'holo';
-  if (r < 0.18) return 'foil';
+  if (r < 0.006) return 'polychrome';
+  if (r < 0.020) return 'holo';
+  if (r < 0.040) return 'foil';
   return null;
 }
 
 function makeJokerInstance(state, defId, forcedEdition = undefined) {
   const def = JOKER_CATALOG.find(j => j.id === defId) || JOKER_CATALOG[0];
   const edition = forcedEdition !== undefined ? forcedEdition : null;
-  const extraCost = edition === 'polychrome' ? 3 : edition === 'holo' ? 2 : edition === 'foil' ? 1 : 0;
+  const extraCost = editionExtraCost(edition);
   const totalCost = def.cost + extraCost;
   return {
     uid: ++state.serial,
@@ -537,9 +546,10 @@ function makeJokerInstance(state, defId, forcedEdition = undefined) {
     accent: def.accent,
     desc: def.desc,
     edition,
-    scaleMult: def.id === 'green_joker' ? 1 : 0,
+    scaleMult: 0,
     scaleXMult: 1,
     discardCounter: 0,
+    discardProgress: 0,
     disabled: false,
   };
 }
@@ -631,7 +641,7 @@ function applyPlanetUpgrade(state, handId, source = 'planet_shop', emitEvent = t
   state.handLevels[def.id] = toLevel;
   for (const j of state.jokers) {
     if (j.id === 'constellation') {
-      j.scaleXMult = Math.round(((j.scaleXMult ?? 1) + 0.15) * 100) / 100;
+      j.scaleXMult = Math.round(((j.scaleXMult ?? 1) + 0.1) * 100) / 100;
     }
   }
 
@@ -691,20 +701,27 @@ function startBlind(state, ante, blindIndex) {
   drawUpToHandSize(state);
 }
 
+function isJokerEligibleForPool(state, def) {
+  if (def.id === 'cavendish' && !state.grosMichelExtinct) return false;
+  if (def.id === 'gros_michel' && state.grosMichelExtinct) return false;
+  return true;
+}
+
 function pickWeightedJokerDef(state, ownedIds, forceHighRarity = false) {
   const r = rand(state);
   let targetRarity = '普通';
   if (forceHighRarity) {
-    targetRarity = r < 0.35 ? '稀有' : '罕见';
+    // Authentic skip tag: 70% Uncommon / 30% Rare
+    targetRarity = r < 0.30 ? '稀有' : '罕见';
   } else {
-    const rareChance = state.ante >= 3 ? 0.14 : 0.06;
-    const uncommonChance = state.ante >= 2 ? 0.36 : 0.25;
-    if (r < rareChance) targetRarity = '稀有';
-    else if (r < rareChance + uncommonChance) targetRarity = '罕见';
+    // Authentic Balatro 1.0.1f locked across all Antes: 70% Common / 25% Uncommon / 5% Rare
+    if (r < 0.05) targetRarity = '稀有';
+    else if (r < 0.30) targetRarity = '罕见';
   }
-  let pool = JOKER_CATALOG.filter(j => j.rarity === targetRarity && !ownedIds.has(j.id));
-  if (pool.length === 0) pool = JOKER_CATALOG.filter(j => !ownedIds.has(j.id));
-  if (pool.length === 0) pool = JOKER_CATALOG;
+  const eligible = JOKER_CATALOG.filter(j => isJokerEligibleForPool(state, j));
+  let pool = eligible.filter(j => j.rarity === targetRarity && !ownedIds.has(j.id));
+  if (pool.length === 0) pool = eligible.filter(j => !ownedIds.has(j.id));
+  if (pool.length === 0) pool = eligible;
   const totalWeight = pool.reduce((sum, j) => sum + (j.shopWeight ?? 1), 0);
   let pick = rand(state) * totalWeight;
   for (const j of pool) {
@@ -714,29 +731,28 @@ function pickWeightedJokerDef(state, ownedIds, forceHighRarity = false) {
   return pool[pool.length - 1];
 }
 
-function pickRandomTarotDef(state, allowSpectralChance = 0.15) {
+function pickRandomTarotDef(state, allowSpectralChance = 0, excludeIds = null) {
   if (allowSpectralChance > 0 && rand(state) < allowSpectralChance) {
-    return SEAL_TAROT_CATALOG[randInt(state, SEAL_TAROT_CATALOG.length)];
+    const spPool = excludeIds ? SEAL_TAROT_CATALOG.filter(t => !excludeIds.has(t.id)) : SEAL_TAROT_CATALOG;
+    const pool = spPool.length > 0 ? spPool : SEAL_TAROT_CATALOG;
+    return pool[randInt(state, pool.length)];
   }
-  return STANDARD_TAROT_CATALOG[randInt(state, STANDARD_TAROT_CATALOG.length)];
+  const stPool = excludeIds ? STANDARD_TAROT_CATALOG.filter(t => !excludeIds.has(t.id)) : STANDARD_TAROT_CATALOG;
+  const pool = stPool.length > 0 ? stPool : STANDARD_TAROT_CATALOG;
+  return pool[randInt(state, pool.length)];
 }
 
-function pickRandomPlanetDef(state, biasMostPlayed = true) {
-  const pool = getUnlockedHandDefs(state);
-  let planetDef = pool[randInt(state, pool.length)];
-  if (biasMostPlayed) {
-    const mostPlayed = getMostPlayedHandId(state.handPlays);
-    if (mostPlayed && rand(state) < 0.45) {
-      planetDef = pool.find(h => h.id === mostPlayed) || planetDef;
-    }
-  }
-  return planetDef;
+function pickRandomPlanetDef(state, excludeIds = null) {
+  const unlocked = getUnlockedHandDefs(state);
+  const filtered = excludeIds ? unlocked.filter(h => !excludeIds.has(h.id)) : unlocked;
+  const pool = filtered.length > 0 ? filtered : unlocked;
+  return pool[randInt(state, pool.length)];
 }
 
 function createShopJokerItem(state, excludeIds) {
   const def = pickWeightedJokerDef(state, excludeIds, false);
   const edition = rollEdition(state);
-  const extraCost = edition === 'polychrome' ? 3 : edition === 'holo' ? 2 : edition === 'foil' ? 1 : 0;
+  const extraCost = editionExtraCost(edition);
   const edTag = edition === 'polychrome' ? ' [多彩×1.5]' : edition === 'holo' ? ' [全息+10倍]' : edition === 'foil' ? ' [箔片+50筹]' : '';
   return {
     uid: ++state.serial,
@@ -755,21 +771,9 @@ function createShopJokerItem(state, excludeIds) {
   };
 }
 
-function buildShopItems(state) {
-  const ownedIds = new Set(state.jokers.map(j => j.id));
-  const items = [];
-  const chosenJokerIds = new Set();
-  const jokerSlotCount = Math.max(2, state.shopCardSlots || config.shopCardSlots);
-
-  for (let i = 0; i < jokerSlotCount; i++) {
-    const exclude = new Set([...ownedIds, ...chosenJokerIds]);
-    const jItem = createShopJokerItem(state, exclude);
-    chosenJokerIds.add(jItem.defId);
-    items.push(jItem);
-  }
-
-  const planetDef = pickRandomPlanetDef(state, true);
-  items.push({
+function createShopPlanetItem(state, excludePlanetIds) {
+  const planetDef = pickRandomPlanetDef(state, excludePlanetIds);
+  return {
     uid: ++state.serial,
     itemType: 'planet',
     handId: planetDef.id,
@@ -784,19 +788,22 @@ function buildShopItems(state) {
     icon: '🪐',
     desc: `提升「${planetDef.name}」等级 (+${planetDef.levelChips} 筹码 / +${planetDef.levelMult} 倍率)`,
     sold: false,
-  });
+  };
+}
 
-  const tarotDef = pickRandomTarotDef(state, 0.16);
-  items.push({
+function createShopTarotItem(state, excludeTarotIds) {
+  // Normal shop never rolls Seal Spectrals directly (allowSpectralChance = 0)
+  const tarotDef = pickRandomTarotDef(state, 0, excludeTarotIds);
+  return {
     uid: ++state.serial,
     itemType: 'tarot',
     tarotId: tarotDef.id,
     kind: tarotDef.kind,
-    spectral: !!tarotDef.spectral,
+    spectral: false,
     minTargets: tarotDef.minTargets || 0,
     maxTargets: tarotDef.maxTargets || 0,
     name: tarotDef.name,
-    rarity: tarotDef.spectral ? '印章' : '塔罗',
+    rarity: '塔罗',
     baseCost: tarotDef.cost,
     cost: discountedCost(state, tarotDef.cost),
     accent: tarotDef.color,
@@ -804,8 +811,37 @@ function buildShopItems(state) {
     icon: tarotDef.icon,
     desc: tarotDef.desc,
     sold: false,
-  });
+  };
+}
 
+// Authentic Balatro 1.0.1f Mixed Shop Pool: Joker 20 (71.4%) / Tarot 4 (14.3%) / Planet 4 (14.3%)
+function createMixedShopItem(state, excludeJokerIds, excludeTarotIds, excludePlanetIds) {
+  const roll = rand(state) * 28;
+  if (roll < 20) {
+    const jItem = createShopJokerItem(state, excludeJokerIds);
+    excludeJokerIds.add(jItem.defId);
+    return jItem;
+  }
+  if (roll < 24) {
+    const tItem = createShopTarotItem(state, excludeTarotIds);
+    excludeTarotIds.add(tItem.tarotId);
+    return tItem;
+  }
+  const pItem = createShopPlanetItem(state, excludePlanetIds);
+  excludePlanetIds.add(pItem.handId);
+  return pItem;
+}
+
+function buildShopItems(state) {
+  const excludeJokerIds = new Set(state.jokers.map(j => j.id));
+  const excludeTarotIds = new Set();
+  const excludePlanetIds = new Set();
+  const items = [];
+  const slotCount = Math.max(2, state.shopCardSlots || config.shopCardSlots);
+
+  for (let i = 0; i < slotCount; i++) {
+    items.push(createMixedShopItem(state, excludeJokerIds, excludeTarotIds, excludePlanetIds));
+  }
   state.shopItems = items;
 }
 
@@ -813,7 +849,7 @@ function buildShopPacks(state) {
   const packs = [];
   const chosenKinds = new Set();
   for (let i = 0; i < 2; i++) {
-    const useMega = state.ante >= 2 && rand(state) < 0.28;
+    const useMega = state.ante >= 2 && rand(state) < 0.22;
     const sourceIds = useMega ? MEGA_PACK_IDS : NORMAL_PACK_IDS;
     const candidates = sourceIds
       .map(id => PACK_CATALOG.find(p => p.id === id))
@@ -924,10 +960,7 @@ function openBoosterPack(state, packDefOrId, returnScreen = 'shop') {
   } else if (def.kind === 'arcana') {
     const usedIds = new Set();
     for (let i = 0; i < def.size; i++) {
-      let tDef = pickRandomTarotDef(state, 0.22);
-      for (let tries = 0; tries < 8 && usedIds.has(tDef.id); tries++) {
-        tDef = pickRandomTarotDef(state, 0.22);
-      }
+      let tDef = pickRandomTarotDef(state, 0.08, usedIds);
       usedIds.add(tDef.id);
       items.push({
         uid: ++state.serial,
@@ -955,8 +988,8 @@ function openBoosterPack(state, packDefOrId, returnScreen = 'shop') {
     for (let i = 0; i < def.size; i++) {
       const suit = SUITS[randInt(state, SUITS.length)];
       const rank = RANKS[randInt(state, RANKS.length)];
-      const enhancement = rand(state) < 0.48 ? ENHANCEMENT_TYPES[randInt(state, ENHANCEMENT_TYPES.length)] : null;
-      const seal = rand(state) < 0.34 ? SEAL_TYPES[randInt(state, SEAL_TYPES.length)] : null;
+      const enhancement = rand(state) < 0.22 ? ENHANCEMENT_TYPES[randInt(state, ENHANCEMENT_TYPES.length)] : null;
+      const seal = rand(state) < 0.16 ? SEAL_TYPES[randInt(state, SEAL_TYPES.length)] : null;
       items.push({
         uid: ++state.serial,
         itemType: 'card',
@@ -1065,7 +1098,7 @@ function applyTarotEffect(state, tarotDef, explicitTargets) {
     const targetJoker = candidates[randInt(state, candidates.length)];
     const r = rand(state);
     const edition = r < 0.15 ? 'polychrome' : r < 0.50 ? 'holo' : 'foil';
-    const extraCost = edition === 'polychrome' ? 3 : edition === 'holo' ? 2 : 1;
+    const extraCost = editionExtraCost(edition);
     targetJoker.edition = edition;
     targetJoker.cost += extraCost;
     targetJoker.sellValue = Math.max(1, Math.floor(targetJoker.cost / 2));
@@ -1179,7 +1212,7 @@ function triggerPurpleSealOnDiscards(state, discardedCards) {
     const isFace = c.rank >= 11 && c.rank <= 13;
     if ((isClubBoss && c.suit === 'clubs') || (isPlantBoss && isFace)) continue;
     if (state.consumables.length < state.maxConsumables) {
-      const tDef = pickRandomTarotDef(state, 0.12);
+      const tDef = pickRandomTarotDef(state, 0);
       const item = makeTarotConsumable(state, tDef);
       state.consumables.push(item);
       pushEvent(state, 'seal_trigger', { seal: 'purple', cardUid: c.uid, createdUid: item.uid, createdName: item.name });
@@ -1193,11 +1226,12 @@ function advanceDiscardJokers(state, discardCount) {
     if (j.disabled) continue;
     if (j.id === 'yorick_discard') {
       j.discardCounter = (j.discardCounter || 0) + discardCount;
-      while (j.discardCounter >= 10) {
-        j.discardCounter -= 10;
+      while (j.discardCounter >= 23) {
+        j.discardCounter -= 23;
         j.scaleXMult = Math.round(((j.scaleXMult || 1) + 1) * 100) / 100;
-        pushEvent(state, 'joker_scale', { jokerUid: j.uid, id: j.id, scaleXMult: j.scaleXMult });
+        pushEvent(state, 'joker_scale', { jokerUid: j.uid, id: j.id, scaleXMult: j.scaleXMult, discardProgress: j.discardCounter });
       }
+      j.discardProgress = j.discardCounter;
     }
   }
 }
@@ -1258,6 +1292,8 @@ export function setup(ctx, players, opts = {}) {
     handSizeBonus: 0,
     shopDiscount: 0,
     rerollDiscount: 0,
+    pendingInvestmentBonus: 0,
+    grosMichelExtinct: false,
     sortMode: 'rank',
     masterDeck: [],
     drawPile: [],
@@ -1464,8 +1500,11 @@ function applySingleIndependentJoker(state, joker, sourceUid, evalResult, played
   if (joker.id === 'classic_joker') {
     mult += 4;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 4, deltaText: '+4 倍', tone: 'mult' });
+  } else if (joker.id === 'gros_michel') {
+    mult += 15;
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 15, deltaText: '+15 倍', tone: 'mult' });
   } else if (joker.id === 'green_joker') {
-    const baseVal = isPreview ? (joker.scaleMult ?? 1) + 1 : (joker.scaleMult ?? 0);
+    const baseVal = isPreview ? (joker.scaleMult ?? 0) + 1 : (joker.scaleMult ?? 0);
     const add = Math.max(0, baseVal);
     if (add > 0) {
       mult += add;
@@ -1476,9 +1515,11 @@ function applySingleIndependentJoker(state, joker, sourceUid, evalResult, played
     mult += add;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: add, deltaText: `+${add} 倍`, tone: 'mult' });
   } else if (joker.id === 'cosmic_chips') {
-    const add = 30 + getTotalLevelUps(state.handLevels) * 20;
-    chips += add;
-    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaChips: add, deltaText: `+${add} 筹`, tone: 'chips' });
+    const add = getTotalLevelUps(state.handLevels) * 15;
+    if (add > 0) {
+      chips += add;
+      if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaChips: add, deltaText: `+${add} 筹`, tone: 'chips' });
+    }
   } else if (joker.id === 'stuntman') {
     chips += 250;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaChips: 250, deltaText: '+250 筹', tone: 'chips' });
@@ -1486,13 +1527,13 @@ function applySingleIndependentJoker(state, joker, sourceUid, evalResult, played
     mult += 20;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 20, deltaText: '+20 倍', tone: 'mult' });
   } else if (joker.id === 'jolly_pair' && evalResult.containsPair) {
+    mult += 8;
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 8, deltaText: '+8 倍', tone: 'mult' });
+  } else if (joker.id === 'droll_flush' && evalResult.containsFlush) {
     mult += 10;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 10, deltaText: '+10 倍', tone: 'mult' });
-  } else if (joker.id === 'droll_flush' && evalResult.containsFlush) {
-    mult += 12;
-    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 12, deltaText: '+12 倍', tone: 'mult' });
   } else if (joker.id === 'golden_bull' && ctxVal.money > 0) {
-    const add = ctxVal.money * 4;
+    const add = ctxVal.money * 2;
     chips += add;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaChips: add, deltaText: `+${add} 筹`, tone: 'chips' });
   } else if (joker.id === 'constellation') {
@@ -1510,11 +1551,11 @@ function applySingleIndependentJoker(state, joker, sourceUid, evalResult, played
   } else if (joker.id === 'card_sharp' && ((state.roundHandPlays && state.roundHandPlays[evalResult.id]) || 0) >= 1) {
     mult = Math.round(mult * 3 * 10) / 10;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: 3, deltaText: '×3 老千!', tone: 'xmult' });
-  } else if (joker.id === 'flame_mult' && state.discardsLeft === 0) {
-    mult = Math.round(mult * 2.5 * 10) / 10;
-    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: 2.5, deltaText: '×2.5 倍!', tone: 'xmult' });
+  } else if (joker.id === 'flame_mult' && state.handsLeft === 1) {
+    mult = Math.round(mult * 3 * 10) / 10;
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: 3, deltaText: '末手 ×3!', tone: 'xmult' });
   } else if (joker.id === 'blackboard') {
-    const allBlack = remainingHand.length > 0 && remainingHand.every(c => c.suit === 'spades' || c.suit === 'clubs');
+    const allBlack = remainingHand.every(c => c.suit === 'spades' || c.suit === 'clubs');
     if (allBlack) {
       mult = Math.round(mult * 3 * 10) / 10;
       if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: 3, deltaText: '×3 倍!', tone: 'xmult' });
@@ -1562,7 +1603,7 @@ function computeHandScoring(state, playedCards, { live = false, recordSteps = fa
   if (live) {
     for (const j of jokers) {
       if (!j.disabled && j.id === 'green_joker') {
-        j.scaleMult = (j.scaleMult ?? 1) + 1;
+        j.scaleMult = (j.scaleMult ?? 0) + 1;
       }
     }
   }
@@ -1652,20 +1693,20 @@ function computeHandScoring(state, playedCards, { live = false, recordSteps = fa
         const joker = entry.joker;
         const jUid = entry.sourceUid;
         if (joker.id === 'lusty_hearts' && card.suit === 'hearts') {
-          mult += 3;
-          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
+          mult += 4;
+          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 4, deltaText: '+4 倍', tone: 'mult' });
         } else if (joker.id === 'wrath_spades' && card.suit === 'spades') {
-          mult += 3;
-          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
+          mult += 4;
+          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 4, deltaText: '+4 倍', tone: 'mult' });
         } else if (joker.id === 'greedy_diamonds' && card.suit === 'diamonds') {
-          mult += 3;
-          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
+          mult += 4;
+          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 4, deltaText: '+4 倍', tone: 'mult' });
         } else if (joker.id === 'glutton_clubs' && card.suit === 'clubs') {
-          mult += 3;
-          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
+          mult += 4;
+          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 4, deltaText: '+4 倍', tone: 'mult' });
         } else if (joker.id === 'scary_face' && isFace) {
-          chips += 35;
-          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaChips: 35, deltaText: '+35 筹', tone: 'chips' });
+          chips += 30;
+          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaChips: 30, deltaText: '+30 筹', tone: 'chips' });
         } else if (joker.id === 'photograph' && card.uid === firstFaceUid) {
           mult = Math.round(mult * 2 * 10) / 10;
           if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, xMult: 2, deltaText: '照片 ×2!', tone: 'xmult' });
@@ -2061,10 +2102,43 @@ export function applyAction(state, playerId, action, ctx) {
         }
 
         const jokerBonus = state.jokers.filter(j => j.id === 'golden_joker' && !j.disabled).length * 4;
+        const investmentBonus = (state.blindIndex === 2 && (state.pendingInvestmentBonus || 0) > 0)
+          ? state.pendingInvestmentBonus
+          : 0;
+        if (investmentBonus > 0) state.pendingInvestmentBonus = 0;
+
+        // End-of-round Banana Extinction (Gros Michel 1/6 -> unlocks Cavendish; Cavendish 1/1000)
+        const extinctUids = new Set();
+        const extinctJokers = [];
+        for (const j of state.jokers) {
+          if (j.disabled) continue;
+          if (j.id === 'gros_michel') {
+            if (rand(state) < (1 / 6)) {
+              extinctUids.add(j.uid);
+              state.grosMichelExtinct = true;
+              const rec = { jokerUid: j.uid, jokerId: 'gros_michel', name: j.name, unlockedCavendish: true, message: '大麦克已灭绝！卡文迪什现已解锁！' };
+              extinctJokers.push(rec);
+              pushEvent(state, 'joker_extinct', rec);
+            } else {
+              pushEvent(state, 'joker_safe', { jokerUid: j.uid, jokerId: 'gros_michel', name: j.name, message: '大麦克安全过关！' });
+            }
+          } else if (j.id === 'cavendish') {
+            if (rand(state) < (1 / 1000)) {
+              extinctUids.add(j.uid);
+              const rec = { jokerUid: j.uid, jokerId: 'cavendish', name: j.name, unlockedCavendish: false, message: '卡文迪什灭绝了！(1/1000)' };
+              extinctJokers.push(rec);
+              pushEvent(state, 'joker_extinct', rec);
+            }
+          }
+        }
+        if (extinctUids.size > 0) {
+          state.jokers = state.jokers.filter(j => !extinctUids.has(j.uid));
+        }
+
         const maxInt = state.maxInterest || config.maxInterest;
         const interest = Math.min(maxInt, Math.floor(Math.max(0, state.money) / 5));
         const handsBonus = state.handsLeft;
-        const totalEarn = state.blindReward + handsBonus + interest + goldBonus + jokerBonus;
+        const totalEarn = state.blindReward + handsBonus + interest + goldBonus + jokerBonus + investmentBonus;
         state.cashoutInfo = {
           blindName: state.blindName,
           blindReward: state.blindReward,
@@ -2072,7 +2146,9 @@ export function applyAction(state, playerId, action, ctx) {
           interest,
           goldBonus,
           jokerBonus,
+          investmentBonus,
           blueSealPlanets,
+          extinctJokers,
           totalEarn,
         };
         if (!state.endless && state.ante >= state.maxAnte && state.blindIndex === 2) {
@@ -2082,7 +2158,7 @@ export function applyAction(state, playerId, action, ctx) {
           pushEvent(state, 'win', { totalEarn });
         } else {
           state.screen = 'cashout';
-          pushEvent(state, 'blind_clear', { totalEarn, blueSealPlanets });
+          pushEvent(state, 'blind_clear', { totalEarn, investmentBonus, blueSealPlanets, extinctJokers });
         }
       } else if (state.handsLeft <= 0) {
         state.result = 'loss';
@@ -2181,11 +2257,13 @@ export function applyAction(state, playerId, action, ctx) {
 
       if (v.voucherId === 'overstock') {
         state.shopCardSlots = (state.shopCardSlots || config.shopCardSlots) + 1;
-        const exclude = new Set([
+        const excludeJ = new Set([
           ...state.jokers.map(j => j.id),
           ...state.shopItems.filter(it => it.itemType === 'joker').map(it => it.defId),
         ]);
-        state.shopItems.unshift(createShopJokerItem(state, exclude));
+        const excludeT = new Set(state.shopItems.filter(it => it.itemType === 'tarot').map(it => it.tarotId));
+        const excludeP = new Set(state.shopItems.filter(it => it.itemType === 'planet').map(it => it.handId));
+        state.shopItems.push(createMixedShopItem(state, excludeJ, excludeT, excludeP));
       } else if (v.voucherId === 'grabber') {
         state.startingHands += 1;
       } else if (v.voucherId === 'wasteful') {
@@ -2327,15 +2405,16 @@ export function applyAction(state, playerId, action, ctx) {
       let openedPack = false;
       let rewardKind = 'money';
       let deltaMoney = 0;
+      let deferredMoney = 0;
       let rewardJoker = null;
       let jokerSlotFull = false;
       const upgrades = [];
       let rewardPack = null;
 
       if (tag.id === 'investment') {
-        rewardKind = 'money';
-        deltaMoney = 12;
-        state.money += deltaMoney;
+        rewardKind = 'investment';
+        deferredMoney = 25;
+        state.pendingInvestmentBonus = (state.pendingInvestmentBonus || 0) + deferredMoney;
       } else if (tag.id === 'free_joker') {
         rewardKind = 'joker';
         if (state.jokers.length < (state.maxJokers || config.maxJokers)) {
@@ -2387,7 +2466,7 @@ export function applyAction(state, playerId, action, ctx) {
         }
       } else if (tag.id === 'double_money') {
         rewardKind = 'money';
-        deltaMoney = Math.min(30, Math.max(0, state.money));
+        deltaMoney = Math.min(40, Math.max(0, state.money));
         state.money += deltaMoney;
       } else if (tag.id === 'mega_arcana') {
         rewardKind = 'pack';
@@ -2416,6 +2495,8 @@ export function applyAction(state, playerId, action, ctx) {
         tagDesc: tag.desc,
         rewardKind,
         deltaMoney,
+        deferredMoney,
+        pendingInvestmentBonus: state.pendingInvestmentBonus || 0,
         moneyAfter: state.money,
         joker: rewardJoker,
         jokerSlotFull,
@@ -2522,6 +2603,8 @@ export function deserializeRunState(payload) {
     if (!Number.isFinite(s.handSizeBonus)) s.handSizeBonus = 0;
     if (!Number.isFinite(s.shopDiscount)) s.shopDiscount = 0;
     if (!Number.isFinite(s.rerollDiscount)) s.rerollDiscount = 0;
+    if (!Number.isFinite(s.pendingInvestmentBonus)) s.pendingInvestmentBonus = 0;
+    if (typeof s.grosMichelExtinct !== 'boolean') s.grosMichelExtinct = false;
     if (!Number.isFinite(s.handsPlayedThisBlind)) s.handsPlayedThisBlind = 0;
     if (!Array.isArray(s.consumables)) s.consumables = [];
     if (!Array.isArray(s.vouchersOwned)) s.vouchersOwned = [];
@@ -2551,6 +2634,11 @@ export function deserializeRunState(payload) {
     s.hand.forEach(normCard);
     s.drawPile.forEach(normCard);
     s.discardPile.forEach(normCard);
+    s.jokers.forEach((j) => {
+      if (j && j.id === 'yorick_discard' && !Number.isFinite(j.discardProgress)) {
+        j.discardProgress = Number.isFinite(j.discardCounter) ? j.discardCounter : 0;
+      }
+    });
     if (s.pack && Array.isArray(s.pack.hand)) s.pack.hand.forEach(normCard);
     if (s.screen === 'pack' && !s.pack) s.screen = 'shop';
     return s;
@@ -2658,14 +2746,14 @@ function jokerOrderWeight(j) {
 
 function jokerPowerScore(defId) {
   const scores = {
-    blueprint: 98, cavendish: 96, constellation: 92, card_sharp: 88,
-    stuntman: 85, cosmic_chips: 82, flame_mult: 80, blackboard: 78,
-    yorick_discard: 76, photograph: 75, hanging_chad: 74, golden_bull: 72,
-    sock_and_buskin: 71, green_joker: 70, dna_joker: 68, half_joker: 66,
-    baron_king: 65, mime_joker: 64, golden_joker: 62, abstract_joker: 60,
-    hack_joker: 58, droll_flush: 56, scary_face: 54, jolly_pair: 52,
-    lusty_hearts: 48, wrath_spades: 48, greedy_diamonds: 48, glutton_clubs: 48,
-    splash_joker: 46, classic_joker: 42,
+    blueprint: 98, cavendish: 96, constellation: 86, card_sharp: 88,
+    stuntman: 84, flame_mult: 82, blackboard: 80, yorick_discard: 78,
+    photograph: 76, hanging_chad: 76, gros_michel: 75, sock_and_buskin: 72,
+    green_joker: 70, dna_joker: 68, cosmic_chips: 68, half_joker: 66,
+    baron_king: 65, mime_joker: 64, golden_bull: 63, golden_joker: 62,
+    abstract_joker: 60, hack_joker: 58, droll_flush: 56, scary_face: 54,
+    jolly_pair: 52, lusty_hearts: 50, wrath_spades: 50, greedy_diamonds: 50,
+    glutton_clubs: 50, splash_joker: 46, classic_joker: 42,
   };
   return scores[defId] || 40;
 }
@@ -2709,8 +2797,13 @@ export function pilot(state) {
   }
 
   if (state.screen === 'blind_select') {
-    if (state.blindIndex < 2 && (state.skipTag.id === 'free_joker' || state.skipTag.id === 'holo_joker') && state.jokers.length < (state.maxJokers || config.maxJokers) && state.ante >= 2 && state.ante <= 5) {
-      return { type: 'skipBlind' };
+    if (state.blindIndex < 2) {
+      if (state.skipTag.id === 'investment' && state.ante <= 2) {
+        return { type: 'skipBlind' };
+      }
+      if ((state.skipTag.id === 'free_joker' || state.skipTag.id === 'holo_joker') && state.jokers.length < (state.maxJokers || config.maxJokers) && state.ante >= 2 && state.ante <= 5) {
+        return { type: 'skipBlind' };
+      }
     }
     return { type: 'enterBlind' };
   }
@@ -2802,13 +2895,11 @@ export function pilot(state) {
   const { bestUids, bestScore } = chooseBestSubset(state);
   const remainingTarget = state.blindTarget - state.roundScore;
 
-  const hasFlame = state.jokers.some(j => j.id === 'flame_mult' && !j.disabled);
   const hasGreen = state.jokers.some(j => j.id === 'green_joker' && !j.disabled);
   const perHandNeed = remainingTarget / Math.max(1, state.handsLeft);
 
   const shouldDiscard = state.discardsLeft > 0 && !hasGreen && (
-    (hasFlame && bestScore < remainingTarget) ||
-    (bestScore < perHandNeed * 0.78)
+    bestScore < perHandNeed * 0.78
   );
 
   if (shouldDiscard) {
@@ -3318,11 +3409,16 @@ export function runSelfTests() {
   applyAction(sJk, 'player-1', { type: 'reorderJoker', uid: jA.uid, toIndex: 99 }, { tick: 1 });
   const reorderJoker = sJk.jokers[0].uid === jB.uid && sJk.jokers[1].uid === jA.uid;
 
-  // 9. Structured Reward & Hand Level-Up Events
+  // Check existing shop/reward tests still align with 2-slot mixed shop
   const sEv = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
   sEv.money = 50;
   enterShop(sEv);
-  const shopPlanet = sEv.shopItems.find(it => it.itemType === 'planet');
+  // Ensure a shop planet item is present for deterministic shop-planet event test
+  let shopPlanet = sEv.shopItems.find(it => it.itemType === 'planet');
+  if (!shopPlanet) {
+    shopPlanet = createShopPlanetItem(sEv, new Set());
+    sEv.shopItems.push(shopPlanet);
+  }
   applyAction(sEv, 'player-1', { type: 'buyShop', uid: shopPlanet.uid }, { tick: 1 });
   const evShopLvl = sEv.events.find(e => e.type === 'hand_level_up' && e.source === 'planet_shop');
   const shopLvlOk = Boolean(
@@ -3358,7 +3454,7 @@ export function runSelfTests() {
     applyAction(ss, 'player-1', { type: 'skipBlind' }, { tick: 1 });
     const sr = ss.events.find(e => e.type === 'skip_reward' && e.tagId === tag.id);
     if (!sr || sr.tagName !== tag.name || sr.tagIcon !== tag.icon) { allSkipRewardsOk = false; break; }
-    if (tag.id === 'investment' && (sr.rewardKind !== 'money' || sr.deltaMoney !== 12)) allSkipRewardsOk = false;
+    if (tag.id === 'investment' && (sr.rewardKind !== 'investment' || sr.deltaMoney !== 0 || sr.deferredMoney !== 25 || ss.pendingInvestmentBonus !== 25)) allSkipRewardsOk = false;
     if (tag.id === 'double_money' && (sr.rewardKind !== 'money' || sr.deltaMoney !== 18)) allSkipRewardsOk = false;
     if (tag.id === 'free_joker' && (sr.rewardKind !== 'joker' || !sr.joker || !sr.joker.art)) allSkipRewardsOk = false;
     if (tag.id === 'holo_joker' && (sr.rewardKind !== 'joker' || !sr.joker || sr.joker.edition !== 'holo')) allSkipRewardsOk = false;
@@ -3438,8 +3534,58 @@ export function runSelfTests() {
   const packDeathSynced = Boolean(m7701 && m7701.rank === 14 && m7701.suit === 'hearts' && m7701.enhancement === 'glass' && m7701.seal === 'red');
   const packAndSelectedReorder = blindSwapOk && blindShiftOk && packSwapped && packReordered && packDeathSynced;
 
+  // 13. Authentic Balatro 1.0.1f Rules: 2-slot mixed shop, 4% edition pricing, Gros Michel -> Cavendish, Investment Boss payout, Acrobat last hand x3, Yorick 23 discards, Blackboard empty hand, Stuntman -2
+  const sBal = setup({ tick: 0 }, ['player-1'], { stake: 'white', seed: 11223344 });
+  sBal.money = 80;
+  enterShop(sBal);
+  const twoSlotMixedOk = sBal.shopItems.length === 2
+    && sBal.shopItems.every(it => !(it.itemType === 'tarot' && it.spectral))
+    && editionExtraCost('foil') === 2 && editionExtraCost('holo') === 3 && editionExtraCost('polychrome') === 5;
+  // Cavendish locked until Gros Michel extinct
+  const cavLocked = !isJokerEligibleForPool(sBal, JOKER_CATALOG.find(j => j.id === 'cavendish'))
+    && isJokerEligibleForPool(sBal, JOKER_CATALOG.find(j => j.id === 'gros_michel'));
+  // Trigger Gros Michel 1/6 extinction + Boss Investment Tag +$25 payout
+  let grosExtinctOk = false;
+  let invBossPaidOk = false;
+  for (let attempt = 0; attempt < 30 && (!grosExtinctOk || !invBossPaidOk); attempt++) {
+    const sg = setup({ tick: 0 }, ['player-1'], { stake: 'white', seed: (555000 + attempt * 9973) >>> 0 });
+    sg.blindIndex = 2;
+    sg.pendingInvestmentBonus = 25;
+    sg.blindTarget = 100;
+    sg.jokers.push(makeJokerInstance(sg, 'gros_michel', null));
+    sg.hand = [mk(14, 'spades', 8801), mk(14, 'hearts', 8802)];
+    applyAction(sg, 'player-1', { type: 'setSelection', uids: [8801, 8802] }, { tick: 1 });
+    applyAction(sg, 'player-1', { type: 'play' }, { tick: 2 });
+    if (sg.cashoutInfo && sg.cashoutInfo.investmentBonus === 25 && sg.pendingInvestmentBonus === 0) {
+      invBossPaidOk = true;
+    }
+    if (sg.grosMichelExtinct && sg.jokers.length === 0 && sg.events.some(e => e.type === 'joker_extinct' && e.jokerId === 'gros_michel' && e.unlockedCavendish)) {
+      grosExtinctOk = isJokerEligibleForPool(sg, JOKER_CATALOG.find(j => j.id === 'cavendish'))
+        && !isJokerEligibleForPool(sg, JOKER_CATALOG.find(j => j.id === 'gros_michel'));
+    }
+  }
+  // Flame Mult (Acrobat): x3 ONLY on handsLeft === 1; Blackboard works with empty remaining hand; Stuntman -2 hand size
+  const sAcro = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
+  sAcro.jokers.push(makeJokerInstance(sAcro, 'flame_mult', null), makeJokerInstance(sAcro, 'blackboard', null), makeJokerInstance(sAcro, 'stuntman', null));
+  const stuntSizeOk = getCurrentHandSize(sAcro) === 6;
+  sAcro.hand = [mk(14, 'hearts', 8901)];
+  sAcro.handsLeft = 2;
+  const pNotLast = getHandPreview(sAcro, [8901]);
+  sAcro.handsLeft = 1;
+  const pLast = getHandPreview(sAcro, [8901]);
+  const acroAndBlackboardOk = pNotLast.projectedMult === 3 && pLast.projectedMult === 9;
+  // Yorick 23 discards -> +1x
+  const sYor = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
+  const yj = makeJokerInstance(sYor, 'yorick_discard', null);
+  sYor.jokers.push(yj);
+  advanceDiscardJokers(sYor, 22);
+  const yorBefore = yj.scaleXMult === 1 && yj.discardProgress === 22;
+  advanceDiscardJokers(sYor, 1);
+  const yorAfter = yj.scaleXMult === 2 && yj.discardProgress === 0;
+  const balatro101f = twoSlotMixedOk && cavLocked && grosExtinctOk && invBossPaidOk && stuntSizeOk && acroAndBlackboardOk && yorBefore && yorAfter;
+
   const ok = pokerHands && authenticOpening && stakeScaling && deckSnapshot && handPreview
-    && consumablesAndSeals && packsAndVouchers && serOk && reorderHand && reorderJoker && rewardEvents && seedIsolation && bossMinAnte && packAndSelectedReorder;
+    && consumablesAndSeals && packsAndVouchers && serOk && reorderHand && reorderJoker && rewardEvents && seedIsolation && bossMinAnte && packAndSelectedReorder && balatro101f;
   return {
     ok,
     pokerHands,
@@ -3456,5 +3602,6 @@ export function runSelfTests() {
     seedIsolation,
     bossMinAnte,
     packAndSelectedReorder,
+    balatro101f,
   };
 }

@@ -5,8 +5,10 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 12px 6px 10px;
+  gap: 8px;
+  padding: 5px 10px 5px 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
   border-radius: 12px;
   background: linear-gradient(160deg, rgba(20, 31, 46, 0.94), rgba(11, 18, 28, 0.96));
   border: 1.5px solid rgba(251, 191, 36, 0.36);
@@ -84,17 +86,11 @@
   height: 100%;
   border-radius: 5px;
   background:
+    var(--deck-card-back, url("./assets/card-back.webp")) center / cover no-repeat,
     radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.26) 0%, transparent 56%),
-    repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.06) 0px,
-      rgba(255, 255, 255, 0.06) 2px,
-      transparent 2px,
-      transparent 5px
-    ),
     linear-gradient(155deg, #b91c1c 0%, #7f1d1d 55%, #450a0a 100%);
   border: 1.5px solid #fcf4e3;
-  box-shadow: inset 0 0 0 1.5px rgba(251, 191, 36, 0.58);
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.58);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -104,18 +100,13 @@
 .dv-card-back::before {
   content: "";
   position: absolute;
-  inset: 3px;
-  border-radius: 2.5px;
-  border: 1px solid rgba(253, 230, 138, 0.45);
+  inset: 2px;
+  border-radius: 3px;
+  border: 1px solid rgba(253, 230, 138, 0.35);
 }
 
 .dv-card-back-motif {
-  position: relative;
-  z-index: 1;
-  font-size: 13px;
-  line-height: 1;
-  color: #fde68a;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+  display: none;
 }
 
 .dv-stack-base.dv-empty .dv-card-back {
@@ -400,6 +391,20 @@
   color: #bae6fd;
   background: rgba(56, 189, 248, 0.12);
   border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+
+.dv-peek-seal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde68a;
+  background: rgba(244, 63, 94, 0.14);
+  border: 1px solid rgba(251, 113, 133, 0.34);
   border-radius: 8px;
   padding: 5px 8px;
 }
@@ -700,6 +705,67 @@
 .dv-enh-chip.enh-steel { border-color: rgba(148, 163, 184, 0.55); color: #e2e8f0; background: rgba(100, 116, 139, 0.22); }
 .dv-enh-chip.enh-gold  { border-color: rgba(251, 191, 36, 0.55); color: #fde68a; background: rgba(217, 119, 6, 0.18); }
 
+/* Wax Seal Summary Chips & Mini Badges */
+.dv-seal-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.dv-seal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dv-seal-chip.dv-zero { opacity: 0.38; }
+.dv-seal-chip.seal-red    { border-color: rgba(244, 63, 94, 0.6); color: #fda4af; background: rgba(225, 29, 72, 0.18); }
+.dv-seal-chip.seal-blue   { border-color: rgba(56, 189, 248, 0.6); color: #7dd3fc; background: rgba(2, 132, 199, 0.18); }
+.dv-seal-chip.seal-gold   { border-color: rgba(251, 191, 36, 0.65); color: #fde68a; background: rgba(217, 119, 6, 0.2); }
+.dv-seal-chip.seal-purple { border-color: rgba(192, 132, 252, 0.6); color: #e9d5ff; background: rgba(147, 51, 234, 0.2); }
+
+.dv-seal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+.dv-seal-dot.s-red    { background: #e11d48; }
+.dv-seal-dot.s-blue   { background: #0284c7; }
+.dv-seal-dot.s-gold   { background: #eab308; }
+.dv-seal-dot.s-purple { background: #9333ea; }
+
+.dv-seal-pip {
+  position: absolute;
+  bottom: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 900;
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+  z-index: 4;
+}
+.dv-seal-pip.seal-red    { background: radial-gradient(circle at 32% 30%, #fb7185, #be123c); }
+.dv-seal-pip.seal-blue   { background: radial-gradient(circle at 32% 30%, #38bdf8, #0369a1); }
+.dv-seal-pip.seal-gold   { background: radial-gradient(circle at 32% 30%, #fde047, #b45309); color: #1c1917; }
+.dv-seal-pip.seal-purple { background: radial-gradient(circle at 32% 30%, #d8b4fe, #6b21a8); }
+
 /* Boss Debuff Banner */
 .dv-boss-banner {
   display: flex;
@@ -854,6 +920,51 @@
   font-size: 24px;
   line-height: 1;
   margin-top: -2px;
+}
+
+/* DeckViewer Card Skin Support (Dwarf Bunny & Ragdoll Cat — Exact Palette Match) */
+.dv-modal[data-card-skin="dwarf_bunny"] .dv-cell:not(.dv-cell-missing):not(.dv-cell-ghost):not([class*="dv-enh-"]) {
+  background: #faf4e0;
+  border-color: #d9a852;
+}
+
+.dv-modal[data-card-skin="ragdoll_cat"] .dv-cell:not(.dv-cell-missing):not(.dv-cell-ghost):not([class*="dv-enh-"]) {
+  background: #eff5fc;
+  border-color: #8ab8e6;
+}
+
+.dv-cell.dv-has-skin-art {
+  overflow: hidden;
+}
+
+.dv-cell-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.dv-cell.dv-has-skin-art .dv-cell-top {
+  position: relative;
+  z-index: 3;
+}
+
+.dv-cell.dv-has-skin-art .dv-cell-rank {
+  text-shadow: 0 0 4px rgba(255, 253, 248, 0.95);
+}
+
+.dv-cell-suit-corner {
+  position: relative;
+  z-index: 3;
+  align-self: flex-end;
+  font-size: 11.5px;
+  line-height: 1;
+  margin-top: auto;
+  text-shadow: 0 0 4px rgba(255, 253, 248, 0.95);
 }
 
 /* Zone States */
@@ -1054,6 +1165,7 @@
 .dv-swatch.sw-hand    { background: #fcf7eb; border: 1.5px solid #fbbf24; box-shadow: 0 0 0 1.5px #10b981; }
 .dv-swatch.sw-discard { background: rgba(203, 213, 225, 0.25); border: 1px solid rgba(148, 163, 184, 0.4); }
 .dv-swatch.sw-enh     { background: linear-gradient(135deg, #38bdf8, #f43f5e, #fbbf24); }
+.dv-swatch.sw-seal    { background: radial-gradient(circle at 32% 30%, #fb7185, #be123c); border: 1.5px solid #fde68a; border-radius: 50%; }
 .dv-swatch.sw-debuff  { background: #dc2626; border: 1px solid #fecaca; border-radius: 50%; }
 
 /* Card Hover Detail Tooltip inside Modal */
@@ -1109,30 +1221,65 @@
 .dv-tip-chips { color: #60a5fa; font-weight: 900; }
 .dv-tip-mult  { color: #fb7185; font-weight: 900; }
 .dv-tip-xmult { color: #fbbf24; font-weight: 900; }
+.dv-tip-seal-purple { color: #d8b4fe; font-weight: 900; }
 .dv-tip-warn  { color: #fca5a5; font-weight: 800; }
 
 /* Responsive tuning */
+@media (max-width: 820px), (pointer: coarse) {
+  .dv-hint kbd {
+    display: none;
+  }
+}
+
 @media (max-width: 920px) {
+  .dv-modal-backdrop {
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(6px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(6px, env(safe-area-inset-left));
+  }
   .dv-modal {
     width: 98vw;
-    max-height: 95vh;
+    max-height: 92dvh;
     border-radius: 14px;
   }
   .dv-modal-header {
-    padding: 10px 12px;
+    padding: 9px 10px;
+    gap: 7px;
+  }
+  .dv-close-btn,
+  .dv-tab {
+    min-height: 36px;
   }
   .dv-modal-body {
-    padding: 10px 12px;
+    padding: 8px 10px;
+  }
+  .dv-matrix-wrap {
+    -webkit-overflow-scrolling: touch;
   }
   .dv-matrix {
-    grid-template-columns: 60px repeat(13, minmax(46px, 1fr));
+    grid-template-columns: 54px repeat(13, minmax(44px, 1fr));
     gap: 4px;
-    min-width: 680px;
+    min-width: 650px;
   }
   .dv-cell, .dv-row-head {
-    height: 64px;
+    height: 62px;
   }
   .dv-cell-pip {
     font-size: 20px;
   }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .dv-stack-wrap {
+    width: 24px;
+    height: 32px;
+  }
+  .dv-stack-base {
+    width: 21px;
+    height: 30px;
+  }
+  .dv-count { font-size: 13px; }
+  .dv-hint { font-size: 9px; }
 }

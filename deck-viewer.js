@@ -21,6 +21,15 @@ const ENH_META = {
 
 const ENH_ORDER = ['bonus', 'mult', 'glass', 'steel', 'gold'];
 
+const SEAL_META = {
+  red:    { short: '红', icon: '↻', nameZh: '红蜡封', detail: '计分或留手触发时额外重触发 1 次', toneClass: 'dv-tip-mult' },
+  blue:   { short: '蓝', icon: '🪐', nameZh: '蓝蜡封', detail: '获胜回合结束留在手中时生成 1 张星球牌', toneClass: 'dv-tip-chips' },
+  gold:   { short: '金', icon: '$', nameZh: '金蜡封', detail: '计分时立即获得 +$3 金币', toneClass: 'dv-tip-xmult' },
+  purple: { short: '紫', icon: '★', nameZh: '紫蜡封', detail: '被弃牌时生成 1 张随机塔罗牌', toneClass: 'dv-tip-seal-purple' },
+};
+
+const SEAL_ORDER = ['red', 'blue', 'gold', 'purple'];
+
 const ZONE_LABEL = {
   draw: '剩余牌堆',
   hand: '当前手中',
@@ -39,10 +48,26 @@ function isEditableTarget(target) {
   return false;
 }
 
+const SKIN_FACE_ART = {
+  dwarf_bunny: {
+    11: './assets/skin-bunny-j.webp',
+    12: './assets/skin-bunny-q.webp',
+    13: './assets/skin-bunny-k.webp',
+    14: './assets/skin-bunny-a.webp',
+  },
+  ragdoll_cat: {
+    11: './assets/skin-ragdoll-j.webp',
+    12: './assets/skin-ragdoll-q.webp',
+    13: './assets/skin-ragdoll-k.webp',
+    14: './assets/skin-ragdoll-a.webp',
+  },
+};
+
 export class DeckViewer {
-  constructor({ pillEl, getState, onModalToggle, onToggle } = {}) {
+  constructor({ pillEl, getState, getCardSkin, onModalToggle, onToggle } = {}) {
     this.pillEl = pillEl || null;
     this.getState = typeof getState === 'function' ? getState : () => null;
+    this.getCardSkin = typeof getCardSkin === 'function' ? getCardSkin : () => 'classic';
     this.onModalToggle = typeof onModalToggle === 'function'
       ? onModalToggle
       : (typeof onToggle === 'function' ? onToggle : null);
@@ -137,6 +162,7 @@ export class DeckViewer {
           <div class="dv-summary-strip">
             <div class="dv-suit-chips" data-dv-suit-chips></div>
             <div class="dv-enh-chips" data-dv-enh-chips></div>
+            <div class="dv-seal-chips" data-dv-seal-chips></div>
           </div>
           <div class="dv-boss-banner dv-hidden" data-dv-boss-banner></div>
           <div class="dv-matrix-wrap">
@@ -148,6 +174,7 @@ export class DeckViewer {
               <span class="dv-legend-item"><span class="dv-swatch sw-hand"></span>当前手中</span>
               <span class="dv-legend-item"><span class="dv-swatch sw-discard"></span>已出 · 已弃</span>
               <span class="dv-legend-item"><span class="dv-swatch sw-enh"></span>强化附魔</span>
+              <span class="dv-legend-item"><span class="dv-swatch sw-seal"></span>蜡封印章</span>
               <span class="dv-legend-item"><span class="dv-swatch sw-debuff"></span>Boss 削弱</span>
             </div>
             <span>悬停卡牌查看详情 · 按 V 或 Esc 关闭</span>
@@ -160,6 +187,7 @@ export class DeckViewer {
     this._statsEl = this._backdropEl.querySelector('[data-dv-stats]');
     this._suitChipsEl = this._backdropEl.querySelector('[data-dv-suit-chips]');
     this._enhChipsEl = this._backdropEl.querySelector('[data-dv-enh-chips]');
+    this._sealChipsEl = this._backdropEl.querySelector('[data-dv-seal-chips]');
     this._bossBannerEl = this._backdropEl.querySelector('[data-dv-boss-banner]');
     this._matrixEl = this._backdropEl.querySelector('[data-dv-matrix]');
     this._tabBtns = Array.from(this._backdropEl.querySelectorAll('[data-dv-tab]'));
@@ -418,6 +446,11 @@ export class DeckViewer {
       ? `<div class="dv-peek-enh"><span>✨ 剩余强化牌</span><span>${snap.enhancedRemaining} / ${snap.enhancedTotal}</span></div>`
       : '';
 
+    const sealCounts = this._computeSealStats(snap);
+    const sealRow = sealCounts.totalAll > 0
+      ? `<div class="dv-peek-seal"><span>🔖 剩余蜡封牌</span><span>${sealCounts.remAll} / ${sealCounts.totalAll}</span></div>`
+      : '';
+
     const bossRow = snap.bossDebuffHint
       ? `<div class="dv-peek-boss">⚠ ${snap.bossDebuffHint}（牌堆中 ${snap.debuffedRemaining} 张受影响）</div>`
       : '';
@@ -436,9 +469,44 @@ export class DeckViewer {
       <div class="dv-peek-faces">${facesHtml}</div>
       <div class="dv-peek-rank-strip">${rankStripHtml}</div>
       ${enhRow}
+      ${sealRow}
       ${bossRow}
       <div class="dv-peek-foot">点击或按 V 查看完整牌组</div>
     `;
+  }
+
+  _computeSealStats(snap) {
+    const totals = { red: 0, blue: 0, gold: 0, purple: 0 };
+    const rems = { red: 0, blue: 0, gold: 0, purple: 0 };
+    let totalAll = 0;
+    let remAll = 0;
+    if (snap.sealsTotal && snap.sealsRemaining) {
+      for (const k of SEAL_ORDER) {
+        totals[k] = snap.sealsTotal[k] || 0;
+        rems[k] = snap.sealsRemaining[k] || 0;
+        totalAll += totals[k];
+        remAll += rems[k];
+      }
+      return { totals, rems, totalAll, remAll };
+    }
+    for (const s of SUIT_META) {
+      const row = snap.matrix && snap.matrix[s.key];
+      if (!row) continue;
+      for (const r of DESC_RANKS) {
+        const list = row[r] || [];
+        for (const c of list) {
+          if (c.seal && totals[c.seal] !== undefined) {
+            totals[c.seal] += 1;
+            totalAll += 1;
+            if (c.zone === 'draw') {
+              rems[c.seal] += 1;
+              remAll += 1;
+            }
+          }
+        }
+      }
+    }
+    return { totals, rems, totalAll, remAll };
   }
 
   _syncTabs() {
@@ -483,6 +551,16 @@ export class DeckViewer {
       return `<span class="dv-enh-chip ${count > 0 ? `enh-${key}` : 'dv-zero'}">${meta.nameZh.slice(0, 2)} ${labelCount}</span>`;
     }).join('');
 
+    if (this._sealChipsEl) {
+      const sealStats = this._computeSealStats(snap);
+      this._sealChipsEl.innerHTML = SEAL_ORDER.map(key => {
+        const meta = SEAL_META[key];
+        const count = showRemainingOnly ? (sealStats.rems[key] || 0) : (sealStats.totals[key] || 0);
+        const labelCount = showRemainingOnly ? `${count}` : `${sealStats.rems[key] || 0}/${count}`;
+        return `<span class="dv-seal-chip ${count > 0 ? `seal-${key}` : 'dv-zero'}"><span class="dv-seal-dot s-${key}"></span>${meta.short}封 ${labelCount}</span>`;
+      }).join('');
+    }
+
     if (snap.bossDebuffHint) {
       this._bossBannerEl.classList.remove('dv-hidden');
       this._bossBannerEl.innerHTML = `
@@ -493,6 +571,9 @@ export class DeckViewer {
       this._bossBannerEl.classList.add('dv-hidden');
       this._bossBannerEl.innerHTML = '';
     }
+
+    const activeSkin = this.getCardSkin ? this.getCardSkin() : 'classic';
+    if (this._modalEl) this._modalEl.dataset.cardSkin = activeSkin;
 
     // Build 4x13 Matrix Grid
     this._matrixEl.innerHTML = '';
@@ -553,23 +634,33 @@ export class DeckViewer {
 
         const classes = ['dv-cell', `dv-card-${s.key}`, `dv-zone-${primary.zone}`];
         if (primary.enhancement) classes.push(`dv-enh-${primary.enhancement}`);
+        if (primary.seal) classes.push(`dv-seal-${primary.seal}`);
         if (primary.debuffed) classes.push('dv-debuffed');
         if (stackCount > 1) classes.push('dv-stacked');
+        const skinArt = SKIN_FACE_ART[activeSkin] && SKIN_FACE_ART[activeSkin][r];
+        if (skinArt) classes.push('dv-has-skin-art');
         cellEl.className = classes.join(' ');
 
         const enhBadgeHtml = primary.enhancement && ENH_META[primary.enhancement]
           ? `<span class="dv-enh-pip enh-${primary.enhancement}">${ENH_META[primary.enhancement].short}</span>`
           : '';
+        const sealBadgeHtml = primary.seal && SEAL_META[primary.seal]
+          ? `<span class="dv-seal-pip seal-${primary.seal}" title="${SEAL_META[primary.seal].nameZh}">${SEAL_META[primary.seal].icon}</span>`
+          : '';
         const debuffHtml = primary.debuffed ? `<span class="dv-debuff-x" title="被当前 Boss 削弱">✕</span>` : '';
         const handTagHtml = primary.zone === 'hand' ? `<span class="dv-hand-tag">手中</span>` : '';
         const stackHtml = stackCount > 1 ? `<span class="dv-stack-badge">×${stackCount}</span>` : '';
+        const centerVisualHtml = skinArt
+          ? `<img class="dv-cell-art" src="${skinArt}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'" /><span class="dv-cell-suit-corner">${s.symbol}</span>`
+          : `<div class="dv-cell-pip">${s.symbol}</div>`;
 
         cellEl.innerHTML = `
           <div class="dv-cell-top">
             <span class="dv-cell-rank">${rankLabel(r)}</span>
             ${enhBadgeHtml}
           </div>
-          <div class="dv-cell-pip">${s.symbol}</div>
+          ${centerVisualHtml}
+          ${sealBadgeHtml}
           ${debuffHtml}
           ${handTagHtml}
           ${stackHtml}
@@ -591,6 +682,10 @@ export class DeckViewer {
       ? `<div class="dv-tip-row">附魔：<span class="${ENH_META[primary.enhancement].toneClass}">${ENH_META[primary.enhancement].nameZh}</span>（${ENH_META[primary.enhancement].detail}）</div>`
       : `<div class="dv-tip-row">附魔：普通扑克牌</div>`;
 
+    const sealLine = primary.seal && SEAL_META[primary.seal]
+      ? `<div class="dv-tip-row">蜡封：<span class="${SEAL_META[primary.seal].toneClass}">${SEAL_META[primary.seal].nameZh}</span>（${SEAL_META[primary.seal].detail}）</div>`
+      : '';
+
     const debuffLine = primary.debuffed
       ? `<div class="dv-tip-row dv-tip-warn">✕ 当前 Boss 生效中：此牌计分与附魔均失效</div>`
       : '';
@@ -609,6 +704,7 @@ export class DeckViewer {
       </div>
       <div class="dv-tip-row">基础筹码：<span class="dv-tip-chips">+${chips} 筹码</span></div>
       ${enhLine}
+      ${sealLine}
       ${debuffLine}
       ${stackLine}
     `;

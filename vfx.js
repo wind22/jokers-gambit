@@ -252,6 +252,15 @@ export class VfxEngine {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      this._onReducedMotionChange = (ev) => this.setReducedMotion(ev.matches);
+      if (typeof mq.addEventListener === 'function') {
+        mq.addEventListener('change', this._onReducedMotionChange);
+        this._reducedMotionMq = mq;
+      }
+    }
+
     this._destroyed = false;
     this._dpr = 1;
     this._fxW = 0;
@@ -296,10 +305,11 @@ export class VfxEngine {
 
     this._initFireCanvas();
 
-    // Main FX particles & shockwave rings
+    // Main FX particles, flying coins & shockwave rings
     this._particles = [];
     this._shards = [];
     this._rings = [];
+    this._coins = [];
 
     // Damped sinusoidal shake state
     this._shake = {
@@ -598,7 +608,7 @@ export class VfxEngine {
       if (r && Number.isFinite(r.left) && Number.isFinite(r.top)) {
         const rw = r.width ?? 0;
         x = r.left + rw * 0.5;
-        y = r.top - 8;
+        y = r.top - 24;
         anchorKey = `${Math.round(x / 24)}:${Math.round(y / 24)}`;
       }
     }
@@ -621,23 +631,16 @@ export class VfxEngine {
     y += (opts.offsetY || 0) - stackIdx * 24;
 
     // Position temporarily to measure width/height accurately, then viewport-clamp
-    badge.style.left = `${x}px`;
-    badge.style.top = `${y}px`;
-    badge.style.transform = 'translate(-50%, -50%)';
-    this.popLayerEl.appendChild(badge);
-
+    const bw = Math.min(240, Math.max(72, String(text ?? '').length * 11 + 28));
+    const bh = 32;
     const margin = opts.margin ?? 16;
-    const bw = badge.offsetWidth || 84;
-    const bh = badge.offsetHeight || 32;
     const clampedX = clamp(x, margin + bw * 0.5, Math.max(margin + bw * 0.5, vw - margin - bw * 0.5));
     const clampedY = clamp(y, margin + bh * 0.5 + 18, Math.max(margin + bh * 0.5 + 18, vh - margin - bh * 0.5));
 
-    // Account for any non-zero popLayerEl offset (defensive if caller passed a transformed container)
-    const layerRect = this.popLayerEl.getBoundingClientRect();
-    const finalX = clampedX - (layerRect.left || 0);
-    const finalY = clampedY - (layerRect.top || 0);
-    badge.style.left = `${finalX}px`;
-    badge.style.top = `${finalY}px`;
+    badge.style.left = `${clampedX}px`;
+    badge.style.top = `${clampedY}px`;
+    badge.style.transform = 'translate(-50%, -50%)';
+    this.popLayerEl.appendChild(badge);
 
     const speedMult = opts.speedMult && opts.speedMult > 0 ? opts.speedMult : 1;
     const duration = Math.max(280, Math.round((opts.duration ?? 720) / speedMult));
@@ -765,6 +768,198 @@ export class VfxEngine {
   }
 
   /**
+   * Expand dual concentric retrigger halo + directional sparks around a card/joker.
+   */
+  retriggerHalo(elOrRect, color = '#f43f5e') {
+    if (this._destroyed || !this.fxCtx || !elOrRect) return;
+    const r = typeof elOrRect.getBoundingClientRect === 'function' ? elOrRect.getBoundingClientRect() : elOrRect;
+    if (!r || !Number.isFinite(r.left) || !Number.isFinite(r.top)) return;
+    const cx = r.left + (r.width || 80) * 0.5;
+    const cy = r.top + (r.height || 110) * 0.5;
+    const maxR = Math.max(r.width || 80, r.height || 110) * 0.72;
+
+    if (!this.reducedMotion) {
+      this._rings.push({
+        x: cx, y: cy, radius: 14, maxRadius: maxR, color, life: 1, decay: 0.052, lineWidth: 4,
+      });
+      this._rings.push({
+        x: cx, y: cy, radius: 6, maxRadius: maxR * 0.76, color: '#fef08a', life: 1, decay: 0.068, lineWidth: 2.5,
+      });
+    }
+    this.burst(cx, cy, color, this.reducedMotion ? 4 : 12, {
+      shapes: ['diamond', 'spark'],
+      palette: [color, '#fef08a', '#ffffff'],
+      speed: 4.4,
+      gravity: 0.1,
+      upwardBias: 0.8,
+      size: 4.5,
+    });
+  }
+
+  /**
+   * Arcane swirl flash when a Tarot / Planet transforms, enchants, or destroys a card.
+   */
+  cardTransformFlash(elOrRect, color = '#c084fc') {
+    if (this._destroyed || !this.fxCtx || !elOrRect) return;
+    const r = typeof elOrRect.getBoundingClientRect === 'function' ? elOrRect.getBoundingClientRect() : elOrRect;
+    if (!r || !Number.isFinite(r.left) || !Number.isFinite(r.top)) return;
+    const cx = r.left + (r.width || 88) * 0.5;
+    const cy = r.top + (r.height || 124) * 0.5;
+    this.burst(cx, cy, color, this.reducedMotion ? 5 : 22, {
+      shapes: ['diamond', 'spark', 'confetti'],
+      palette: [color, '#fde047', '#ffffff', '#7dd3fc'],
+      speed: 5.8,
+      gravity: 0.14,
+      upwardBias: 2.2,
+      size: 5.2,
+      ring: true,
+      ringRadius: 78,
+    });
+  }
+
+  /**
+   * Ceremonial pack-opening burst.
+   */
+  packRevealBurst(x, y, color = '#fbbf24') {
+    if (this._destroyed || !this.fxCtx) return;
+    this.burst(x, y, color, this.reducedMotion ? 6 : 32, {
+      shapes: ['diamond', 'confetti', 'spark'],
+      palette: [color, '#fde047', '#ffffff', '#38bdf8', '#f472b6'],
+      speed: 6.8,
+      gravity: 0.18,
+      upwardBias: 2.8,
+      size: 6,
+      ring: true,
+      ringRadius: 120,
+    });
+  }
+
+  /**
+   * Cosmic dual-ring shockwave + stardust burst for Poker Hand Level-Up.
+   */
+  planetShockwave(x, y, color = '#38bdf8') {
+    if (this._destroyed || !this.fxCtx) return;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+
+    if (!this.reducedMotion) {
+      this._rings.push({
+        x, y, radius: 18, maxRadius: 185, color, life: 1, decay: 0.036, lineWidth: 5,
+      });
+      this._rings.push({
+        x, y, radius: 10, maxRadius: 128, color: '#fef08a', life: 1, decay: 0.048, lineWidth: 3,
+      });
+    }
+    this.burst(x, y, color, this.reducedMotion ? 6 : 36, {
+      shapes: ['diamond', 'spark', 'diamond'],
+      palette: [color, '#ffffff', '#fde047', '#bae6fd'],
+      speed: 7.4,
+      gravity: 0.08,
+      drag: 0.96,
+      upwardBias: 1.6,
+      size: 5.8,
+      decay: 0.015,
+    });
+  }
+
+  /**
+   * Celebratory starburst for Skip Blind Tag reward reveal.
+   */
+  skipTagBurst(x, y, color = '#fbbf24') {
+    if (this._destroyed || !this.fxCtx) return;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+
+    if (!this.reducedMotion) {
+      this._rings.push({
+        x, y, radius: 14, maxRadius: 155, color, life: 1, decay: 0.042, lineWidth: 4.5,
+      });
+    }
+    this.burst(x, y, color, this.reducedMotion ? 5 : 28, {
+      shapes: ['diamond', 'confetti', 'spark'],
+      palette: [color, '#fde047', '#ffffff', '#fb923c'],
+      speed: 6.4,
+      gravity: 0.16,
+      upwardBias: 2.5,
+      size: 5.5,
+      decay: 0.016,
+    });
+  }
+
+  /**
+   * Lush coin fountain arcing from center stage toward HUD money counter.
+   */
+  moneyFountain(fromElOrRect, toElOrRect, amount = 12) {
+    if (this._destroyed || !this.fxCtx || !toElOrRect) return;
+    const count = clamp(Math.round(6 + amount * 0.45), 6, 18);
+    const fr =
+      fromElOrRect && typeof fromElOrRect.getBoundingClientRect === 'function'
+        ? fromElOrRect.getBoundingClientRect()
+        : fromElOrRect || { left: this._fxW * 0.5, top: this._fxH * 0.44, width: 0, height: 0 };
+    const cx = fr.left + (fr.width || 0) * 0.5;
+    const cy = fr.top + (fr.height || 0) * 0.5;
+
+    this.burst(cx, cy, '#fbbf24', this.reducedMotion ? 5 : 24, {
+      shapes: ['diamond', 'confetti'],
+      palette: ['#fde047', '#fbbf24', '#ffffff', '#f59e0b'],
+      speed: 6.2,
+      gravity: 0.24,
+      upwardBias: 3.6,
+      size: 5.2,
+      ring: true,
+      ringRadius: 105,
+    });
+    this.coinFlight(fr, toElOrRect, count);
+  }
+
+  /**
+   * Arc golden coin particles from an anchor toward the HUD money readout.
+   */
+  coinFlight(fromElOrRect, toElOrRect, count = 6) {
+    if (this._destroyed || !this.fxCtx || this.reducedMotion || !fromElOrRect || !toElOrRect) return;
+    const fr = typeof fromElOrRect.getBoundingClientRect === 'function' ? fromElOrRect.getBoundingClientRect() : fromElOrRect;
+    const tr = typeof toElOrRect.getBoundingClientRect === 'function' ? toElOrRect.getBoundingClientRect() : toElOrRect;
+    if (!fr || !tr || !Number.isFinite(fr.left) || !Number.isFinite(tr.left)) return;
+
+    const sx = fr.left + (fr.width || 60) * 0.5;
+    const sy = fr.top + (fr.height || 60) * 0.5;
+    const tx = tr.left + (tr.width || 60) * 0.5;
+    const ty = tr.top + (tr.height || 30) * 0.5;
+    const n = clamp(Math.round(count) || 4, 2, 12);
+
+    for (let i = 0; i < n; i++) {
+      this._coins.push({
+        sx: sx + (Math.random() - 0.5) * 28,
+        sy: sy + (Math.random() - 0.5) * 20,
+        cx: (sx + tx) * 0.5 + (Math.random() - 0.5) * 110,
+        cy: Math.min(sy, ty) - 55 - Math.random() * 65,
+        tx,
+        ty,
+        t: -i * 0.08,
+        speed: 1.7 + Math.random() * 0.45,
+        r: 5.5 + Math.random() * 2,
+      });
+    }
+  }
+
+  /**
+   * Immediately finish any active odometer rolls & hitstop timers (used by animation skip).
+   */
+  skipActive() {
+    for (const [targetEl, roll] of this._activeRolls) {
+      cancelAnimationFrame(roll.rafId);
+      if (roll.finalText !== undefined && targetEl) {
+        targetEl.textContent = roll.finalText;
+      }
+      roll.resolve();
+    }
+    this._activeRolls.clear();
+    for (const entry of this._hitstopTimers) {
+      clearTimeout(entry.timer);
+      entry.resolve();
+    }
+    this._hitstopTimers.clear();
+  }
+
+  /**
    * Brief dramatic hitstop pause (0ms if reducedMotion).
    */
   hitstop(ms) {
@@ -817,7 +1012,7 @@ export class VfxEngine {
     return new Promise((resolve) => {
       const startTime = performance.now();
       let lastTickTs = 0;
-      const state = { rafId: 0, resolve };
+      const state = { rafId: 0, resolve, finalText: format(endVal) };
       this._activeRolls.set(el, state);
 
       const tick = (now) => {
@@ -848,7 +1043,7 @@ export class VfxEngine {
   _stepFx(dt) {
     if (!this.fxCtx) return;
     const hasWork =
-      this._particles.length > 0 || this._shards.length > 0 || this._rings.length > 0;
+      this._particles.length > 0 || this._shards.length > 0 || this._rings.length > 0 || this._coins.length > 0;
     if (!hasWork) {
       if (this._fxWasDirty) {
         this.fxCtx.clearRect(0, 0, this._fxW, this._fxH);
@@ -991,6 +1186,37 @@ export class VfxEngine {
       ctx.lineWidth = 1.25;
       ctx.stroke();
 
+      ctx.restore();
+    }
+
+    // 4. Arcing golden coins toward HUD money counter
+    for (let i = this._coins.length - 1; i >= 0; i--) {
+      const c = this._coins[i];
+      c.t += dt * c.speed;
+      if (c.t < 0) continue;
+      if (c.t >= 1) {
+        this._coins.splice(i, 1);
+        continue;
+      }
+      const u = 1 - c.t;
+      const x = u * u * c.sx + 2 * u * c.t * c.cx + c.t * c.t * c.tx;
+      const y = u * u * c.sy + 2 * u * c.t * c.cy + c.t * c.t * c.ty;
+      const spinX = Math.max(0.28, Math.abs(Math.cos(c.t * Math.PI * 5)));
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(spinX, 1);
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, c.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#92400e';
+      ctx.font = 'bold 8px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('$', 0, 0.5);
       ctx.restore();
     }
   }
@@ -1193,6 +1419,9 @@ export class VfxEngine {
     }
     if (typeof window !== 'undefined') {
       window.removeEventListener('resize', this._onResize);
+      if (this._reducedMotionMq && this._onReducedMotionChange) {
+        this._reducedMotionMq.removeEventListener('change', this._onReducedMotionChange);
+      }
     }
 
     for (const [, roll] of this._activeRolls) {

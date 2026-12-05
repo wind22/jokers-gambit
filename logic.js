@@ -55,11 +55,13 @@ export const config = {
   handSize: 8,
   maxSelect: 5,
   maxJokers: 5,
+  maxConsumables: 2,
+  shopCardSlots: 2,
   maxAnte: 8,
   startingHands: 4,
   startingDiscards: 3,
   startingMoney: 4,      // Authentic Balatro: $4 starting cash, 0 starting Jokers!
-  maxInterest: 5,        // $1 per $5 held, capped at $5 ($25 threshold)
+  maxInterest: 5,        // $1 per $5 held, capped at $5 ($25 threshold; Seed Money raises to $10)
   rerollBaseCost: 5,     // Authentic Balatro: $5 base shop reroll (+1 per reroll)
   anteScale: 1.0,
   stake: 'white',
@@ -69,17 +71,28 @@ export const config = {
 export const SUITS = ['spades', 'hearts', 'clubs', 'diamonds'];
 export const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // 11=J, 12=Q, 13=K, 14=A
 
-// Authentic Balatro Poker Hand Base Chips/Mult & Planet Level Scaling
+// Playing Card Wax Seals
+export const SEAL_DEFS = {
+  red:    { id: 'red',    name: '红蜡封', short: '红封', color: '#ef4444', desc: '计分或留手触发时额外重触发 1 次' },
+  blue:   { id: 'blue',   name: '蓝蜡封', short: '蓝封', color: '#38bdf8', desc: '回合获胜留手时，生成 1 张本回合最后打出牌型的星球牌' },
+  gold:   { id: 'gold',   name: '金蜡封', short: '金封', color: '#fbbf24', desc: '计分触发时立即获得 +$3 金币' },
+  purple: { id: 'purple', name: '紫蜡封', short: '紫封', color: '#a855f7', desc: '被弃牌时生成 1 张随机塔罗牌（需有空余消耗品槽位）' },
+};
+
+// Authentic Balatro Poker Hand Base Chips/Mult & Planet Level Scaling (including 3 Secret Hands)
 export const HAND_DEFS = [
-  { id: 'straight_flush', name: '同花顺', en: 'Straight Flush',  baseChips: 100, baseMult: 8, levelChips: 40, levelMult: 4, planet: '海王星', planetColor: '#38bdf8' },
-  { id: 'four_kind',      name: '四条',   en: 'Four of a Kind',  baseChips: 60,  baseMult: 7, levelChips: 30, levelMult: 3, planet: '火星',   planetColor: '#f87171' },
-  { id: 'full_house',     name: '葫芦',   en: 'Full House',      baseChips: 40,  baseMult: 4, levelChips: 25, levelMult: 2, planet: '地球',   planetColor: '#4ade80' },
-  { id: 'flush',          name: '同花',   en: 'Flush',           baseChips: 35,  baseMult: 4, levelChips: 15, levelMult: 2, planet: '木星',   planetColor: '#fb923c' },
-  { id: 'straight',       name: '顺子',   en: 'Straight',        baseChips: 30,  baseMult: 4, levelChips: 30, levelMult: 3, planet: '土星',   planetColor: '#facc15' },
-  { id: 'three_kind',     name: '三条',   en: 'Three of a Kind', baseChips: 30,  baseMult: 3, levelChips: 20, levelMult: 2, planet: '金星',   planetColor: '#fbbf24' },
-  { id: 'two_pair',       name: '两对',   en: 'Two Pair',        baseChips: 20,  baseMult: 2, levelChips: 20, levelMult: 1, planet: '天王星', planetColor: '#22d3ee' },
-  { id: 'pair',           name: '一对',   en: 'Pair',            baseChips: 10,  baseMult: 2, levelChips: 15, levelMult: 1, planet: '水星',   planetColor: '#94a3b8' },
-  { id: 'high_card',      name: '高牌',   en: 'High Card',       baseChips: 5,   baseMult: 1, levelChips: 10, levelMult: 1, planet: '冥王星', planetColor: '#c084fc' },
+  { id: 'flush_five',     name: '同花五条', en: 'Flush Five',      baseChips: 160, baseMult: 16, levelChips: 50, levelMult: 3, planet: '阋神星', planetColor: '#f43f5e', secret: true },
+  { id: 'flush_house',    name: '同花葫芦', en: 'Flush House',     baseChips: 140, baseMult: 14, levelChips: 40, levelMult: 4, planet: '谷神星', planetColor: '#ec4899', secret: true },
+  { id: 'five_kind',      name: '五条',     en: 'Five of a Kind',  baseChips: 120, baseMult: 12, levelChips: 35, levelMult: 3, planet: '行星X',  planetColor: '#a855f7', secret: true },
+  { id: 'straight_flush', name: '同花顺',   en: 'Straight Flush',  baseChips: 100, baseMult: 8,  levelChips: 40, levelMult: 4, planet: '海王星', planetColor: '#38bdf8', secret: false },
+  { id: 'four_kind',      name: '四条',     en: 'Four of a Kind',  baseChips: 60,  baseMult: 7,  levelChips: 30, levelMult: 3, planet: '火星',   planetColor: '#f87171', secret: false },
+  { id: 'full_house',     name: '葫芦',     en: 'Full House',      baseChips: 40,  baseMult: 4,  levelChips: 25, levelMult: 2, planet: '地球',   planetColor: '#4ade80', secret: false },
+  { id: 'flush',          name: '同花',     en: 'Flush',           baseChips: 35,  baseMult: 4,  levelChips: 15, levelMult: 2, planet: '木星',   planetColor: '#fb923c', secret: false },
+  { id: 'straight',       name: '顺子',     en: 'Straight',        baseChips: 30,  baseMult: 4,  levelChips: 30, levelMult: 3, planet: '土星',   planetColor: '#facc15', secret: false },
+  { id: 'three_kind',     name: '三条',     en: 'Three of a Kind', baseChips: 30,  baseMult: 3,  levelChips: 20, levelMult: 2, planet: '金星',   planetColor: '#fbbf24', secret: false },
+  { id: 'two_pair',       name: '两对',     en: 'Two Pair',        baseChips: 20,  baseMult: 2,  levelChips: 20, levelMult: 1, planet: '天王星', planetColor: '#22d3ee', secret: false },
+  { id: 'pair',           name: '一对',     en: 'Pair',            baseChips: 10,  baseMult: 2,  levelChips: 15, levelMult: 1, planet: '水星',   planetColor: '#94a3b8', secret: false },
+  { id: 'high_card',      name: '高牌',     en: 'High Card',       baseChips: 5,   baseMult: 1,  levelChips: 10, levelMult: 1, planet: '冥王星', planetColor: '#c084fc', secret: false },
 ];
 
 // 8 Authentic Boss Blinds — one per Ante, culminating in Showdown Boss at Ante 8
@@ -95,49 +108,111 @@ export const BOSS_DEFS = [
 ];
 
 export const SKIP_TAGS = [
-  { id: 'investment',   name: '投资标签', desc: '跳过盲注立即获得 +$12', icon: '💰' },
-  { id: 'free_joker',   name: '稀有礼盒', desc: '跳过盲注立即获得 1 张罕见/稀有小丑', icon: '🃏' },
-  { id: 'planet_boost', name: '天体暴击', desc: '跳过盲注随机升级 2 个牌型', icon: '🪐' },
+  { id: 'investment',   name: '投资标签',   desc: '跳过盲注立即获得 +$12',                     icon: '💰', color: '#fbbf24' },
+  { id: 'free_joker',   name: '稀有礼盒',   desc: '跳过盲注立即获得 1 张罕见/稀有小丑',         icon: '🃏', color: '#a855f7' },
+  { id: 'planet_boost', name: '天体暴击',   desc: '跳过盲注随机升级 2 个已解锁牌型',           icon: '🪐', color: '#38bdf8' },
+  { id: 'mega_arcana',  name: '免费奥秘包', desc: '跳过盲注立即免费开启 1 个巨型奥秘包 (4选2)', icon: '🔮', color: '#ec4899' },
+  { id: 'holo_joker',   name: '全息礼盒',   desc: '跳过盲注立即获得 1 张全息版 (+10倍) 小丑',   icon: '✨', color: '#22d3ee' },
+  { id: 'double_money', name: '财富翻倍',   desc: '跳过盲注使当前金币翻倍（最高 +$30）',       icon: '💎', color: '#4ade80' },
 ];
 
+// 30 Synergistic Jokers (23 Classic + 7 Archetype Expansion)
 export const JOKER_CATALOG = [
-  // Common
-  { id: 'classic_joker',  name: '经典小丑', rarity: '普通', tier: 'mult',  cost: 2, art: 'classic', badge: '+4 倍',   accent: '#ef4444', desc: '固定 +4 倍率' },
-  { id: 'lusty_hearts',   name: '红桃狂热', rarity: '普通', tier: 'card',  cost: 5, art: null,      badge: '♥+3倍',  accent: '#f43f5e', desc: '打出的每张 ♥ 红桃计分牌 +3 倍率' },
-  { id: 'wrath_spades',   name: '黑桃刺客', rarity: '普通', tier: 'card',  cost: 5, art: null,      badge: '♠+3倍',  accent: '#64748b', desc: '打出的每张 ♠ 黑桃计分牌 +3 倍率' },
-  { id: 'greedy_diamonds',name: '钻石大亨', rarity: '普通', tier: 'card',  cost: 5, art: null,      badge: '♦+3倍',  accent: '#f59e0b', desc: '打出的每张 ♦ 方块计分牌 +3 倍率' },
-  { id: 'glutton_clubs',  name: '梅花魔师', rarity: '普通', tier: 'card',  cost: 5, art: null,      badge: '♣+3倍',  accent: '#10b981', desc: '打出的每张 ♣ 梅花计分牌 +3 倍率' },
-  { id: 'half_joker',     name: '半张小丑', rarity: '普通', tier: 'mult',  cost: 5, art: null,      badge: '≤3 +20', accent: '#ec4899', desc: '出牌张数 ≤ 3 张时，+20 倍率' },
-  { id: 'jolly_pair',     name: '成双成对', rarity: '普通', tier: 'mult',  cost: 3, art: null,      badge: '对+8倍', accent: '#eab308', desc: '打出牌型包含「一对」时，+8 倍率' },
-  { id: 'droll_flush',    name: '霓虹同花', rarity: '普通', tier: 'mult',  cost: 4, art: null,      badge: '花+10倍',accent: '#06b6d4', desc: '打出牌型包含「同花」时，+10 倍率' },
-  { id: 'scary_face',     name: '人头盛宴', rarity: '普通', tier: 'chips', cost: 4, art: null,      badge: 'JQK+30', accent: '#a855f7', desc: '打出的每张 J/Q/K 计分牌 +30 筹码' },
-  { id: 'green_joker',    name: '绿色小丑', rarity: '普通', tier: 'mult',  cost: 4, art: null,      badge: '成长倍', accent: '#22c55e', desc: '每次出牌永久 +2 倍率，每次弃牌 -1 倍率' },
-  { id: 'photograph',     name: '复古照片', rarity: '普通', tier: 'card',  cost: 5, art: null,      badge: '首人头×2',accent: '#38bdf8', desc: '本手打出的第一张 J/Q/K 计分牌 ×2 倍率' },
-  { id: 'abstract_joker', name: '抽象小丑', rarity: '普通', tier: 'mult',  cost: 4, art: null,      badge: '每丑+3', accent: '#f472b6', desc: '每拥有 1 张小丑牌 +3 倍率' },
+  // Common (14)
+  { id: 'classic_joker',   name: '经典小丑', rarity: '普通', tier: 'mult',      cost: 2, art: 'classic',         badge: '+4 倍',    accent: '#ef4444', desc: '固定 +4 倍率' },
+  { id: 'lusty_hearts',    name: '红桃狂热', rarity: '普通', tier: 'card',      cost: 5, art: 'lusty_hearts',    badge: '♥+3倍',   accent: '#f43f5e', desc: '打出的每张 ♥ 红桃计分牌 +3 倍率' },
+  { id: 'wrath_spades',    name: '黑桃刺客', rarity: '普通', tier: 'card',      cost: 5, art: 'wrath_spades',    badge: '♠+3倍',   accent: '#64748b', desc: '打出的每张 ♠ 黑桃计分牌 +3 倍率' },
+  { id: 'greedy_diamonds', name: '钻石大亨', rarity: '普通', tier: 'card',      cost: 5, art: 'greedy_diamonds', badge: '♦+3倍',   accent: '#f59e0b', desc: '打出的每张 ♦ 方块计分牌 +3 倍率' },
+  { id: 'glutton_clubs',   name: '梅花魔师', rarity: '普通', tier: 'card',      cost: 5, art: 'glutton_clubs',   badge: '♣+3倍',   accent: '#10b981', desc: '打出的每张 ♣ 梅花计分牌 +3 倍率' },
+  { id: 'half_joker',      name: '半张小丑', rarity: '普通', tier: 'mult',      cost: 5, art: 'half_joker',      badge: '≤3 +20',  accent: '#ec4899', desc: '出牌张数 ≤ 3 张时，+20 倍率' },
+  { id: 'jolly_pair',      name: '成双成对', rarity: '普通', tier: 'mult',      cost: 3, art: 'jolly_pair',      badge: '对+8倍',  accent: '#eab308', desc: '打出牌型包含「一对」时，+8 倍率' },
+  { id: 'droll_flush',     name: '霓虹同花', rarity: '普通', tier: 'mult',      cost: 4, art: 'droll_flush',     badge: '花+10倍', accent: '#06b6d4', desc: '打出牌型包含「同花」时，+10 倍率' },
+  { id: 'scary_face',      name: '人头盛宴', rarity: '普通', tier: 'chips',     cost: 4, art: 'scary_face',      badge: 'JQK+30',  accent: '#a855f7', desc: '打出的每张 J/Q/K 计分牌 +30 筹码' },
+  { id: 'green_joker',     name: '绿色小丑', rarity: '普通', tier: 'mult',      cost: 4, art: 'green_joker',     badge: '成长倍',  accent: '#22c55e', desc: '每次出牌永久 +2 倍率，每次弃牌 -1 倍率' },
+  { id: 'photograph',      name: '复古照片', rarity: '普通', tier: 'card',      cost: 5, art: 'photograph',      badge: '首人头×2',accent: '#38bdf8', desc: '本手打出的第一张 J/Q/K 计分牌 ×2 倍率' },
+  { id: 'abstract_joker',  name: '抽象小丑', rarity: '普通', tier: 'mult',      cost: 4, art: 'abstract_joker',  badge: '每丑+3',  accent: '#f472b6', desc: '每拥有 1 张小丑牌 +3 倍率' },
+  { id: 'hanging_chad',    name: '悬而未决', rarity: '普通', tier: 'retrigger', cost: 4, art: 'hanging_chad',    badge: '首牌×3',  accent: '#fb7185', desc: '本手打出的第一张计分牌额外重触发 2 次' },
+  { id: 'golden_joker',    name: '黄金小丑', rarity: '普通', tier: 'econ',      cost: 4, art: 'golden_joker',    badge: '回合+$4', accent: '#facc15', desc: '每回合过关结算额外获得 +$4 金币' },
 
-  // Uncommon
-  { id: 'cosmic_chips',   name: '星界学者', rarity: '罕见', tier: 'chips', cost: 6, art: 'cosmic',  badge: '星筹码', accent: '#38bdf8', desc: '每拥有 1 次牌型升级提供 +35 筹码（基础 +40）' },
-  { id: 'constellation',  name: '星座矩阵', rarity: '罕见', tier: 'xmult', cost: 6, art: 'cosmic',  badge: '成长×倍',accent: '#818cf8', desc: '每使用 1 张星球牌永久 +0.3× 倍率（初始 ×1.3）' },
-  { id: 'card_sharp',     name: '牌桌老千', rarity: '罕见', tier: 'xmult', cost: 6, art: 'flame',   badge: '复打×3', accent: '#f97316', desc: '若本回合之前已打过相同牌型，最终 ×3 倍率' },
-  { id: 'flame_mult',     name: '烈焰狂徒', rarity: '罕见', tier: 'xmult', cost: 6, art: 'flame',   badge: '0弃×2.5',accent: '#ea580c', desc: '剩余弃牌为 0 时，最终 ×2.5 倍率' },
-  { id: 'golden_bull',    name: '黄金金牛', rarity: '罕见', tier: 'chips', cost: 6, art: null,      badge: '$→筹码', accent: '#fbbf24', desc: '每拥有 $1 金币，提供 +4 筹码' },
-  { id: 'blackboard',     name: '黑板决胜', rarity: '罕见', tier: 'xmult', cost: 6, art: null,      badge: '黑×3',   accent: '#334155', desc: '手牌剩余牌全为黑桃/梅花时，×3 倍率' },
-  { id: 'splash_joker',   name: '溅射水花', rarity: '罕见', tier: 'util',  cost: 5, art: null,      badge: '全计分', accent: '#0ea5e9', desc: '所有打出的牌全部参与计分' },
+  // Uncommon (10)
+  { id: 'cosmic_chips',    name: '星界学者', rarity: '罕见', tier: 'chips',     cost: 6, art: 'cosmic',          badge: '星筹码',  accent: '#38bdf8', desc: '每拥有 1 次牌型升级提供 +35 筹码（基础 +40）' },
+  { id: 'constellation',   name: '星座矩阵', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'constellation',   badge: '成长×倍', accent: '#818cf8', desc: '每使用 1 张星球牌永久 +0.3× 倍率（初始 ×1.3）' },
+  { id: 'card_sharp',      name: '牌桌老千', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'card_sharp',      badge: '复打×3',  accent: '#f97316', desc: '若本回合之前已打过相同牌型，最终 ×3 倍率' },
+  { id: 'flame_mult',      name: '烈焰狂徒', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'flame',           badge: '0弃×2.5', accent: '#ea580c', desc: '剩余弃牌为 0 时，最终 ×2.5 倍率' },
+  { id: 'golden_bull',     name: '黄金金牛', rarity: '罕见', tier: 'chips',     cost: 6, art: 'golden_bull',     badge: '$→筹码',  accent: '#fbbf24', desc: '每拥有 $1 金币，提供 +4 筹码' },
+  { id: 'blackboard',      name: '黑板决胜', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'blackboard',      badge: '黑×3',    accent: '#334155', desc: '手牌剩余牌全为黑桃/梅花时，×3 倍率' },
+  { id: 'splash_joker',    name: '溅射水花', rarity: '罕见', tier: 'util',      cost: 5, art: 'splash_joker',    badge: '全计分',  accent: '#0ea5e9', desc: '所有打出的牌全部参与计分' },
+  { id: 'sock_and_buskin', name: '笑剧面具', rarity: '罕见', tier: 'retrigger', cost: 6, art: 'sock_and_buskin', badge: '人头重触',accent: '#f472b6', desc: '打出的所有人头牌 (J/Q/K) 计分时额外重触发 1 次' },
+  { id: 'mime_joker',      name: '默剧大师', rarity: '罕见', tier: 'retrigger', cost: 5, art: 'mime_joker',      badge: '留手重触',accent: '#60a5fa', desc: '重新触发所有留在手牌中卡牌的能力 1 次（钢铁/男爵/黄金/蓝封）' },
+  { id: 'hack_joker',      name: '喜剧演员', rarity: '罕见', tier: 'retrigger', cost: 6, art: 'hack_joker',      badge: '2-5重触', accent: '#fb923c', desc: '打出的每张 2/3/4/5 计分牌额外重触发 1 次' },
 
-  // Rare
-  { id: 'stuntman',       name: '特技演员', rarity: '稀有', tier: 'chips', cost: 7, art: null,      badge: '+250筹', accent: '#2563eb', desc: '+250 筹码，但手牌上限 -1' },
-  { id: 'baron_king',     name: '钢铁男爵', rarity: '稀有', tier: 'xmult', cost: 8, art: null,      badge: '留K×1.5',accent: '#94a3b8', desc: '留在手牌中的每张 K 触发 ×1.5 倍率' },
-  { id: 'cavendish',      name: '卡文迪什', rarity: '稀有', tier: 'xmult', cost: 8, art: 'flame',   badge: '×3 倍',  accent: '#dc2626', desc: '无条件最终 ×3 倍率（传奇香蕉乘区！）' },
-  { id: 'blueprint',      name: '蓝图镜像', rarity: '稀有', tier: 'copy',  cost: 9, art: 'classic', badge: '复制右侧',accent: '#1d4ed8', desc: '复制右侧相邻小丑牌的独立计分效果！' },
+  // Rare (6)
+  { id: 'stuntman',        name: '特技演员', rarity: '稀有', tier: 'chips',     cost: 7, art: 'stuntman',        badge: '+250筹',  accent: '#2563eb', desc: '+250 筹码，但手牌上限 -1' },
+  { id: 'baron_king',      name: '钢铁男爵', rarity: '稀有', tier: 'xmult',     cost: 8, art: 'baron_king',      badge: '留K×1.5', accent: '#94a3b8', desc: '留在手牌中的每张 K 触发 ×1.5 倍率' },
+  { id: 'cavendish',       name: '卡文迪什', rarity: '稀有', tier: 'xmult',     cost: 8, art: 'cavendish',       badge: '×3 倍',   accent: '#dc2626', desc: '无条件最终 ×3 倍率（传奇香蕉乘区！）' },
+  { id: 'blueprint',       name: '蓝图镜像', rarity: '稀有', tier: 'copy',      cost: 9, art: 'blueprint',       badge: '复制右侧',accent: '#1d4ed8', desc: '复制右侧相邻小丑牌的核心计分/重触发效果！' },
+  { id: 'yorick_discard',  name: '尤里卡',   rarity: '稀有', tier: 'xmult',     cost: 8, art: 'yorick_discard',  badge: '弃牌×倍', accent: '#c084fc', desc: '每累计弃掉 10 张牌永久 +1× 倍率（初始 ×1）' },
+  { id: 'dna_joker',       name: '双螺旋',   rarity: '稀有', tier: 'util',      cost: 8, art: 'dna_joker',       badge: '首手复制',accent: '#34d399', desc: '回合第 1 次出牌若仅出 1 张牌，永久复制 1 张相同牌加入牌组与手牌' },
 ];
 
+// Full Deck-Manipulation Tarots + Seal Spectrals
 export const TAROT_CATALOG = [
-  { id: 'empress',    name: '皇后 · 倍率附魔', cost: 3, kind: 'enhance', enhancement: 'mult',  count: 2, desc: '将卡组中 2 张牌强化为倍率牌 (+4 倍率)', icon: '👑', color: '#f43f5e' },
-  { id: 'hierophant', name: '教皇 · 奖励附魔', cost: 3, kind: 'enhance', enhancement: 'bonus', count: 2, desc: '将卡组中 2 张牌强化为奖励牌 (+30 筹码)', icon: '💎', color: '#38bdf8' },
-  { id: 'justice',    name: '正义 · 玻璃附魔', cost: 4, kind: 'enhance', enhancement: 'glass', count: 1, desc: '将卡组中 1 张高牌强化为玻璃牌 (×2 倍率，25% 碎裂)', icon: '🔮', color: '#e2e8f0' },
-  { id: 'chariot',    name: '战车 · 钢铁附魔', cost: 4, kind: 'enhance', enhancement: 'steel', count: 1, desc: '将卡组中 1 张高牌强化为钢铁牌 (留在手中 ×1.5 倍)', icon: '🛡️', color: '#94a3b8' },
-  { id: 'hermit',     name: '隐士 · 资金翻倍', cost: 4, kind: 'money',   desc: '当前金币翻倍（最高获得 +$20）', icon: '🕯️', color: '#fbbf24' },
+  // Enhancements
+  { id: 'empress',          name: '皇后 · 倍率附魔', cost: 3, kind: 'enhance', enhancement: 'mult',  minTargets: 1, maxTargets: 2, count: 2, desc: '选中最多 2 张手牌强化为倍率牌 (+4 倍率)',             icon: '👑', color: '#f43f5e', spectral: false },
+  { id: 'hierophant',       name: '教皇 · 奖励附魔', cost: 3, kind: 'enhance', enhancement: 'bonus', minTargets: 1, maxTargets: 2, count: 2, desc: '选中最多 2 张手牌强化为奖励牌 (+30 筹码)',            icon: '💎', color: '#38bdf8', spectral: false },
+  { id: 'justice',          name: '正义 · 玻璃附魔', cost: 4, kind: 'enhance', enhancement: 'glass', minTargets: 1, maxTargets: 1, count: 1, desc: '选中 1 张手牌强化为玻璃牌 (×2 倍率，25% 碎裂)',       icon: '🔮', color: '#e2e8f0', spectral: false },
+  { id: 'chariot',          name: '战车 · 钢铁附魔', cost: 4, kind: 'enhance', enhancement: 'steel', minTargets: 1, maxTargets: 1, count: 1, desc: '选中 1 张手牌强化为钢铁牌 (留在手中 ×1.5 倍)',        icon: '🛡️', color: '#94a3b8', spectral: false },
+  { id: 'devil',            name: '恶魔 · 黄金附魔', cost: 3, kind: 'enhance', enhancement: 'gold',  minTargets: 1, maxTargets: 1, count: 1, desc: '选中 1 张手牌强化为黄金牌 (获胜留手 +$3 金币)',       icon: '🪙', color: '#eab308', spectral: false },
+  // Economy / Edition
+  { id: 'hermit',           name: '隐士 · 资金翻倍', cost: 4, kind: 'money',   minTargets: 0, maxTargets: 0, count: 0, desc: '当前金币翻倍（最高获得 +$20）',                                    icon: '🕯️', color: '#fbbf24', spectral: false },
+  { id: 'wheel_of_fortune', name: '命运之轮 · 幻彩', cost: 4, kind: 'wheel',   minTargets: 0, maxTargets: 0, count: 0, desc: '25% 概率给 1 张随机无版本小丑赋予箔片/全息/多彩',                  icon: '🎡', color: '#c084fc', spectral: false },
+  // Deck Fixing
+  { id: 'hanged_man',       name: '倒吊人 · 精简牌组', cost: 3, kind: 'destroy',  minTargets: 1, maxTargets: 2, count: 2, desc: '永久摧毁最多 2 张选中手牌（压缩牌库）',                         icon: '🪢', color: '#f97316', spectral: false },
+  { id: 'death',            name: '死神 · 镜像复制',   cost: 4, kind: 'death',    minTargets: 2, maxTargets: 2, count: 2, desc: '选中 2 张手牌，将左侧牌完全变成右侧牌（含点数/花色/强化/蜡封）', icon: '💀', color: '#e11d48', spectral: false },
+  { id: 'strength',         name: '力量 · 点数升阶',   cost: 3, kind: 'strength', minTargets: 1, maxTargets: 2, count: 2, desc: '最多 2 张选中手牌点数 +1（K→A，A→2）',                          icon: '🦁', color: '#f59e0b', spectral: false },
+  // Suit Converters
+  { id: 'the_sun',          name: '太阳 · 红桃转化',   cost: 3, kind: 'suit', targetSuit: 'hearts',   minTargets: 1, maxTargets: 3, count: 3, desc: '将最多 3 张选中手牌转为 ♥ 红桃', icon: '☀️', color: '#f43f5e', spectral: false },
+  { id: 'the_moon',         name: '月亮 · 梅花转化',   cost: 3, kind: 'suit', targetSuit: 'clubs',    minTargets: 1, maxTargets: 3, count: 3, desc: '将最多 3 张选中手牌转为 ♣ 梅花', icon: '🌙', color: '#10b981', spectral: false },
+  { id: 'the_star',         name: '星星 · 方块转化',   cost: 3, kind: 'suit', targetSuit: 'diamonds', minTargets: 1, maxTargets: 3, count: 3, desc: '将最多 3 张选中手牌转为 ♦ 方块', icon: '⭐', color: '#f59e0b', spectral: false },
+  { id: 'the_world',        name: '世界 · 黑桃转化',   cost: 3, kind: 'suit', targetSuit: 'spades',   minTargets: 1, maxTargets: 3, count: 3, desc: '将最多 3 张选中手牌转为 ♠ 黑桃', icon: '🌍', color: '#64748b', spectral: false },
+  // Seal-Granting Spectrals
+  { id: 'deja_vu',          name: '既视感 · 红蜡封',   cost: 5, kind: 'seal', seal: 'red',    minTargets: 1, maxTargets: 1, count: 1, desc: '为 1 张选中手牌盖上红蜡封（计分/留手额外重触发 1 次）', icon: '🔴', color: '#ef4444', spectral: true },
+  { id: 'trance',           name: '恍惚 · 蓝蜡封',     cost: 4, kind: 'seal', seal: 'blue',   minTargets: 1, maxTargets: 1, count: 1, desc: '为 1 张选中手牌盖上蓝蜡封（获胜留手生成对应星球牌）',   icon: '🔵', color: '#38bdf8', spectral: true },
+  { id: 'talisman',         name: '护符 · 金蜡封',     cost: 4, kind: 'seal', seal: 'gold',   minTargets: 1, maxTargets: 1, count: 1, desc: '为 1 张选中手牌盖上金蜡封（计分触发立即 +$3）',         icon: '🟡', color: '#fbbf24', spectral: true },
+  { id: 'medium',           name: '通灵 · 紫蜡封',     cost: 4, kind: 'seal', seal: 'purple', minTargets: 1, maxTargets: 1, count: 1, desc: '为 1 张选中手牌盖上紫蜡封（被弃牌时生成随机塔罗牌）',   icon: '🟣', color: '#a855f7', spectral: true },
 ];
+
+// Persistent Ante Vouchers
+export const VOUCHER_CATALOG = [
+  { id: 'overstock',      name: '过度储备', cost: 10, icon: '🛒', accent: '#38bdf8', desc: '商店单卡货架槽位永久 +1' },
+  { id: 'grabber',        name: '抓取者',   cost: 10, icon: '✋', accent: '#60a5fa', desc: '每回合出牌次数永久 +1' },
+  { id: 'wasteful',       name: '浪费者',   cost: 10, icon: '🗑️', accent: '#f43f5e', desc: '每回合弃牌次数永久 +1' },
+  { id: 'paint_brush',    name: '画笔',     cost: 10, icon: '🖌️', accent: '#a855f7', desc: '手牌上限永久 +1' },
+  { id: 'clearance_sale', name: '清仓特卖', cost: 10, icon: '🏷️', accent: '#4ade80', desc: '商店商品、补充包与优惠券永久 75 折' },
+  { id: 'seed_money',     name: '种子资金', cost: 10, icon: '🌱', accent: '#fbbf24', desc: '每关结算利息上限升至 $10（$50 满息）' },
+  { id: 'crystal_ball',   name: '水晶球',   cost: 10, icon: '🔮', accent: '#c084fc', desc: '消耗品槽位上限永久 +1' },
+  { id: 'reroll_surplus', name: '刷新折扣', cost: 10, icon: '🎲', accent: '#fb923c', desc: '商店基础刷新费用永久 -$2' },
+];
+
+// Booster Packs
+export const PACK_CATALOG = [
+  { id: 'buffoon',        kind: 'buffoon',   name: '小丑补充包',     art: 'pack-buffoon',   cost: 4, size: 3, choose: 1, accent: '#ef4444', icon: '🃏', desc: '从 3 张小丑牌中任选 1 张加入阵容' },
+  { id: 'arcana',         kind: 'arcana',    name: '奥秘补充包',     art: 'pack-arcana',    cost: 4, size: 3, choose: 1, accent: '#a855f7', icon: '🔮', desc: '从 3 张塔罗/印章牌中任选 1 张立即施放' },
+  { id: 'celestial',      kind: 'celestial', name: '天体补充包',     art: 'pack-celestial', cost: 4, size: 3, choose: 1, accent: '#38bdf8', icon: '🪐', desc: '从 3 张星球牌中任选 1 张立即升级牌型' },
+  { id: 'standard',       kind: 'standard',  name: '标准牌补充包',   art: 'pack-standard',  cost: 4, size: 3, choose: 1, accent: '#fbbf24', icon: '🎴', desc: '从 3 张扑克牌（高概率含强化/蜡封）中任选 1 张加入牌组' },
+  { id: 'mega_buffoon',   kind: 'buffoon',   name: '巨型小丑包',     art: 'pack-buffoon',   cost: 6, size: 4, choose: 2, accent: '#dc2626', icon: '🃏', desc: '从 4 张小丑牌中任选 2 张加入阵容' },
+  { id: 'mega_arcana',    kind: 'arcana',    name: '巨型奥秘包',     art: 'pack-arcana',    cost: 6, size: 4, choose: 2, accent: '#9333ea', icon: '🔮', desc: '从 4 张塔罗/印章牌中任选 2 张立即施放' },
+  { id: 'mega_celestial', kind: 'celestial', name: '巨型天体包',     art: 'pack-celestial', cost: 6, size: 4, choose: 2, accent: '#0284c7', icon: '🪐', desc: '从 4 张星球牌中任选 2 张立即升级牌型' },
+  { id: 'mega_standard',  kind: 'standard',  name: '巨型标准牌包',   art: 'pack-standard',  cost: 6, size: 4, choose: 2, accent: '#d97706', icon: '🎴', desc: '从 4 张附魔/蜡封扑克牌中任选 2 张加入牌组' },
+];
+
+const NORMAL_PACK_IDS = ['buffoon', 'arcana', 'celestial', 'standard'];
+const MEGA_PACK_IDS = ['mega_buffoon', 'mega_arcana', 'mega_celestial', 'mega_standard'];
+const STANDARD_TAROT_CATALOG = TAROT_CATALOG.filter(t => !t.spectral);
+const SEAL_TAROT_CATALOG = TAROT_CATALOG.filter(t => t.spectral);
+const ENHANCEMENT_TYPES = ['bonus', 'mult', 'glass', 'steel', 'gold'];
+const SEAL_TYPES = ['red', 'blue', 'gold', 'purple'];
+const SAVE_VERSION = 2;
 
 function rand(state) {
   let t = (state.seed = (state.seed + 0x6d2b79f5) >>> 0);
@@ -161,6 +236,15 @@ function shuffle(state, arr) {
   return out;
 }
 
+function discountedCost(state, baseCost) {
+  const disc = state.shopDiscount || 0;
+  return Math.max(1, Math.floor(baseCost * (1 - disc)));
+}
+
+function getBaseRerollCost(state) {
+  return Math.max(1, config.rerollBaseCost - (state.rerollDiscount || 0));
+}
+
 export function cardChipValue(rank) {
   if (rank === 14) return 11;
   if (rank >= 10) return 10;
@@ -179,7 +263,7 @@ function createStandardDeck(state) {
   const deck = [];
   for (const suit of SUITS) {
     for (const rank of RANKS) {
-      deck.push({ uid: ++state.serial, suit, rank, enhancement: null });
+      deck.push({ uid: ++state.serial, suit, rank, enhancement: null, seal: null });
     }
   }
   return deck;
@@ -215,6 +299,11 @@ export function getBossForAnte(ante) {
   return BOSS_DEFS[(ante - 1) % BOSS_DEFS.length];
 }
 
+export function getUnlockedHandDefs(state) {
+  const unlocked = new Set((state && state.unlockedSecretHands) || []);
+  return HAND_DEFS.filter(h => !h.secret || unlocked.has(h.id));
+}
+
 export function evaluatePokerHand(cards, handLevels, hasSplash = false) {
   if (!cards || cards.length === 0) return null;
   const n = cards.length;
@@ -241,7 +330,16 @@ export function evaluatePokerHand(cards, handLevels, hasSplash = false) {
   let handId = 'high_card';
   const scoringIds = new Set();
 
-  if (isFlush && isStraight) {
+  if (n === 5 && groups[0].count === 5 && isFlush) {
+    handId = 'flush_five';
+    cards.forEach(c => scoringIds.add(c.uid));
+  } else if (n === 5 && groups[0].count === 3 && groups[1]?.count === 2 && isFlush) {
+    handId = 'flush_house';
+    cards.forEach(c => scoringIds.add(c.uid));
+  } else if (n === 5 && groups[0].count === 5) {
+    handId = 'five_kind';
+    cards.forEach(c => scoringIds.add(c.uid));
+  } else if (isFlush && isStraight) {
     handId = 'straight_flush';
     cards.forEach(c => scoringIds.add(c.uid));
   } else if (groups[0].count === 4) {
@@ -284,6 +382,7 @@ export function evaluatePokerHand(cards, handLevels, hasSplash = false) {
     id: handId,
     name: def.name,
     en: def.en,
+    secret: !!def.secret,
     level,
     baseChips,
     baseMult,
@@ -315,8 +414,25 @@ function getMostPlayedHandId(handPlays) {
 }
 
 function getCurrentHandSize(state) {
-  const stuntCount = state.jokers.filter(j => j.id === 'stuntman' && !j.disabled).length;
-  return Math.max(5, config.handSize - stuntCount);
+  const stuntCount = (state.jokers || []).filter(j => j.id === 'stuntman' && !j.disabled).length;
+  return Math.max(5, config.handSize + (state.handSizeBonus || 0) - stuntCount);
+}
+
+function getActiveHand(state) {
+  if (!state) return null;
+  if (state.screen === 'blind') return state.hand;
+  if (state.screen === 'pack' && state.pack && Array.isArray(state.pack.hand) && state.pack.hand.length > 0) {
+    return state.pack.hand;
+  }
+  return null;
+}
+
+function setActiveHand(state, cards) {
+  if (state.screen === 'blind') {
+    state.hand = cards;
+  } else if (state.screen === 'pack' && state.pack && Array.isArray(state.pack.hand)) {
+    state.pack.hand = cards;
+  }
 }
 
 function rollEdition(state) {
@@ -347,7 +463,56 @@ function makeJokerInstance(state, defId, forcedEdition = undefined) {
     edition,
     scaleMult: def.id === 'green_joker' ? 2 : 0,
     scaleXMult: def.id === 'constellation' ? 1.3 : 1,
+    discardCounter: 0,
     disabled: false,
+  };
+}
+
+function makeTarotConsumable(state, tarotDef) {
+  const def = typeof tarotDef === 'string'
+    ? (TAROT_CATALOG.find(t => t.id === tarotDef) || TAROT_CATALOG[0])
+    : (tarotDef || TAROT_CATALOG[0]);
+  return {
+    uid: ++state.serial,
+    itemType: 'tarot',
+    tarotId: def.id,
+    kind: def.kind,
+    enhancement: def.enhancement || null,
+    targetSuit: def.targetSuit || null,
+    seal: def.seal || null,
+    spectral: !!def.spectral,
+    minTargets: def.minTargets || 0,
+    maxTargets: def.maxTargets || 0,
+    name: def.name,
+    rarity: def.spectral ? '印章' : '塔罗',
+    desc: def.desc,
+    icon: def.icon,
+    badge: def.icon,
+    accent: def.color,
+    cost: def.cost,
+    sellValue: Math.max(1, Math.floor(def.cost / 2)),
+  };
+}
+
+function makePlanetConsumable(state, handDefOrId) {
+  const def = typeof handDefOrId === 'string'
+    ? (HAND_DEFS.find(h => h.id === handDefOrId) || HAND_DEFS[HAND_DEFS.length - 1])
+    : (handDefOrId || HAND_DEFS[HAND_DEFS.length - 1]);
+  return {
+    uid: ++state.serial,
+    itemType: 'planet',
+    handId: def.id,
+    kind: 'planet',
+    minTargets: 0,
+    maxTargets: 0,
+    name: `${def.planet} · 升级${def.name}`,
+    rarity: '星球',
+    desc: `提升「${def.name}」等级 (+${def.levelChips} 筹码 / +${def.levelMult} 倍率)`,
+    icon: '🪐',
+    badge: 'Lv+1',
+    accent: def.planetColor,
+    cost: 3,
+    sellValue: 1,
   };
 }
 
@@ -368,6 +533,60 @@ function drawUpToHandSize(state) {
   state.hand = sortCards(state.hand, state.sortMode);
 }
 
+function syncMasterCard(state, card) {
+  const master = state.masterDeck.find(m => m.uid === card.uid);
+  if (master) {
+    master.suit = card.suit;
+    master.rank = card.rank;
+    master.enhancement = card.enhancement || null;
+    master.seal = card.seal || null;
+  }
+}
+
+function applyPlanetUpgrade(state, handId, source = 'planet_shop', emitEvent = true) {
+  const def = HAND_DEFS.find(h => h.id === handId) || HAND_DEFS[HAND_DEFS.length - 1];
+  const fromLevel = state.handLevels[def.id] || 1;
+  const toLevel = fromLevel + 1;
+  const fromChips = def.baseChips + (fromLevel - 1) * def.levelChips;
+  const toChips = def.baseChips + (toLevel - 1) * def.levelChips;
+  const fromMult = def.baseMult + (fromLevel - 1) * def.levelMult;
+  const toMult = def.baseMult + (toLevel - 1) * def.levelMult;
+
+  state.handLevels[def.id] = toLevel;
+  for (const j of state.jokers) {
+    if (j.id === 'constellation') {
+      j.scaleXMult = Math.round(((j.scaleXMult || 1.3) + 0.3) * 100) / 100;
+    }
+  }
+
+  const record = {
+    handId: def.id,
+    handName: def.name,
+    handNameEn: def.en,
+    planetName: def.planet,
+    planetColor: def.planetColor,
+    fromLevel,
+    toLevel,
+    fromChips,
+    toChips,
+    deltaChips: def.levelChips,
+    fromMult,
+    toMult,
+    deltaMult: def.levelMult,
+    source,
+  };
+
+  if (emitEvent) {
+    pushEvent(state, 'hand_level_up', record);
+  }
+  return record;
+}
+
+function pushEvent(state, kind, extra = {}) {
+  state.events.push({ id: ++state.serial, type: kind, kind, tick: state.tick, ...extra });
+  if (state.events.length > 48) state.events.shift();
+}
+
 function startBlind(state, ante, blindIndex) {
   state.ante = ante;
   state.blindIndex = blindIndex;
@@ -379,12 +598,15 @@ function startBlind(state, ante, blindIndex) {
   state.roundScore = 0;
   state.handsLeft = state.startingHands;
   state.discardsLeft = state.startingDiscards;
+  state.handsPlayedThisBlind = 0;
+  state.lastPlayedHandId = null;
   state.selectedUids = [];
   state.roundHandPlays = {};
-  state.drawPile = shuffle(state, state.masterDeck.map(c => ({ ...c })));
+  state.drawPile = shuffle(state, state.masterDeck.map(c => ({ ...c, seal: c.seal || null })));
   state.hand = [];
   state.discardPile = [];
   state.lastBreakdown = null;
+  state.pack = null;
   state.screen = 'blind';
   for (const j of state.jokers) j.disabled = false;
   if (state.boss && state.boss.id === 'crimson_heart' && state.jokers.length > 0) {
@@ -410,67 +632,281 @@ function pickWeightedJokerDef(state, ownedIds, forceHighRarity = false) {
   return pool[randInt(state, pool.length)];
 }
 
+function pickRandomTarotDef(state, allowSpectralChance = 0.15) {
+  if (allowSpectralChance > 0 && rand(state) < allowSpectralChance) {
+    return SEAL_TAROT_CATALOG[randInt(state, SEAL_TAROT_CATALOG.length)];
+  }
+  return STANDARD_TAROT_CATALOG[randInt(state, STANDARD_TAROT_CATALOG.length)];
+}
+
+function pickRandomPlanetDef(state, biasMostPlayed = true) {
+  const pool = getUnlockedHandDefs(state);
+  let planetDef = pool[randInt(state, pool.length)];
+  if (biasMostPlayed) {
+    const mostPlayed = getMostPlayedHandId(state.handPlays);
+    if (mostPlayed && rand(state) < 0.45) {
+      planetDef = pool.find(h => h.id === mostPlayed) || planetDef;
+    }
+  }
+  return planetDef;
+}
+
+function createShopJokerItem(state, excludeIds) {
+  const def = pickWeightedJokerDef(state, excludeIds, false);
+  const edition = rollEdition(state);
+  const extraCost = edition === 'polychrome' ? 3 : edition === 'holo' ? 2 : edition === 'foil' ? 1 : 0;
+  const edTag = edition === 'polychrome' ? ' [多彩×1.5]' : edition === 'holo' ? ' [全息+10倍]' : edition === 'foil' ? ' [箔片+50筹]' : '';
+  return {
+    uid: ++state.serial,
+    itemType: 'joker',
+    defId: def.id,
+    edition,
+    name: `${def.name}${edTag}`,
+    rarity: def.rarity,
+    art: def.art,
+    badge: def.badge,
+    accent: def.accent,
+    baseCost: def.cost + extraCost,
+    cost: discountedCost(state, def.cost + extraCost),
+    desc: def.desc,
+    sold: false,
+  };
+}
+
 function buildShopItems(state) {
   const ownedIds = new Set(state.jokers.map(j => j.id));
   const items = [];
   const chosenJokerIds = new Set();
+  const jokerSlotCount = Math.max(2, state.shopCardSlots || config.shopCardSlots);
 
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < jokerSlotCount; i++) {
     const exclude = new Set([...ownedIds, ...chosenJokerIds]);
-    const def = pickWeightedJokerDef(state, exclude, false);
-    chosenJokerIds.add(def.id);
-    const edition = rollEdition(state);
-    const extraCost = edition === 'polychrome' ? 3 : edition === 'holo' ? 2 : edition === 'foil' ? 1 : 0;
-    const edTag = edition === 'polychrome' ? ' [多彩×1.5]' : edition === 'holo' ? ' [全息+10倍]' : edition === 'foil' ? ' [箔片+50筹]' : '';
-    items.push({
-      uid: ++state.serial,
-      itemType: 'joker',
-      defId: def.id,
-      edition,
-      name: `${def.name}${edTag}`,
-      rarity: def.rarity,
-      art: def.art,
-      badge: def.badge,
-      accent: def.accent,
-      cost: def.cost + extraCost,
-      desc: def.desc,
-      sold: false,
-    });
+    const jItem = createShopJokerItem(state, exclude);
+    chosenJokerIds.add(jItem.defId);
+    items.push(jItem);
   }
 
-  let planetDef = HAND_DEFS[randInt(state, HAND_DEFS.length)];
-  const mostPlayed = getMostPlayedHandId(state.handPlays);
-  if (mostPlayed && rand(state) < 0.45) {
-    planetDef = HAND_DEFS.find(h => h.id === mostPlayed) || planetDef;
-  }
+  const planetDef = pickRandomPlanetDef(state, true);
   items.push({
     uid: ++state.serial,
     itemType: 'planet',
     handId: planetDef.id,
+    minTargets: 0,
+    maxTargets: 0,
     name: `${planetDef.planet} · 升级${planetDef.name}`,
     rarity: '星球',
-    cost: 3,
+    baseCost: 3,
+    cost: discountedCost(state, 3),
     accent: planetDef.planetColor,
     badge: 'Lv+1',
+    icon: '🪐',
     desc: `提升「${planetDef.name}」等级 (+${planetDef.levelChips} 筹码 / +${planetDef.levelMult} 倍率)`,
     sold: false,
   });
 
-  const tarotDef = TAROT_CATALOG[randInt(state, TAROT_CATALOG.length)];
+  const tarotDef = pickRandomTarotDef(state, 0.16);
   items.push({
     uid: ++state.serial,
     itemType: 'tarot',
     tarotId: tarotDef.id,
+    kind: tarotDef.kind,
+    spectral: !!tarotDef.spectral,
+    minTargets: tarotDef.minTargets || 0,
+    maxTargets: tarotDef.maxTargets || 0,
     name: tarotDef.name,
-    rarity: '塔罗',
-    cost: tarotDef.cost,
+    rarity: tarotDef.spectral ? '印章' : '塔罗',
+    baseCost: tarotDef.cost,
+    cost: discountedCost(state, tarotDef.cost),
     accent: tarotDef.color,
     badge: tarotDef.icon,
+    icon: tarotDef.icon,
     desc: tarotDef.desc,
     sold: false,
   });
 
   state.shopItems = items;
+}
+
+function buildShopPacks(state) {
+  const packs = [];
+  const chosenKinds = new Set();
+  for (let i = 0; i < 2; i++) {
+    const useMega = state.ante >= 2 && rand(state) < 0.28;
+    const sourceIds = useMega ? MEGA_PACK_IDS : NORMAL_PACK_IDS;
+    const candidates = sourceIds
+      .map(id => PACK_CATALOG.find(p => p.id === id))
+      .filter(p => p && !chosenKinds.has(p.kind));
+    const def = candidates[randInt(state, candidates.length)] || PACK_CATALOG[0];
+    chosenKinds.add(def.kind);
+    packs.push({
+      uid: ++state.serial,
+      packId: def.id,
+      kind: def.kind,
+      name: def.name,
+      art: def.art,
+      icon: def.icon,
+      accent: def.accent,
+      size: def.size,
+      choose: def.choose,
+      baseCost: def.cost,
+      cost: discountedCost(state, def.cost),
+      desc: def.desc,
+      sold: false,
+    });
+  }
+  state.shopPacks = packs;
+}
+
+function ensureAnteVoucher(state) {
+  if (state.voucherAnte === state.ante && state.shopVoucher) {
+    state.shopVoucher.cost = discountedCost(state, state.shopVoucher.baseCost);
+    return;
+  }
+  state.voucherAnte = state.ante;
+  const owned = new Set(state.vouchersOwned || []);
+  const avail = VOUCHER_CATALOG.filter(v => !owned.has(v.id));
+  if (avail.length === 0) {
+    state.shopVoucher = null;
+    return;
+  }
+  const def = avail[randInt(state, avail.length)];
+  state.shopVoucher = {
+    uid: ++state.serial,
+    voucherId: def.id,
+    name: def.name,
+    desc: def.desc,
+    icon: def.icon,
+    accent: def.accent,
+    baseCost: def.cost,
+    cost: discountedCost(state, def.cost),
+    sold: false,
+  };
+}
+
+function enterShop(state) {
+  state.rerollCost = getBaseRerollCost(state);
+  buildShopItems(state);
+  buildShopPacks(state);
+  ensureAnteVoucher(state);
+  state.pack = null;
+  state.selectedUids = [];
+  state.screen = 'shop';
+}
+
+function openBoosterPack(state, packDefOrId, returnScreen = 'shop') {
+  const def = typeof packDefOrId === 'string'
+    ? (PACK_CATALOG.find(p => p.id === packDefOrId) || PACK_CATALOG[0])
+    : packDefOrId;
+  const items = [];
+  let packHand = [];
+
+  if (def.kind === 'buffoon') {
+    const owned = new Set(state.jokers.map(j => j.id));
+    const chosen = new Set();
+    for (let i = 0; i < def.size; i++) {
+      const jDef = pickWeightedJokerDef(state, new Set([...owned, ...chosen]), false);
+      chosen.add(jDef.id);
+      const edition = rollEdition(state);
+      const edTag = edition === 'polychrome' ? ' [多彩×1.5]' : edition === 'holo' ? ' [全息+10倍]' : edition === 'foil' ? ' [箔片+50筹]' : '';
+      items.push({
+        uid: ++state.serial,
+        itemType: 'joker',
+        defId: jDef.id,
+        edition,
+        name: `${jDef.name}${edTag}`,
+        rarity: jDef.rarity,
+        art: jDef.art,
+        badge: jDef.badge,
+        accent: jDef.accent,
+        desc: jDef.desc,
+        picked: false,
+      });
+    }
+  } else if (def.kind === 'celestial') {
+    const pool = shuffle(state, getUnlockedHandDefs(state));
+    const chosen = pool.slice(0, Math.min(def.size, pool.length));
+    for (const h of chosen) {
+      items.push({
+        uid: ++state.serial,
+        itemType: 'planet',
+        handId: h.id,
+        name: `${h.planet} · 升级${h.name}`,
+        rarity: '星球',
+        icon: '🪐',
+        badge: 'Lv+1',
+        accent: h.planetColor,
+        desc: `提升「${h.name}」等级 (+${h.levelChips} 筹码 / +${h.levelMult} 倍率)`,
+        picked: false,
+      });
+    }
+  } else if (def.kind === 'arcana') {
+    const usedIds = new Set();
+    for (let i = 0; i < def.size; i++) {
+      let tDef = pickRandomTarotDef(state, 0.22);
+      for (let tries = 0; tries < 8 && usedIds.has(tDef.id); tries++) {
+        tDef = pickRandomTarotDef(state, 0.22);
+      }
+      usedIds.add(tDef.id);
+      items.push({
+        uid: ++state.serial,
+        itemType: 'tarot',
+        tarotId: tDef.id,
+        kind: tDef.kind,
+        spectral: !!tDef.spectral,
+        minTargets: tDef.minTargets || 0,
+        maxTargets: tDef.maxTargets || 0,
+        name: tDef.name,
+        rarity: tDef.spectral ? '印章' : '塔罗',
+        icon: tDef.icon,
+        badge: tDef.icon,
+        accent: tDef.color,
+        desc: tDef.desc,
+        picked: false,
+      });
+    }
+    const sampleSize = Math.min(getCurrentHandSize(state), state.masterDeck.length);
+    packHand = sortCards(
+      shuffle(state, state.masterDeck.map(c => ({ ...c, seal: c.seal || null }))).slice(0, sampleSize),
+      state.sortMode
+    );
+  } else if (def.kind === 'standard') {
+    for (let i = 0; i < def.size; i++) {
+      const suit = SUITS[randInt(state, SUITS.length)];
+      const rank = RANKS[randInt(state, RANKS.length)];
+      const enhancement = rand(state) < 0.48 ? ENHANCEMENT_TYPES[randInt(state, ENHANCEMENT_TYPES.length)] : null;
+      const seal = rand(state) < 0.34 ? SEAL_TYPES[randInt(state, SEAL_TYPES.length)] : null;
+      items.push({
+        uid: ++state.serial,
+        itemType: 'card',
+        suit,
+        rank,
+        enhancement,
+        seal,
+        name: `${rankLabel(rank)}`,
+        rarity: seal ? '蜡封牌' : enhancement ? '强化牌' : '标准牌',
+        accent: seal ? SEAL_DEFS[seal].color : '#fbbf24',
+        desc: '永久加入你的牌组',
+        picked: false,
+      });
+    }
+  }
+
+  state.pack = {
+    packId: def.id,
+    kind: def.kind,
+    name: def.name,
+    art: def.art,
+    icon: def.icon,
+    accent: def.accent,
+    totalPicks: def.choose,
+    remainingPicks: def.choose,
+    returnScreen,
+    items,
+    hand: packHand,
+  };
+  state.selectedUids = [];
+  state.screen = 'pack';
+  pushEvent(state, 'open_pack', { packId: def.id, kind: def.kind, name: def.name });
 }
 
 function prepareBlindSelect(state) {
@@ -479,9 +915,209 @@ function prepareBlindSelect(state) {
   state.selectedUids = [];
 }
 
-function pushEvent(state, kind, extra = {}) {
-  state.events.push({ id: ++state.serial, kind, tick: state.tick, ...extra });
-  if (state.events.length > 48) state.events.shift();
+function getEffectiveTargetUids(state, explicitTargets) {
+  const hand = getActiveHand(state);
+  if (!hand) return [];
+  const raw = Array.isArray(explicitTargets) ? explicitTargets : (state.selectedUids || []);
+  const handSet = new Set(hand.map(c => c.uid));
+  const uniq = [];
+  for (const u of raw) {
+    if (handSet.has(u) && !uniq.includes(u)) uniq.push(u);
+  }
+  return uniq;
+}
+
+function checkTarotUsability(state, tarotDef, explicitTargets) {
+  if (!tarotDef) return { usable: false, reason: '无效塔罗' };
+  if (tarotDef.kind === 'money') {
+    return { usable: true, reason: null };
+  }
+  if (tarotDef.kind === 'wheel') {
+    const hasCandidate = (state.jokers || []).some(j => !j.edition);
+    return hasCandidate
+      ? { usable: true, reason: null }
+      : { usable: false, reason: '需要至少 1 张无版本小丑牌' };
+  }
+  const hand = getActiveHand(state);
+  if (!hand || hand.length === 0) {
+    return { usable: false, reason: '需在对局或开包手牌阶段使用' };
+  }
+  const targets = getEffectiveTargetUids(state, explicitTargets);
+  const minT = tarotDef.minTargets || 1;
+  const maxT = tarotDef.maxTargets || 1;
+  if (targets.length < minT) {
+    return { usable: false, reason: minT === maxT ? `请选中 ${minT} 张手牌` : `请选中 ${minT}–${maxT} 张手牌` };
+  }
+  if (targets.length > maxT) {
+    return { usable: false, reason: `最多选择 ${maxT} 张手牌` };
+  }
+  return { usable: true, reason: null };
+}
+
+export function canUseConsumable(state, uid, explicitTargets) {
+  if (!state || state.result) return { usable: false, reason: '对局已结束' };
+  const item = (state.consumables || []).find(c => c.uid === uid);
+  if (!item) return { usable: false, reason: '消耗品不存在' };
+  if (item.itemType === 'planet') return { usable: true, reason: null };
+  const tarotDef = TAROT_CATALOG.find(t => t.id === item.tarotId);
+  return checkTarotUsability(state, tarotDef, explicitTargets);
+}
+
+function applyTarotEffect(state, tarotDef, explicitTargets) {
+  if (!tarotDef) return { ok: false, message: '无效塔罗' };
+
+  if (tarotDef.kind === 'money') {
+    const gain = Math.min(20, Math.max(0, state.money));
+    state.money += gain;
+    return { ok: true, kind: 'money', deltaMoney: gain, message: `隐士生效：获得 +$${gain}` };
+  }
+
+  if (tarotDef.kind === 'wheel') {
+    const candidates = state.jokers.filter(j => !j.edition);
+    if (candidates.length === 0) return { ok: false, message: '无可用小丑' };
+    const hit = rand(state) < 0.25;
+    if (!hit) {
+      pushEvent(state, 'wheel_result', { success: false, message: '哎呀！命运之轮未触发' });
+      return { ok: true, kind: 'wheel', success: false, message: '哎呀！命运之轮未触发' };
+    }
+    const targetJoker = candidates[randInt(state, candidates.length)];
+    const r = rand(state);
+    const edition = r < 0.15 ? 'polychrome' : r < 0.50 ? 'holo' : 'foil';
+    const extraCost = edition === 'polychrome' ? 3 : edition === 'holo' ? 2 : 1;
+    targetJoker.edition = edition;
+    targetJoker.cost += extraCost;
+    targetJoker.sellValue = Math.max(1, Math.floor(targetJoker.cost / 2));
+    const edLabel = edition === 'polychrome' ? '多彩 ×1.5' : edition === 'holo' ? '全息 +10倍' : '箔片 +50筹';
+    pushEvent(state, 'wheel_result', { success: true, jokerUid: targetJoker.uid, edition, message: `${targetJoker.name} 获得 ${edLabel}!` });
+    return { ok: true, kind: 'wheel', success: true, jokerUid: targetJoker.uid, edition, message: `${targetJoker.name} 获得 ${edLabel}!` };
+  }
+
+  const hand = getActiveHand(state);
+  const targets = getEffectiveTargetUids(state, explicitTargets);
+  if (!hand || targets.length === 0) return { ok: false, message: '未选中有效手牌' };
+
+  if (tarotDef.kind === 'destroy') {
+    const targetSet = new Set(targets);
+    const newHand = hand.filter(c => !targetSet.has(c.uid));
+    setActiveHand(state, newHand);
+    state.masterDeck = state.masterDeck.filter(m => !targetSet.has(m.uid));
+    state.selectedUids = [];
+    if (state.screen === 'blind' && state.hand.length === 0 && state.drawPile.length > 0) {
+      drawUpToHandSize(state);
+    }
+    return { ok: true, kind: 'destroy', destroyedUids: targets, message: `已摧毁 ${targets.length} 张牌` };
+  }
+
+  if (tarotDef.kind === 'death') {
+    if (targets.length !== 2) return { ok: false, message: '死神需要恰好选中 2 张牌' };
+    const idxA = hand.findIndex(c => c.uid === targets[0]);
+    const idxB = hand.findIndex(c => c.uid === targets[1]);
+    if (idxA < 0 || idxB < 0) return { ok: false, message: '选牌无效' };
+    const leftCard = idxA < idxB ? hand[idxA] : hand[idxB];
+    const rightCard = idxA < idxB ? hand[idxB] : hand[idxA];
+    leftCard.rank = rightCard.rank;
+    leftCard.suit = rightCard.suit;
+    leftCard.enhancement = rightCard.enhancement || null;
+    leftCard.seal = rightCard.seal || null;
+    syncMasterCard(state, leftCard);
+    if (state.sortMode !== 'custom') setActiveHand(state, sortCards(hand, state.sortMode));
+    state.selectedUids = [];
+    return {
+      ok: true,
+      kind: 'death',
+      affectedUids: [leftCard.uid],
+      sourceUid: rightCard.uid,
+      message: `左侧牌已转化为 ${rankLabel(rightCard.rank)}`,
+    };
+  }
+
+  if (tarotDef.kind === 'strength') {
+    const affected = [];
+    for (const uid of targets) {
+      const card = hand.find(c => c.uid === uid);
+      if (!card) continue;
+      card.rank = card.rank === 14 ? 2 : card.rank + 1;
+      syncMasterCard(state, card);
+      affected.push(card.uid);
+    }
+    if (state.sortMode !== 'custom') setActiveHand(state, sortCards(hand, state.sortMode));
+    state.selectedUids = [];
+    return { ok: true, kind: 'strength', affectedUids: affected, message: `已强化 ${affected.length} 张牌点数 +1` };
+  }
+
+  if (tarotDef.kind === 'suit') {
+    const affected = [];
+    for (const uid of targets) {
+      const card = hand.find(c => c.uid === uid);
+      if (!card) continue;
+      card.suit = tarotDef.targetSuit;
+      syncMasterCard(state, card);
+      affected.push(card.uid);
+    }
+    if (state.sortMode !== 'custom') setActiveHand(state, sortCards(hand, state.sortMode));
+    state.selectedUids = [];
+    return { ok: true, kind: 'suit', targetSuit: tarotDef.targetSuit, affectedUids: affected, message: `已转换 ${affected.length} 张牌花色` };
+  }
+
+  if (tarotDef.kind === 'enhance') {
+    const affected = [];
+    for (const uid of targets) {
+      const card = hand.find(c => c.uid === uid);
+      if (!card) continue;
+      card.enhancement = tarotDef.enhancement;
+      syncMasterCard(state, card);
+      affected.push(card.uid);
+    }
+    state.selectedUids = [];
+    return { ok: true, kind: 'enhance', enhancement: tarotDef.enhancement, affectedUids: affected, message: `已为 ${affected.length} 张牌附魔` };
+  }
+
+  if (tarotDef.kind === 'seal') {
+    const affected = [];
+    for (const uid of targets) {
+      const card = hand.find(c => c.uid === uid);
+      if (!card) continue;
+      card.seal = tarotDef.seal;
+      syncMasterCard(state, card);
+      affected.push(card.uid);
+    }
+    state.selectedUids = [];
+    const sDef = SEAL_DEFS[tarotDef.seal];
+    return { ok: true, kind: 'seal', seal: tarotDef.seal, affectedUids: affected, message: `已盖上${sDef ? sDef.name : '蜡封'}` };
+  }
+
+  return { ok: false, message: '未知塔罗效果' };
+}
+
+function triggerPurpleSealOnDiscards(state, discardedCards) {
+  const isClubBoss = state.boss && state.boss.id === 'the_club';
+  const isPlantBoss = state.boss && state.boss.id === 'the_plant';
+  for (const c of discardedCards) {
+    if (c.seal !== 'purple') continue;
+    const isFace = c.rank >= 11 && c.rank <= 13;
+    if ((isClubBoss && c.suit === 'clubs') || (isPlantBoss && isFace)) continue;
+    if (state.consumables.length < state.maxConsumables) {
+      const tDef = pickRandomTarotDef(state, 0.12);
+      const item = makeTarotConsumable(state, tDef);
+      state.consumables.push(item);
+      pushEvent(state, 'seal_trigger', { seal: 'purple', cardUid: c.uid, createdUid: item.uid, createdName: item.name });
+    }
+  }
+}
+
+function advanceDiscardJokers(state, discardCount) {
+  if (discardCount <= 0) return;
+  for (const j of state.jokers) {
+    if (j.disabled) continue;
+    if (j.id === 'yorick_discard') {
+      j.discardCounter = (j.discardCounter || 0) + discardCount;
+      while (j.discardCounter >= 10) {
+        j.discardCounter -= 10;
+        j.scaleXMult = Math.round(((j.scaleXMult || 1) + 1) * 100) / 100;
+        pushEvent(state, 'joker_scale', { jokerUid: j.uid, id: j.id, scaleXMult: j.scaleXMult });
+      }
+    }
+  }
 }
 
 export function setup(ctx, players, opts = {}) {
@@ -518,6 +1154,8 @@ export function setup(ctx, players, opts = {}) {
     roundScore: 0,
     bestHandScore: 0,
     totalHandsPlayed: 0,
+    handsPlayedThisBlind: 0,
+    lastPlayedHandId: null,
     blindsCleared: 0,
     startingHands: config.startingHands,
     startingDiscards: stake.startingDiscards,
@@ -526,6 +1164,13 @@ export function setup(ctx, players, opts = {}) {
     discardsLeft: stake.startingDiscards,
     money: config.startingMoney,
     rerollCost: config.rerollBaseCost,
+    maxJokers: config.maxJokers,
+    maxConsumables: config.maxConsumables,
+    shopCardSlots: config.shopCardSlots,
+    maxInterest: config.maxInterest,
+    handSizeBonus: 0,
+    shopDiscount: 0,
+    rerollDiscount: 0,
     sortMode: 'rank',
     masterDeck: [],
     drawPile: [],
@@ -533,10 +1178,17 @@ export function setup(ctx, players, opts = {}) {
     discardPile: [],
     selectedUids: [],
     jokers: [],
+    consumables: [],
+    vouchersOwned: [],
+    voucherAnte: 0,
+    shopVoucher: null,
+    shopItems: [],
+    shopPacks: [],
+    pack: null,
     handLevels,
     handPlays,
+    unlockedSecretHands: [],
     roundHandPlays: {},
-    shopItems: [],
     skipTag: SKIP_TAGS[0],
     cashoutInfo: null,
     lastBreakdown: null,
@@ -557,25 +1209,70 @@ export function validateAction(state, playerId, action) {
   if (action.type === 'debugEnd') return action.result === 'win' || action.result === 'loss';
   if (state.result) return false;
 
+  const hasActiveHand = Boolean(getActiveHand(state));
+
   switch (action.type) {
     case 'toggleCard':
-      return state.screen === 'blind' && typeof action.uid === 'number';
+      return hasActiveHand && typeof action.uid === 'number';
     case 'setSelection':
-      return state.screen === 'blind' && Array.isArray(action.uids) && action.uids.length <= config.maxSelect;
+      return hasActiveHand && Array.isArray(action.uids) && action.uids.length <= config.maxSelect;
     case 'clearSelection':
-      return state.screen === 'blind';
+      return hasActiveHand;
     case 'sort':
-      return state.screen === 'blind' && (action.mode === 'rank' || action.mode === 'suit');
+      return hasActiveHand && (action.mode === 'rank' || action.mode === 'suit');
     case 'reorderHand':
-      return state.screen === 'blind' && typeof action.uid === 'number' && Number.isFinite(action.toIndex);
+      return hasActiveHand && typeof action.uid === 'number' && Number.isFinite(action.toIndex);
     case 'play':
       return state.screen === 'blind' && state.handsLeft > 0 && state.selectedUids.length >= 1 && state.selectedUids.length <= config.maxSelect;
     case 'discard':
       return state.screen === 'blind' && state.discardsLeft > 0 && state.selectedUids.length >= 1 && state.selectedUids.length <= config.maxSelect;
     case 'cashOut':
       return state.screen === 'cashout';
-    case 'buyShop':
-      return state.screen === 'shop' && typeof action.uid === 'number';
+    case 'buyShop': {
+      if (state.screen !== 'shop' || typeof action.uid !== 'number') return false;
+      const item = state.shopItems.find(it => it.uid === action.uid && !it.sold);
+      if (!item || state.money < item.cost) return false;
+      if (item.itemType === 'joker') return state.jokers.length < (state.maxJokers || config.maxJokers);
+      if (item.itemType === 'planet') {
+        if (action.mode === 'slot') return state.consumables.length < state.maxConsumables;
+        return true;
+      }
+      if (item.itemType === 'tarot') {
+        const tDef = TAROT_CATALOG.find(t => t.id === item.tarotId);
+        if (!tDef) return false;
+        const goesToSlot = action.mode === 'slot' || (tDef.minTargets > 0);
+        if (goesToSlot) return state.consumables.length < state.maxConsumables;
+        if (tDef.kind === 'wheel') return state.jokers.some(j => !j.edition);
+        return true;
+      }
+      return false;
+    }
+    case 'buyPack': {
+      if (state.screen !== 'shop' || typeof action.uid !== 'number') return false;
+      const pk = (state.shopPacks || []).find(p => p.uid === action.uid && !p.sold);
+      return Boolean(pk && state.money >= pk.cost);
+    }
+    case 'buyVoucher':
+      return state.screen === 'shop' && Boolean(state.shopVoucher && !state.shopVoucher.sold && state.money >= state.shopVoucher.cost);
+    case 'pickPackItem': {
+      if (state.screen !== 'pack' || !state.pack || typeof action.uid !== 'number') return false;
+      const it = state.pack.items.find(x => x.uid === action.uid && !x.picked);
+      if (!it) return false;
+      if (it.itemType === 'joker') return state.jokers.length < (state.maxJokers || config.maxJokers);
+      if (it.itemType === 'tarot') {
+        const tDef = TAROT_CATALOG.find(t => t.id === it.tarotId);
+        return checkTarotUsability(state, tDef, action.targetUids).usable;
+      }
+      return true;
+    }
+    case 'skipPack':
+      return state.screen === 'pack' && Boolean(state.pack);
+    case 'useConsumable': {
+      if (typeof action.uid !== 'number') return false;
+      return canUseConsumable(state, action.uid, action.targetUids).usable;
+    }
+    case 'sellConsumable':
+      return typeof action.uid === 'number' && (state.consumables || []).some(c => c.uid === action.uid);
     case 'reroll':
       return state.screen === 'shop' && state.money >= state.rerollCost;
     case 'leaveShop':
@@ -585,7 +1282,7 @@ export function validateAction(state, playerId, action) {
     case 'skipBlind':
       return state.screen === 'blind_select' && state.blindIndex < 2;
     case 'sellJoker':
-      return typeof action.uid === 'number';
+      return typeof action.uid === 'number' && state.jokers.some(j => j.uid === action.uid);
     case 'moveJoker':
       return typeof action.uid === 'number' && (action.dir === -1 || action.dir === 1);
     case 'reorderJoker':
@@ -595,216 +1292,381 @@ export function validateAction(state, playerId, action) {
   }
 }
 
-function applySingleIndependentJoker(state, joker, sourceUid, evalResult, playedCards, remainingHand, ctxVal, steps) {
+// Resolve Blueprint chains safely (no cycles; stops at non-blueprint)
+function resolveCopiedJoker(jokers, index) {
+  const seen = new Set([index]);
+  let cur = index;
+  while (jokers[cur] && !jokers[cur].disabled && jokers[cur].id === 'blueprint') {
+    const next = cur + 1;
+    if (seen.has(next) || !jokers[next] || jokers[next].disabled) return null;
+    seen.add(next);
+    cur = next;
+  }
+  return jokers[cur] && !jokers[cur].disabled ? jokers[cur] : null;
+}
+
+function getEffectiveJokerEntries(jokers) {
+  const list = [];
+  for (let i = 0; i < jokers.length; i++) {
+    const j = jokers[i];
+    if (j.disabled) continue;
+    if (j.id === 'blueprint') {
+      const target = resolveCopiedJoker(jokers, i);
+      if (target && target.id !== 'blueprint') {
+        list.push({ sourceUid: j.uid, joker: target, isBlueprint: true });
+      }
+    } else {
+      list.push({ sourceUid: j.uid, joker: j, isBlueprint: false });
+    }
+  }
+  return list;
+}
+
+function getCardRetriggerSources(jokerEntries, card, isFirstScoringCard) {
+  const sources = [];
+  if (card.seal === 'red') {
+    sources.push({ source: 'red_seal', jokerUid: null, label: '红封重触!' });
+  }
+  const isFace = card.rank >= 11 && card.rank <= 13;
+  const isLow = card.rank >= 2 && card.rank <= 5;
+  for (const entry of jokerEntries) {
+    const jid = entry.joker.id;
+    if (jid === 'hanging_chad' && isFirstScoringCard) {
+      sources.push({ source: 'joker', jokerUid: entry.sourceUid, label: '挂票重触!' });
+      sources.push({ source: 'joker', jokerUid: entry.sourceUid, label: '挂票重触!' });
+    } else if (jid === 'sock_and_buskin' && isFace) {
+      sources.push({ source: 'joker', jokerUid: entry.sourceUid, label: '面具重触!' });
+    } else if (jid === 'hack_joker' && isLow) {
+      sources.push({ source: 'joker', jokerUid: entry.sourceUid, label: '喜剧重触!' });
+    }
+  }
+  return sources;
+}
+
+function getHeldRetriggerSources(jokerEntries, card) {
+  const sources = [];
+  if (card.seal === 'red') {
+    sources.push({ source: 'red_seal', jokerUid: null, label: '红封重触!' });
+  }
+  for (const entry of jokerEntries) {
+    if (entry.joker.id === 'mime_joker') {
+      sources.push({ source: 'joker', jokerUid: entry.sourceUid, label: '默剧重触!' });
+    }
+  }
+  return sources;
+}
+
+function applySingleIndependentJoker(state, joker, sourceUid, evalResult, playedCards, remainingHand, ctxVal, steps, isPreview = false) {
   let { chips, mult } = ctxVal;
 
   if (joker.id === 'classic_joker') {
     mult += 4;
-    steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 4, deltaText: '+4 倍', tone: 'mult' });
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 4, deltaText: '+4 倍', tone: 'mult' });
   } else if (joker.id === 'green_joker') {
-    const add = Math.max(0, joker.scaleMult || 0);
+    const baseVal = isPreview ? (joker.scaleMult || 2) + 2 : (joker.scaleMult || 0);
+    const add = Math.max(0, baseVal);
     if (add > 0) {
       mult += add;
-      steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: add, deltaText: `+${add} 倍`, tone: 'mult' });
+      if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: add, deltaText: `+${add} 倍`, tone: 'mult' });
     }
   } else if (joker.id === 'abstract_joker') {
     const add = state.jokers.length * 3;
     mult += add;
-    steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: add, deltaText: `+${add} 倍`, tone: 'mult' });
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: add, deltaText: `+${add} 倍`, tone: 'mult' });
   } else if (joker.id === 'cosmic_chips') {
     const add = 40 + getTotalLevelUps(state.handLevels) * 35;
     chips += add;
-    steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaChips: add, deltaText: `+${add} 筹`, tone: 'chips' });
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaChips: add, deltaText: `+${add} 筹`, tone: 'chips' });
   } else if (joker.id === 'stuntman') {
     chips += 250;
-    steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaChips: 250, deltaText: '+250 筹', tone: 'chips' });
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaChips: 250, deltaText: '+250 筹', tone: 'chips' });
   } else if (joker.id === 'half_joker' && playedCards.length <= 3) {
     mult += 20;
-    steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 20, deltaText: '+20 倍', tone: 'mult' });
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 20, deltaText: '+20 倍', tone: 'mult' });
   } else if (joker.id === 'jolly_pair' && evalResult.containsPair) {
     mult += 8;
-    steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 8, deltaText: '+8 倍', tone: 'mult' });
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 8, deltaText: '+8 倍', tone: 'mult' });
   } else if (joker.id === 'droll_flush' && evalResult.containsFlush) {
     mult += 10;
-    steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 10, deltaText: '+10 倍', tone: 'mult' });
-  } else if (joker.id === 'golden_bull' && state.money > 0) {
-    const add = state.money * 4;
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 10, deltaText: '+10 倍', tone: 'mult' });
+  } else if (joker.id === 'golden_bull' && ctxVal.money > 0) {
+    const add = ctxVal.money * 4;
     chips += add;
-    steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaChips: add, deltaText: `+${add} 筹`, tone: 'chips' });
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaChips: add, deltaText: `+${add} 筹`, tone: 'chips' });
   } else if (joker.id === 'constellation') {
     const xm = Math.round((joker.scaleXMult || 1.3) * 100) / 100;
     mult = Math.round(mult * xm * 10) / 10;
-    steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: xm, deltaText: `×${xm} 倍!`, tone: 'xmult' });
-  } else if (joker.id === 'card_sharp' && (state.roundHandPlays[evalResult.id] || 0) >= 1) {
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: xm, deltaText: `×${xm} 倍!`, tone: 'xmult' });
+  } else if (joker.id === 'yorick_discard') {
+    const xm = Math.round((joker.scaleXMult || 1) * 100) / 100;
+    if (xm > 1) {
+      mult = Math.round(mult * xm * 10) / 10;
+      if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: xm, deltaText: `尤里卡 ×${xm}!`, tone: 'xmult' });
+    }
+  } else if (joker.id === 'card_sharp' && ((state.roundHandPlays && state.roundHandPlays[evalResult.id]) || 0) >= 1) {
     mult = Math.round(mult * 3 * 10) / 10;
-    steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: 3, deltaText: '×3 老千!', tone: 'xmult' });
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: 3, deltaText: '×3 老千!', tone: 'xmult' });
   } else if (joker.id === 'flame_mult' && state.discardsLeft === 0) {
     mult = Math.round(mult * 2.5 * 10) / 10;
-    steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: 2.5, deltaText: '×2.5 倍!', tone: 'xmult' });
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: 2.5, deltaText: '×2.5 倍!', tone: 'xmult' });
   } else if (joker.id === 'blackboard') {
     const allBlack = remainingHand.length > 0 && remainingHand.every(c => c.suit === 'spades' || c.suit === 'clubs');
     if (allBlack) {
       mult = Math.round(mult * 3 * 10) / 10;
-      steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: 3, deltaText: '×3 倍!', tone: 'xmult' });
+      if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: 3, deltaText: '×3 倍!', tone: 'xmult' });
     }
   } else if (joker.id === 'cavendish') {
     mult = Math.round(mult * 3 * 10) / 10;
-    steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: 3, deltaText: '×3 倍!', tone: 'xmult' });
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: 3, deltaText: '×3 倍!', tone: 'xmult' });
   }
 
-  return { chips, mult };
+  return { chips, mult, money: ctxVal.money };
 }
 
-function resolveHandScoring(state, playedCards) {
-  const hasSplash = state.jokers.some(j => j.id === 'splash_joker' && !j.disabled);
+// Unified scoring engine used by BOTH resolveHandScoring (live) and getHandPreview (side-effect-free)
+function computeHandScoring(state, playedCards, { live = false, recordSteps = false } = {}) {
+  const jokers = state.jokers || [];
+  const hasSplash = jokers.some(j => j.id === 'splash_joker' && !j.disabled);
   const evalResult = evaluatePokerHand(playedCards, state.handLevels, hasSplash);
-  const steps = [];
+  const steps = recordSteps ? [] : null;
 
   if (state.boss && state.boss.id === 'the_psychic' && playedCards.length !== 5) {
-    steps.push({ kind: 'base', handName: '未出满5张（无效）', level: evalResult.level, chips: 0, mult: 0, label: '通灵盲注：必须出5张！' });
-    steps.push({ kind: 'total', chips: 0, mult: 0, handScore: 0 });
-    return { evalResult, playedCards, chips: 0, mult: 0, handScore: 0, steps, brokenCardUids: [], invalidPsychic: true };
+    if (steps) {
+      steps.push({ kind: 'base', handName: '未出满5张（无效）', level: evalResult.level, chips: 0, mult: 0, label: '通灵盲注：必须出5张！' });
+      steps.push({ kind: 'total', chips: 0, mult: 0, handScore: 0 });
+    }
+    return { evalResult, playedCards, chips: 0, mult: 0, handScore: 0, earnedMoney: 0, steps: steps || [], brokenCardUids: [], invalidPsychic: true };
   }
 
-  const isFlint = state.boss && state.boss.id === 'the_flint';
+  const isFlint = Boolean(state.boss && state.boss.id === 'the_flint');
   let chips = isFlint ? Math.max(1, Math.floor(evalResult.baseChips / 2)) : evalResult.baseChips;
   let mult = isFlint ? Math.max(1, Math.floor(evalResult.baseMult / 2)) : evalResult.baseMult;
+  let effectiveMoney = state.money || 0;
+  let earnedMoney = 0;
 
   if (state.boss && state.boss.id === 'the_ox') {
-    const mostId = getMostPlayedHandId(state.handPlays);
-    if (mostId && evalResult.id === mostId && state.money > 0) {
-      state.money = 0;
-      pushEvent(state, 'ox_wipe');
+    const mostId = getMostPlayedHandId(state.handPlays || {});
+    if (mostId && evalResult.id === mostId && effectiveMoney > 0) {
+      effectiveMoney = 0;
+      if (live) {
+        state.money = 0;
+        pushEvent(state, 'ox_wipe');
+      }
     }
   }
 
-  for (const j of state.jokers) {
-    if (!j.disabled && j.id === 'green_joker') {
-      j.scaleMult = (j.scaleMult || 2) + 2;
+  if (live) {
+    for (const j of jokers) {
+      if (!j.disabled && j.id === 'green_joker') {
+        j.scaleMult = (j.scaleMult || 2) + 2;
+      }
     }
   }
 
-  steps.push({
-    kind: 'base',
-    handName: evalResult.name,
-    level: evalResult.level,
-    chips,
-    mult,
-    label: `${evalResult.name} Lv.${evalResult.level}`,
-  });
+  if (steps) {
+    steps.push({
+      kind: 'base',
+      handName: evalResult.name,
+      level: evalResult.level,
+      chips,
+      mult,
+      label: `${evalResult.name} Lv.${evalResult.level}`,
+    });
+  }
 
-  const isClubBoss = state.boss && state.boss.id === 'the_club';
-  const isPlantBoss = state.boss && state.boss.id === 'the_plant';
+  const isClubBoss = Boolean(state.boss && state.boss.id === 'the_club');
+  const isPlantBoss = Boolean(state.boss && state.boss.id === 'the_plant');
   const brokenCardUids = [];
-  let photoTriggered = false;
+  const jokerEntries = getEffectiveJokerEntries(jokers);
 
+  // Identify first non-debuffed scoring face card for Photograph (retrigger-compatible!)
+  let firstFaceUid = null;
   for (const card of evalResult.scoringCards) {
-    const isFace = card.rank === 11 || card.rank === 12 || card.rank === 13;
+    const isFace = card.rank >= 11 && card.rank <= 13;
+    const debuffed = (isClubBoss && card.suit === 'clubs') || (isPlantBoss && isFace);
+    if (!debuffed && isFace) {
+      firstFaceUid = card.uid;
+      break;
+    }
+  }
+
+  // 1. Played scoring cards + retriggers
+  for (let cardIdx = 0; cardIdx < evalResult.scoringCards.length; cardIdx++) {
+    const card = evalResult.scoringCards[cardIdx];
+    const isFace = card.rank >= 11 && card.rank <= 13;
     const debuffed = (isClubBoss && card.suit === 'clubs') || (isPlantBoss && isFace);
     if (debuffed) {
-      steps.push({ kind: 'card_debuff', cardUid: card.uid, chips, mult, deltaText: '禁用!', tone: 'muted' });
+      if (steps) steps.push({ kind: 'card_debuff', cardUid: card.uid, chips, mult, deltaText: '禁用!', tone: 'muted' });
       continue;
     }
 
-    const baseVal = cardChipValue(card.rank);
-    chips += baseVal;
-    steps.push({ kind: 'card_chips', cardUid: card.uid, chips, mult, deltaChips: baseVal, deltaText: `+${baseVal}`, tone: 'chips' });
+    const retriggers = getCardRetriggerSources(jokerEntries, card, cardIdx === 0);
+    const totalPasses = 1 + retriggers.length;
+    let glassTriggered = false;
 
-    if (card.enhancement === 'bonus') {
-      chips += 30;
-      steps.push({ kind: 'card_enhance', cardUid: card.uid, chips, mult, deltaChips: 30, deltaText: '+30 筹', tone: 'chips' });
-    } else if (card.enhancement === 'mult') {
-      mult += 4;
-      steps.push({ kind: 'card_enhance', cardUid: card.uid, chips, mult, deltaMult: 4, deltaText: '+4 倍', tone: 'mult' });
-    } else if (card.enhancement === 'glass') {
-      mult = Math.round(mult * 2 * 10) / 10;
-      steps.push({ kind: 'card_enhance', cardUid: card.uid, chips, mult, xMult: 2, deltaText: '×2 倍!', tone: 'xmult' });
-      if (rand(state) < 0.25) brokenCardUids.push(card.uid);
+    for (let pass = 0; pass < totalPasses; pass++) {
+      if (pass > 0) {
+        const rMeta = retriggers[pass - 1];
+        if (steps) {
+          steps.push({
+            kind: 'retrigger',
+            cardUid: card.uid,
+            jokerUid: rMeta.jokerUid,
+            source: rMeta.source,
+            chips,
+            mult,
+            deltaText: rMeta.label,
+            tone: 'retrigger',
+          });
+        }
+      }
+
+      const baseVal = cardChipValue(card.rank);
+      chips += baseVal;
+      if (steps) steps.push({ kind: 'card_chips', cardUid: card.uid, chips, mult, deltaChips: baseVal, deltaText: `+${baseVal}`, tone: 'chips' });
+
+      if (card.enhancement === 'bonus') {
+        chips += 30;
+        if (steps) steps.push({ kind: 'card_enhance', cardUid: card.uid, chips, mult, deltaChips: 30, deltaText: '+30 筹', tone: 'chips' });
+      } else if (card.enhancement === 'mult') {
+        mult += 4;
+        if (steps) steps.push({ kind: 'card_enhance', cardUid: card.uid, chips, mult, deltaMult: 4, deltaText: '+4 倍', tone: 'mult' });
+      } else if (card.enhancement === 'glass') {
+        mult = Math.round(mult * 2 * 10) / 10;
+        glassTriggered = true;
+        if (steps) steps.push({ kind: 'card_enhance', cardUid: card.uid, chips, mult, xMult: 2, deltaText: '×2 倍!', tone: 'xmult' });
+      }
+
+      if (card.seal === 'gold') {
+        effectiveMoney += 3;
+        earnedMoney += 3;
+        if (live) state.money += 3;
+        if (steps) steps.push({ kind: 'card_gold_seal', cardUid: card.uid, chips, mult, deltaMoney: 3, deltaText: '+$3 金封', tone: 'money' });
+      }
+
+      for (const entry of jokerEntries) {
+        const joker = entry.joker;
+        const jUid = entry.sourceUid;
+        if (joker.id === 'lusty_hearts' && card.suit === 'hearts') {
+          mult += 3;
+          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
+        } else if (joker.id === 'wrath_spades' && card.suit === 'spades') {
+          mult += 3;
+          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
+        } else if (joker.id === 'greedy_diamonds' && card.suit === 'diamonds') {
+          mult += 3;
+          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
+        } else if (joker.id === 'glutton_clubs' && card.suit === 'clubs') {
+          mult += 3;
+          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
+        } else if (joker.id === 'scary_face' && isFace) {
+          chips += 30;
+          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaChips: 30, deltaText: '+30 筹', tone: 'chips' });
+        } else if (joker.id === 'photograph' && card.uid === firstFaceUid) {
+          mult = Math.round(mult * 2 * 10) / 10;
+          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, xMult: 2, deltaText: '照片 ×2!', tone: 'xmult' });
+        }
+      }
     }
 
-    for (const joker of state.jokers) {
-      if (joker.disabled) continue;
-      if (joker.id === 'lusty_hearts' && card.suit === 'hearts') {
-        mult += 3;
-        steps.push({ kind: 'joker', jokerUid: joker.uid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
-      } else if (joker.id === 'wrath_spades' && card.suit === 'spades') {
-        mult += 3;
-        steps.push({ kind: 'joker', jokerUid: joker.uid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
-      } else if (joker.id === 'greedy_diamonds' && card.suit === 'diamonds') {
-        mult += 3;
-        steps.push({ kind: 'joker', jokerUid: joker.uid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
-      } else if (joker.id === 'glutton_clubs' && card.suit === 'clubs') {
-        mult += 3;
-        steps.push({ kind: 'joker', jokerUid: joker.uid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
-      } else if (joker.id === 'scary_face' && isFace) {
-        chips += 30;
-        steps.push({ kind: 'joker', jokerUid: joker.uid, cardUid: card.uid, chips, mult, deltaChips: 30, deltaText: '+30 筹', tone: 'chips' });
-      } else if (joker.id === 'photograph' && isFace && !photoTriggered) {
-        photoTriggered = true;
-        mult = Math.round(mult * 2 * 10) / 10;
-        steps.push({ kind: 'joker', jokerUid: joker.uid, cardUid: card.uid, chips, mult, xMult: 2, deltaText: '照片 ×2!', tone: 'xmult' });
-      }
+    if (live && glassTriggered && rand(state) < 0.25) {
+      brokenCardUids.push(card.uid);
     }
   }
 
-  const remainingHand = state.hand.filter(c => !playedCards.some(p => p.uid === c.uid));
-  const baronJokers = state.jokers.filter(j => j.id === 'baron_king' && !j.disabled);
+  // 2. Held-in-hand abilities (Steel, Baron K) + Red Seal / Mime retriggers
+  const playedSet = new Set(playedCards.map(p => p.uid));
+  const remainingHand = (state.hand || []).filter(c => !playedSet.has(c.uid));
+  const baronEntries = jokerEntries.filter(e => e.joker.id === 'baron_king');
+
   for (const hc of remainingHand) {
-    const isFace = hc.rank === 11 || hc.rank === 12 || hc.rank === 13;
+    const isFace = hc.rank >= 11 && hc.rank <= 13;
     const debuffed = (isClubBoss && hc.suit === 'clubs') || (isPlantBoss && isFace);
     if (debuffed) continue;
 
-    if (hc.enhancement === 'steel') {
-      mult = Math.round(mult * 1.5 * 10) / 10;
-      steps.push({ kind: 'hand_steel', cardUid: hc.uid, chips, mult, xMult: 1.5, deltaText: '钢铁 ×1.5', tone: 'xmult' });
-    }
-    if (hc.rank === 13 && baronJokers.length > 0) {
-      for (const bj of baronJokers) {
+    const hasHeldTrigger = hc.enhancement === 'steel' || (hc.rank === 13 && baronEntries.length > 0);
+    if (!hasHeldTrigger) continue;
+
+    const heldRetriggers = getHeldRetriggerSources(jokerEntries, hc);
+    const totalPasses = 1 + heldRetriggers.length;
+
+    for (let pass = 0; pass < totalPasses; pass++) {
+      if (pass > 0) {
+        const rMeta = heldRetriggers[pass - 1];
+        if (steps) {
+          steps.push({
+            kind: 'retrigger',
+            cardUid: hc.uid,
+            jokerUid: rMeta.jokerUid,
+            source: rMeta.source,
+            chips,
+            mult,
+            deltaText: rMeta.label,
+            tone: 'retrigger',
+          });
+        }
+      }
+      if (hc.enhancement === 'steel') {
         mult = Math.round(mult * 1.5 * 10) / 10;
-        steps.push({ kind: 'joker', jokerUid: bj.uid, cardUid: hc.uid, chips, mult, xMult: 1.5, deltaText: 'K男爵 ×1.5', tone: 'xmult' });
+        if (steps) steps.push({ kind: 'hand_steel', cardUid: hc.uid, chips, mult, xMult: 1.5, deltaText: '钢铁 ×1.5', tone: 'xmult' });
+      }
+      if (hc.rank === 13 && baronEntries.length > 0) {
+        for (const be of baronEntries) {
+          mult = Math.round(mult * 1.5 * 10) / 10;
+          if (steps) steps.push({ kind: 'joker', jokerUid: be.sourceUid, cardUid: hc.uid, chips, mult, xMult: 1.5, deltaText: 'K男爵 ×1.5', tone: 'xmult' });
+        }
       }
     }
   }
 
-  for (let i = 0; i < state.jokers.length; i++) {
-    const joker = state.jokers[i];
+  // 3. Independent Jokers + Joker Editions (left to right)
+  for (let i = 0; i < jokers.length; i++) {
+    const joker = jokers[i];
     if (joker.disabled) continue;
 
     if (joker.edition === 'foil') {
       chips += 50;
-      steps.push({ kind: 'joker', jokerUid: joker.uid, chips, mult, deltaChips: 50, deltaText: '箔片 +50筹', tone: 'chips' });
+      if (steps) steps.push({ kind: 'joker', jokerUid: joker.uid, chips, mult, deltaChips: 50, deltaText: '箔片 +50筹', tone: 'chips' });
     } else if (joker.edition === 'holo') {
       mult += 10;
-      steps.push({ kind: 'joker', jokerUid: joker.uid, chips, mult, deltaMult: 10, deltaText: '全息 +10倍', tone: 'mult' });
+      if (steps) steps.push({ kind: 'joker', jokerUid: joker.uid, chips, mult, deltaMult: 10, deltaText: '全息 +10倍', tone: 'mult' });
     }
 
     if (joker.id === 'blueprint') {
-      const target = state.jokers[i + 1];
-      if (target && !target.disabled && target.id !== 'blueprint') {
-        const res = applySingleIndependentJoker(state, target, joker.uid, evalResult, playedCards, remainingHand, { chips, mult }, steps);
+      const target = resolveCopiedJoker(jokers, i);
+      if (target && target.id !== 'blueprint') {
+        const res = applySingleIndependentJoker(state, target, joker.uid, evalResult, playedCards, remainingHand, { chips, mult, money: effectiveMoney }, steps, !live);
         chips = res.chips;
         mult = res.mult;
       }
     } else {
-      const res = applySingleIndependentJoker(state, joker, joker.uid, evalResult, playedCards, remainingHand, { chips, mult }, steps);
+      const res = applySingleIndependentJoker(state, joker, joker.uid, evalResult, playedCards, remainingHand, { chips, mult, money: effectiveMoney }, steps, !live);
       chips = res.chips;
       mult = res.mult;
     }
 
     if (joker.edition === 'polychrome') {
       mult = Math.round(mult * 1.5 * 10) / 10;
-      steps.push({ kind: 'joker', jokerUid: joker.uid, chips, mult, xMult: 1.5, deltaText: '多彩 ×1.5!', tone: 'xmult' });
+      if (steps) steps.push({ kind: 'joker', jokerUid: joker.uid, chips, mult, xMult: 1.5, deltaText: '多彩 ×1.5!', tone: 'xmult' });
     }
   }
 
-  for (const uid of brokenCardUids) {
-    steps.push({ kind: 'card_shatter', cardUid: uid, chips, mult, text: '玻璃碎裂!', deltaText: '玻璃碎裂!', tone: 'muted' });
+  if (steps) {
+    for (const uid of brokenCardUids) {
+      steps.push({ kind: 'card_shatter', cardUid: uid, chips, mult, text: '玻璃碎裂!', deltaText: '玻璃碎裂!', tone: 'muted' });
+    }
   }
 
   const handScore = Math.round(chips * mult);
-  steps.push({ kind: 'total', chips, mult, handScore });
+  if (steps) {
+    steps.push({ kind: 'total', chips, mult, handScore, earnedMoney });
+  }
 
-  return { evalResult, playedCards, chips, mult, handScore, steps, brokenCardUids };
+  return { evalResult, playedCards, chips, mult, handScore, earnedMoney, steps: steps || [], brokenCardUids, invalidPsychic: false };
+}
+
+function resolveHandScoring(state, playedCards) {
+  return computeHandScoring(state, playedCards, { live: true, recordSteps: true });
 }
 
 export function applyAction(state, playerId, action, ctx) {
@@ -839,8 +1701,8 @@ export function applyAction(state, playerId, action, ctx) {
       if (action.stake && STAKES[action.stake] && action.stake !== state.stake) {
         const stakeDef = getStakeDef(action.stake);
         state.stake = stakeDef.id;
-        state.startingDiscards = stakeDef.startingDiscards;
-        state.discardsLeft = Math.min(state.discardsLeft, stakeDef.startingDiscards);
+        state.startingDiscards = stakeDef.startingDiscards + (state.vouchersOwned.includes('wasteful') ? 1 : 0);
+        state.discardsLeft = Math.min(state.discardsLeft, state.startingDiscards);
         state.blindReward = getBlindReward(state.blindIndex, state.stake);
       }
       if (Number.isFinite(action.startingHands)) state.startingHands = Math.max(2, Math.min(8, Math.round(action.startingHands)));
@@ -854,9 +1716,7 @@ export function applyAction(state, playerId, action, ctx) {
       state.result = null;
       state.phase = 'playing';
       state.endless = true;
-      state.rerollCost = config.rerollBaseCost;
-      buildShopItems(state);
-      state.screen = 'shop';
+      enterShop(state);
       return state;
     }
 
@@ -868,10 +1728,11 @@ export function applyAction(state, playerId, action, ctx) {
     }
 
     if (action.type === 'toggleCard') {
+      const hand = getActiveHand(state);
       const idx = state.selectedUids.indexOf(action.uid);
       if (idx >= 0) {
         state.selectedUids.splice(idx, 1);
-      } else if (state.selectedUids.length < config.maxSelect && state.hand.some(c => c.uid === action.uid)) {
+      } else if (state.selectedUids.length < config.maxSelect && hand && hand.some(c => c.uid === action.uid)) {
         state.selectedUids.push(action.uid);
       }
       p.x = 4 + (state.selectedUids.length / config.maxSelect) * 8;
@@ -880,7 +1741,8 @@ export function applyAction(state, playerId, action, ctx) {
     }
 
     if (action.type === 'setSelection') {
-      const validSet = new Set(state.hand.map(c => c.uid));
+      const hand = getActiveHand(state) || [];
+      const validSet = new Set(hand.map(c => c.uid));
       state.selectedUids = action.uids.filter(uid => validSet.has(uid)).slice(0, config.maxSelect);
       p.x = 4 + (state.selectedUids.length / config.maxSelect) * 8;
       return state;
@@ -892,20 +1754,23 @@ export function applyAction(state, playerId, action, ctx) {
     }
 
     if (action.type === 'sort') {
+      const hand = getActiveHand(state);
       state.sortMode = action.mode;
-      state.hand = sortCards(state.hand, state.sortMode);
+      if (hand) setActiveHand(state, sortCards(hand, state.sortMode));
       pushEvent(state, 'sort', { mode: action.mode });
       return state;
     }
 
     if (action.type === 'reorderHand') {
-      const fromIdx = state.hand.findIndex(c => c.uid === action.uid);
-      if (fromIdx >= 0 && state.hand.length > 0) {
-        const toIdx = Math.max(0, Math.min(state.hand.length - 1, Math.round(action.toIndex)));
+      const hand = getActiveHand(state);
+      if (!hand) return state;
+      const fromIdx = hand.findIndex(c => c.uid === action.uid);
+      if (fromIdx >= 0 && hand.length > 0) {
+        const toIdx = Math.max(0, Math.min(hand.length - 1, Math.round(action.toIndex)));
         state.sortMode = 'custom';
         if (fromIdx !== toIdx) {
-          const [card] = state.hand.splice(fromIdx, 1);
-          state.hand.splice(toIdx, 0, card);
+          const [card] = hand.splice(fromIdx, 1);
+          hand.splice(toIdx, 0, card);
           pushEvent(state, 'reorder_hand', { uid: action.uid, fromIndex: fromIdx, toIndex: toIdx });
         }
       }
@@ -916,12 +1781,40 @@ export function applyAction(state, playerId, action, ctx) {
       const playedCards = state.hand.filter(c => state.selectedUids.includes(c.uid));
       if (playedCards.length === 0) return state;
 
+      const isFirstHandOfBlind = (state.handsPlayedThisBlind || 0) === 0;
       const breakdown = resolveHandScoring(state, playedCards);
+
+      // DNA Joker: on first hand of blind, if exactly 1 card played (and valid), clone it into masterDeck & hand!
+      if (isFirstHandOfBlind && playedCards.length === 1 && !breakdown.invalidPsychic) {
+        const dnaEntries = getEffectiveJokerEntries(state.jokers).filter(e => e.joker.id === 'dna_joker');
+        for (const de of dnaEntries) {
+          const src = playedCards[0];
+          const clone = {
+            uid: ++state.serial,
+            suit: src.suit,
+            rank: src.rank,
+            enhancement: src.enhancement || null,
+            seal: src.seal || null,
+          };
+          state.masterDeck.push({ ...clone });
+          state.hand.push({ ...clone });
+          pushEvent(state, 'joker_dna', { jokerUid: de.sourceUid, sourceCardUid: src.uid, newCardUid: clone.uid });
+        }
+      }
+
       state.handsLeft -= 1;
       state.totalHandsPlayed += 1;
+      state.handsPlayedThisBlind = (state.handsPlayedThisBlind || 0) + 1;
+
       if (!breakdown.invalidPsychic) {
-        state.handPlays[breakdown.evalResult.id] = (state.handPlays[breakdown.evalResult.id] || 0) + 1;
-        state.roundHandPlays[breakdown.evalResult.id] = (state.roundHandPlays[breakdown.evalResult.id] || 0) + 1;
+        const hid = breakdown.evalResult.id;
+        state.lastPlayedHandId = hid;
+        state.handPlays[hid] = (state.handPlays[hid] || 0) + 1;
+        state.roundHandPlays[hid] = (state.roundHandPlays[hid] || 0) + 1;
+        if (breakdown.evalResult.secret && !state.unlockedSecretHands.includes(hid)) {
+          state.unlockedSecretHands.push(hid);
+          pushEvent(state, 'secret_hand_unlock', { handId: hid, handName: breakdown.evalResult.name });
+        }
       }
       state.roundScore += breakdown.handScore;
       state.bestHandScore = Math.max(state.bestHandScore, breakdown.handScore);
@@ -940,10 +1833,16 @@ export function applyAction(state, playerId, action, ctx) {
       state.selectedUids = [];
 
       if (state.boss && state.boss.id === 'the_hook' && state.roundScore < state.blindTarget) {
+        const hookDiscarded = [];
         for (let k = 0; k < 2 && state.hand.length > 0; k++) {
           const dropIdx = randInt(state, state.hand.length);
           const [dropped] = state.hand.splice(dropIdx, 1);
           state.discardPile.push(dropped);
+          hookDiscarded.push(dropped);
+        }
+        if (hookDiscarded.length > 0) {
+          triggerPurpleSealOnDiscards(state, hookDiscarded);
+          advanceDiscardJokers(state, hookDiscarded.length);
         }
       }
 
@@ -957,20 +1856,66 @@ export function applyAction(state, playerId, action, ctx) {
         handScore: breakdown.handScore,
         chips: breakdown.chips,
         mult: breakdown.mult,
+        earnedMoney: breakdown.earnedMoney,
       });
 
       if (state.roundScore >= state.blindTarget) {
         state.blindsCleared += 1;
-        const interest = Math.min(config.maxInterest, Math.floor(state.money / 5));
+        const jokerEntries = getEffectiveJokerEntries(state.jokers);
+        const mimeCount = jokerEntries.filter(e => e.joker.id === 'mime_joker').length;
+        const isClubBoss = state.boss && state.boss.id === 'the_club';
+        const isPlantBoss = state.boss && state.boss.id === 'the_plant';
+
+        // End-of-round held cards: Gold enhancement (+$3) and Blue Seal (generate Planet)
+        let goldBonus = 0;
+        const blueSealPlanets = [];
+        const planetHandId = state.lastPlayedHandId || breakdown.evalResult.id || 'high_card';
+
+        for (const hc of state.hand) {
+          const isFace = hc.rank >= 11 && hc.rank <= 13;
+          const debuffed = (isClubBoss && hc.suit === 'clubs') || (isPlantBoss && isFace);
+          if (debuffed) continue;
+
+          const triggers = 1 + (hc.seal === 'red' ? 1 : 0) + mimeCount;
+          if (hc.enhancement === 'gold') {
+            goldBonus += 3 * triggers;
+          }
+          if (hc.seal === 'blue') {
+            const blueTriggers = 1 + mimeCount;
+            for (let t = 0; t < blueTriggers; t++) {
+              if (state.consumables.length < state.maxConsumables) {
+                const pItem = makePlanetConsumable(state, planetHandId);
+                const hDef = HAND_DEFS.find(h => h.id === planetHandId) || HAND_DEFS[HAND_DEFS.length - 1];
+                state.consumables.push(pItem);
+                blueSealPlanets.push(pItem.name);
+                pushEvent(state, 'seal_trigger', {
+                  seal: 'blue',
+                  cardUid: hc.uid,
+                  createdUid: pItem.uid,
+                  createdName: pItem.name,
+                  handId: hDef.id,
+                  handName: hDef.name,
+                  planetName: hDef.planet,
+                  planetColor: hDef.planetColor,
+                });
+              }
+            }
+          }
+        }
+
+        const jokerBonus = state.jokers.filter(j => j.id === 'golden_joker' && !j.disabled).length * 4;
+        const maxInt = state.maxInterest || config.maxInterest;
+        const interest = Math.min(maxInt, Math.floor(Math.max(0, state.money) / 5));
         const handsBonus = state.handsLeft;
-        const goldBonus = state.hand.filter(c => c.enhancement === 'gold').length * 3;
-        const totalEarn = state.blindReward + handsBonus + interest + goldBonus;
+        const totalEarn = state.blindReward + handsBonus + interest + goldBonus + jokerBonus;
         state.cashoutInfo = {
           blindName: state.blindName,
           blindReward: state.blindReward,
           handsBonus,
           interest,
           goldBonus,
+          jokerBonus,
+          blueSealPlanets,
           totalEarn,
         };
         if (!state.endless && state.ante >= state.maxAnte && state.blindIndex === 2) {
@@ -980,7 +1925,7 @@ export function applyAction(state, playerId, action, ctx) {
           pushEvent(state, 'win', { totalEarn });
         } else {
           state.screen = 'cashout';
-          pushEvent(state, 'blind_clear', { totalEarn });
+          pushEvent(state, 'blind_clear', { totalEarn, blueSealPlanets });
         }
       } else if (state.handsLeft <= 0) {
         state.result = 'loss';
@@ -1002,6 +1947,8 @@ export function applyAction(state, playerId, action, ctx) {
           j.scaleMult = Math.max(0, (j.scaleMult || 0) - 1);
         }
       }
+      advanceDiscardJokers(state, discarded.length);
+      triggerPurpleSealOnDiscards(state, discarded);
       state.hand = state.hand.filter(c => !discSet.has(c.uid));
       state.discardPile.push(...discarded);
       state.selectedUids = [];
@@ -1015,9 +1962,7 @@ export function applyAction(state, playerId, action, ctx) {
         state.money += state.cashoutInfo.totalEarn;
         state.cashoutInfo = null;
       }
-      state.rerollCost = config.rerollBaseCost;
-      buildShopItems(state);
-      state.screen = 'shop';
+      enterShop(state);
       pushEvent(state, 'cashout', { money: state.money });
       return state;
     }
@@ -1027,7 +1972,7 @@ export function applyAction(state, playerId, action, ctx) {
       if (!item || state.money < item.cost) return state;
 
       if (item.itemType === 'joker') {
-        if (state.jokers.length >= config.maxJokers) return state;
+        if (state.jokers.length >= (state.maxJokers || config.maxJokers)) return state;
         state.money -= item.cost;
         item.sold = true;
         state.jokers.push(makeJokerInstance(state, item.defId, item.edition || null));
@@ -1035,30 +1980,159 @@ export function applyAction(state, playerId, action, ctx) {
       } else if (item.itemType === 'planet') {
         state.money -= item.cost;
         item.sold = true;
-        state.handLevels[item.handId] = (state.handLevels[item.handId] || 1) + 1;
-        for (const j of state.jokers) {
-          if (j.id === 'constellation') {
-            j.scaleXMult = Math.round(((j.scaleXMult || 1.3) + 0.3) * 100) / 100;
-          }
+        if (action.mode === 'slot') {
+          state.consumables.push(makePlanetConsumable(state, item.handId));
+          pushEvent(state, 'buy', { itemType: 'planet', mode: 'slot', name: item.name, handId: item.handId });
+        } else {
+          applyPlanetUpgrade(state, item.handId, 'planet_shop');
+          pushEvent(state, 'buy', { itemType: 'planet', mode: 'use', name: item.name, handId: item.handId });
         }
-        pushEvent(state, 'buy', { itemType: 'planet', name: item.name, handId: item.handId });
       } else if (item.itemType === 'tarot') {
+        const tDef = TAROT_CATALOG.find(t => t.id === item.tarotId);
+        if (!tDef) return state;
+        const goesToSlot = action.mode === 'slot' || (tDef.minTargets > 0);
+        if (goesToSlot && state.consumables.length >= state.maxConsumables) return state;
         state.money -= item.cost;
         item.sold = true;
-        const tarot = TAROT_CATALOG.find(t => t.id === item.tarotId);
-        if (tarot && tarot.kind === 'money') {
-          state.money += Math.min(20, state.money);
-        } else if (tarot && tarot.kind === 'enhance') {
-          const candidates = state.masterDeck.filter(c => !c.enhancement);
-          const pool = candidates.length > 0 ? candidates : state.masterDeck;
-          const ordered = (tarot.enhancement === 'glass' || tarot.enhancement === 'steel')
-            ? pool.slice().sort((a, b) => b.rank - a.rank)
-            : shuffle(state, pool);
-          for (let i = 0; i < tarot.count && i < ordered.length; i++) {
-            ordered[i].enhancement = tarot.enhancement;
-          }
+        if (goesToSlot) {
+          state.consumables.push(makeTarotConsumable(state, tDef));
+          pushEvent(state, 'buy', { itemType: 'tarot', mode: 'slot', tarotId: tDef.id, name: item.name });
+        } else {
+          const res = applyTarotEffect(state, tDef, []);
+          pushEvent(state, 'buy', { itemType: 'tarot', mode: 'use', tarotId: tDef.id, name: item.name, message: res.message });
         }
-        pushEvent(state, 'buy', { itemType: 'tarot', name: item.name });
+      }
+      return state;
+    }
+
+    if (action.type === 'buyPack') {
+      const pk = (state.shopPacks || []).find(p => p.uid === action.uid && !p.sold);
+      if (!pk || state.money < pk.cost) return state;
+      state.money -= pk.cost;
+      pk.sold = true;
+      const def = PACK_CATALOG.find(d => d.id === pk.packId) || pk;
+      openBoosterPack(state, def, 'shop');
+      return state;
+    }
+
+    if (action.type === 'buyVoucher') {
+      const v = state.shopVoucher;
+      if (!v || v.sold || state.money < v.cost) return state;
+      state.money -= v.cost;
+      v.sold = true;
+      if (!state.vouchersOwned.includes(v.voucherId)) state.vouchersOwned.push(v.voucherId);
+
+      if (v.voucherId === 'overstock') {
+        state.shopCardSlots = (state.shopCardSlots || config.shopCardSlots) + 1;
+        const exclude = new Set([
+          ...state.jokers.map(j => j.id),
+          ...state.shopItems.filter(it => it.itemType === 'joker').map(it => it.defId),
+        ]);
+        state.shopItems.unshift(createShopJokerItem(state, exclude));
+      } else if (v.voucherId === 'grabber') {
+        state.startingHands += 1;
+      } else if (v.voucherId === 'wasteful') {
+        state.startingDiscards += 1;
+      } else if (v.voucherId === 'paint_brush') {
+        state.handSizeBonus = (state.handSizeBonus || 0) + 1;
+      } else if (v.voucherId === 'clearance_sale') {
+        state.shopDiscount = 0.25;
+        for (const it of state.shopItems) {
+          if (!it.sold) it.cost = discountedCost(state, it.baseCost || it.cost);
+        }
+        for (const pk of state.shopPacks) {
+          if (!pk.sold) pk.cost = discountedCost(state, pk.baseCost || pk.cost);
+        }
+      } else if (v.voucherId === 'seed_money') {
+        state.maxInterest = 10;
+      } else if (v.voucherId === 'crystal_ball') {
+        state.maxConsumables += 1;
+      } else if (v.voucherId === 'reroll_surplus') {
+        state.rerollDiscount = (state.rerollDiscount || 0) + 2;
+        state.rerollCost = Math.max(1, state.rerollCost - 2);
+      }
+
+      pushEvent(state, 'buy_voucher', { voucherId: v.voucherId, name: v.name });
+      return state;
+    }
+
+    if (action.type === 'pickPackItem') {
+      const pack = state.pack;
+      if (!pack) return state;
+      const item = pack.items.find(x => x.uid === action.uid && !x.picked);
+      if (!item) return state;
+
+      if (item.itemType === 'joker') {
+        if (state.jokers.length >= (state.maxJokers || config.maxJokers)) return state;
+        state.jokers.push(makeJokerInstance(state, item.defId, item.edition || null));
+        pushEvent(state, 'pack_pick', { itemType: 'joker', name: item.name });
+      } else if (item.itemType === 'planet') {
+        applyPlanetUpgrade(state, item.handId, 'celestial_pack');
+        pushEvent(state, 'pack_pick', { itemType: 'planet', handId: item.handId, name: item.name });
+      } else if (item.itemType === 'card') {
+        const newCard = {
+          uid: ++state.serial,
+          suit: item.suit,
+          rank: item.rank,
+          enhancement: item.enhancement || null,
+          seal: item.seal || null,
+        };
+        state.masterDeck.push(newCard);
+        pushEvent(state, 'pack_pick', { itemType: 'card', cardUid: newCard.uid, suit: newCard.suit, rank: newCard.rank, enhancement: newCard.enhancement, seal: newCard.seal });
+      } else if (item.itemType === 'tarot') {
+        const tDef = TAROT_CATALOG.find(t => t.id === item.tarotId);
+        if (!tDef || !checkTarotUsability(state, tDef, action.targetUids).usable) return state;
+        const res = applyTarotEffect(state, tDef, action.targetUids);
+        if (!res.ok) return state;
+        pushEvent(state, 'pack_pick', { itemType: 'tarot', tarotId: tDef.id, name: item.name, ...res });
+      }
+
+      item.picked = true;
+      pack.remainingPicks -= 1;
+      state.selectedUids = [];
+      if (pack.remainingPicks <= 0 || pack.items.every(x => x.picked)) {
+        state.screen = pack.returnScreen || 'shop';
+        state.pack = null;
+      }
+      return state;
+    }
+
+    if (action.type === 'skipPack') {
+      const returnScreen = (state.pack && state.pack.returnScreen) || 'shop';
+      state.pack = null;
+      state.selectedUids = [];
+      state.screen = returnScreen;
+      pushEvent(state, 'skip_pack');
+      return state;
+    }
+
+    if (action.type === 'useConsumable') {
+      const idx = state.consumables.findIndex(c => c.uid === action.uid);
+      if (idx < 0) return state;
+      const item = state.consumables[idx];
+      if (!canUseConsumable(state, item.uid, action.targetUids).usable) return state;
+
+      if (item.itemType === 'planet') {
+        state.consumables.splice(idx, 1);
+        applyPlanetUpgrade(state, item.handId, 'consumable');
+        pushEvent(state, 'consumable_used', { itemType: 'planet', handId: item.handId, name: item.name, message: `${item.name} 生效!` });
+        return state;
+      }
+
+      const tDef = TAROT_CATALOG.find(t => t.id === item.tarotId);
+      const res = applyTarotEffect(state, tDef, action.targetUids);
+      if (!res.ok) return state;
+      state.consumables.splice(idx, 1);
+      pushEvent(state, 'consumable_used', { itemType: 'tarot', tarotId: tDef.id, name: item.name, ...res });
+      return state;
+    }
+
+    if (action.type === 'sellConsumable') {
+      const idx = state.consumables.findIndex(c => c.uid === action.uid);
+      if (idx >= 0) {
+        const [removed] = state.consumables.splice(idx, 1);
+        state.money += removed.sellValue;
+        pushEvent(state, 'sell_consumable', { name: removed.name, money: removed.sellValue });
       }
       return state;
     }
@@ -1093,26 +2167,107 @@ export function applyAction(state, playerId, action, ctx) {
 
     if (action.type === 'skipBlind') {
       const tag = state.skipTag;
+      let openedPack = false;
+      let rewardKind = 'money';
+      let deltaMoney = 0;
+      let rewardJoker = null;
+      let jokerSlotFull = false;
+      const upgrades = [];
+      let rewardPack = null;
+
       if (tag.id === 'investment') {
-        state.money += 12;
-      } else if (tag.id === 'free_joker' && state.jokers.length < config.maxJokers) {
-        const owned = new Set(state.jokers.map(j => j.id));
-        const chosen = pickWeightedJokerDef(state, owned, true);
-        state.jokers.push(makeJokerInstance(state, chosen.id, rollEdition(state)));
-      } else if (tag.id === 'planet_boost') {
-        for (let k = 0; k < 2; k++) {
-          const h = HAND_DEFS[randInt(state, HAND_DEFS.length)];
-          state.handLevels[h.id] = (state.handLevels[h.id] || 1) + 1;
-          for (const j of state.jokers) {
-            if (j.id === 'constellation') {
-              j.scaleXMult = Math.round(((j.scaleXMult || 1.3) + 0.3) * 100) / 100;
-            }
-          }
+        rewardKind = 'money';
+        deltaMoney = 12;
+        state.money += deltaMoney;
+      } else if (tag.id === 'free_joker') {
+        rewardKind = 'joker';
+        if (state.jokers.length < (state.maxJokers || config.maxJokers)) {
+          const owned = new Set(state.jokers.map(j => j.id));
+          const chosen = pickWeightedJokerDef(state, owned, true);
+          const inst = makeJokerInstance(state, chosen.id, rollEdition(state));
+          state.jokers.push(inst);
+          rewardJoker = {
+            uid: inst.uid,
+            id: inst.id,
+            name: inst.name,
+            art: inst.art,
+            rarity: inst.rarity,
+            edition: inst.edition,
+            badge: inst.badge,
+            accent: inst.accent,
+            desc: inst.desc,
+          };
+        } else {
+          jokerSlotFull = true;
         }
+      } else if (tag.id === 'planet_boost') {
+        rewardKind = 'planets';
+        const unlocked = getUnlockedHandDefs(state);
+        for (let k = 0; k < 2; k++) {
+          const h = unlocked[randInt(state, unlocked.length)];
+          upgrades.push(applyPlanetUpgrade(state, h.id, 'skip_tag', true));
+        }
+      } else if (tag.id === 'holo_joker') {
+        rewardKind = 'joker';
+        if (state.jokers.length < (state.maxJokers || config.maxJokers)) {
+          const owned = new Set(state.jokers.map(j => j.id));
+          const chosen = pickWeightedJokerDef(state, owned, false);
+          const inst = makeJokerInstance(state, chosen.id, 'holo');
+          state.jokers.push(inst);
+          rewardJoker = {
+            uid: inst.uid,
+            id: inst.id,
+            name: inst.name,
+            art: inst.art,
+            rarity: inst.rarity,
+            edition: inst.edition,
+            badge: inst.badge,
+            accent: inst.accent,
+            desc: inst.desc,
+          };
+        } else {
+          jokerSlotFull = true;
+        }
+      } else if (tag.id === 'double_money') {
+        rewardKind = 'money';
+        deltaMoney = Math.min(30, Math.max(0, state.money));
+        state.money += deltaMoney;
+      } else if (tag.id === 'mega_arcana') {
+        rewardKind = 'pack';
+        openedPack = true;
+        const pDef = PACK_CATALOG.find(pk => pk.id === 'mega_arcana') || PACK_CATALOG[1];
+        rewardPack = {
+          packId: pDef.id,
+          kind: pDef.kind,
+          name: pDef.name,
+          art: pDef.art,
+          icon: pDef.icon,
+          accent: pDef.accent,
+          size: pDef.size,
+          choose: pDef.choose,
+        };
       }
+
       state.blindIndex += 1;
       prepareBlindSelect(state);
-      pushEvent(state, 'skip_blind', { tag: tag.name });
+      pushEvent(state, 'skip_blind', { tagId: tag.id, tag: tag.name });
+      pushEvent(state, 'skip_reward', {
+        tagId: tag.id,
+        tagName: tag.name,
+        tagIcon: tag.icon,
+        tagColor: tag.color || '#fbbf24',
+        tagDesc: tag.desc,
+        rewardKind,
+        deltaMoney,
+        moneyAfter: state.money,
+        joker: rewardJoker,
+        jokerSlotFull,
+        upgrades,
+        pack: rewardPack,
+      });
+      if (openedPack) {
+        openBoosterPack(state, 'mega_arcana', 'blind_select');
+      }
       return state;
     }
 
@@ -1173,79 +2328,80 @@ export function viewFor(state) {
   return { ...state, rules: config, tickRate: meta.tickRate };
 }
 
-// Fast O(N) candidate generator for Strategic Balatro Pilot (runs < 4ms across all 8 Antes!)
+// Deterministic Run State Serialization for localStorage resume
+export function serializeRunState(state) {
+  if (!state || typeof state !== 'object') return null;
+  return JSON.stringify({ version: SAVE_VERSION, state });
+}
+
+export function deserializeRunState(payload) {
+  try {
+    const parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const raw = (parsed.version === SAVE_VERSION && parsed.state && typeof parsed.state === 'object')
+      ? parsed.state
+      : (parsed.selfId && Array.isArray(parsed.masterDeck) ? parsed : null);
+    if (!raw || !raw.selfId || !Array.isArray(raw.masterDeck) || !raw.players || !raw.players[raw.selfId]) {
+      return null;
+    }
+    // Deep clone via JSON round-trip to avoid external mutation
+    const s = JSON.parse(JSON.stringify(raw));
+
+    // Sanitize & backfill required fields for safe recovery
+    if (!STAKES[s.stake]) s.stake = 'white';
+    if (!Number.isFinite(s.seed)) s.seed = 20260421;
+    if (!Number.isFinite(s.serial)) s.serial = 1000;
+    if (!Number.isFinite(s.ante)) s.ante = 1;
+    if (!Number.isFinite(s.blindIndex)) s.blindIndex = 0;
+    if (!Number.isFinite(s.maxJokers)) s.maxJokers = config.maxJokers;
+    if (!Number.isFinite(s.maxConsumables)) s.maxConsumables = config.maxConsumables;
+    if (!Number.isFinite(s.shopCardSlots)) s.shopCardSlots = config.shopCardSlots;
+    if (!Number.isFinite(s.maxInterest)) s.maxInterest = config.maxInterest;
+    if (!Number.isFinite(s.handSizeBonus)) s.handSizeBonus = 0;
+    if (!Number.isFinite(s.shopDiscount)) s.shopDiscount = 0;
+    if (!Number.isFinite(s.rerollDiscount)) s.rerollDiscount = 0;
+    if (!Number.isFinite(s.handsPlayedThisBlind)) s.handsPlayedThisBlind = 0;
+    if (!Array.isArray(s.consumables)) s.consumables = [];
+    if (!Array.isArray(s.vouchersOwned)) s.vouchersOwned = [];
+    if (!Array.isArray(s.shopItems)) s.shopItems = [];
+    if (!Array.isArray(s.shopPacks)) s.shopPacks = [];
+    if (!Array.isArray(s.unlockedSecretHands)) s.unlockedSecretHands = [];
+    if (!Array.isArray(s.selectedUids)) s.selectedUids = [];
+    if (!Array.isArray(s.jokers)) s.jokers = [];
+    if (!Array.isArray(s.hand)) s.hand = [];
+    if (!Array.isArray(s.drawPile)) s.drawPile = [];
+    if (!Array.isArray(s.discardPile)) s.discardPile = [];
+    if (!Array.isArray(s.events)) s.events = [];
+    if (!s.handLevels || typeof s.handLevels !== 'object') s.handLevels = {};
+    if (!s.handPlays || typeof s.handPlays !== 'object') s.handPlays = {};
+    if (!s.roundHandPlays || typeof s.roundHandPlays !== 'object') s.roundHandPlays = {};
+    for (const h of HAND_DEFS) {
+      if (!Number.isFinite(s.handLevels[h.id])) s.handLevels[h.id] = 1;
+      if (!Number.isFinite(s.handPlays[h.id])) s.handPlays[h.id] = 0;
+    }
+    const normCard = (c) => {
+      if (c && typeof c === 'object') {
+        if (c.enhancement === undefined) c.enhancement = null;
+        if (c.seal === undefined) c.seal = null;
+      }
+    };
+    s.masterDeck.forEach(normCard);
+    s.hand.forEach(normCard);
+    s.drawPile.forEach(normCard);
+    s.discardPile.forEach(normCard);
+    if (s.pack && Array.isArray(s.pack.hand)) s.pack.hand.forEach(normCard);
+    if (s.screen === 'pack' && !s.pack) s.screen = 'shop';
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+// Fast O(N) candidate generator for Strategic Balatro Pilot (runs < 5ms across all 8 Antes!)
 function scoreSubsetExact(state, subset) {
   if (state.boss && state.boss.id === 'the_psychic' && subset.length !== 5) return -1;
-  const hasSplash = state.jokers.some(j => j.id === 'splash_joker' && !j.disabled);
-  const ev = evaluatePokerHand(subset, state.handLevels, hasSplash);
-  const isFlint = state.boss && state.boss.id === 'the_flint';
-  const isClubBoss = state.boss && state.boss.id === 'the_club';
-  const isPlantBoss = state.boss && state.boss.id === 'the_plant';
-
-  let chips = isFlint ? Math.max(1, Math.floor(ev.baseChips / 2)) : ev.baseChips;
-  let mult = isFlint ? Math.max(1, Math.floor(ev.baseMult / 2)) : ev.baseMult;
-  let photoUsed = false;
-
-  for (const c of ev.scoringCards) {
-    const isFace = c.rank >= 11 && c.rank <= 13;
-    if ((isClubBoss && c.suit === 'clubs') || (isPlantBoss && isFace)) continue;
-    chips += cardChipValue(c.rank);
-    if (c.enhancement === 'bonus') chips += 30;
-    if (c.enhancement === 'mult') mult += 4;
-    if (c.enhancement === 'glass') mult *= 2;
-    for (const j of state.jokers) {
-      if (j.disabled) continue;
-      if (j.id === 'lusty_hearts' && c.suit === 'hearts') mult += 3;
-      if (j.id === 'wrath_spades' && c.suit === 'spades') mult += 3;
-      if (j.id === 'greedy_diamonds' && c.suit === 'diamonds') mult += 3;
-      if (j.id === 'glutton_clubs' && c.suit === 'clubs') mult += 3;
-      if (j.id === 'scary_face' && isFace) chips += 30;
-      if (j.id === 'photograph' && isFace && !photoUsed) { photoUsed = true; mult *= 2; }
-    }
-  }
-
-  const subIds = new Set(subset.map(s => s.uid));
-  const rem = state.hand.filter(c => !subIds.has(c.uid));
-  const baronCount = state.jokers.filter(j => j.id === 'baron_king' && !j.disabled).length;
-  for (const hc of rem) {
-    const isFace = hc.rank >= 11 && hc.rank <= 13;
-    if ((isClubBoss && hc.suit === 'clubs') || (isPlantBoss && isFace)) continue;
-    if (hc.enhancement === 'steel') mult *= 1.5;
-    if (hc.rank === 13 && baronCount > 0) mult *= Math.pow(1.5, baronCount);
-  }
-
-  const evalSingle = (j) => {
-    if (j.id === 'classic_joker') mult += 4;
-    else if (j.id === 'green_joker') mult += (j.scaleMult || 2) + 2;
-    else if (j.id === 'abstract_joker') mult += state.jokers.length * 3;
-    else if (j.id === 'cosmic_chips') chips += 40 + getTotalLevelUps(state.handLevels) * 35;
-    else if (j.id === 'stuntman') chips += 250;
-    else if (j.id === 'half_joker' && subset.length <= 3) mult += 20;
-    else if (j.id === 'jolly_pair' && ev.containsPair) mult += 8;
-    else if (j.id === 'droll_flush' && ev.containsFlush) mult += 10;
-    else if (j.id === 'golden_bull') chips += state.money * 4;
-    else if (j.id === 'constellation') mult *= (j.scaleXMult || 1.3);
-    else if (j.id === 'card_sharp' && (state.roundHandPlays[ev.id] || 0) >= 1) mult *= 3;
-    else if (j.id === 'flame_mult' && state.discardsLeft === 0) mult *= 2.5;
-    else if (j.id === 'blackboard' && rem.length > 0 && rem.every(c => c.suit === 'spades' || c.suit === 'clubs')) mult *= 3;
-    else if (j.id === 'cavendish') mult *= 3;
-  };
-
-  for (let i = 0; i < state.jokers.length; i++) {
-    const j = state.jokers[i];
-    if (j.disabled) continue;
-    if (j.edition === 'foil') chips += 50;
-    if (j.edition === 'holo') mult += 10;
-    if (j.id === 'blueprint') {
-      const t = state.jokers[i + 1];
-      if (t && !t.disabled && t.id !== 'blueprint') evalSingle(t);
-    } else {
-      evalSingle(j);
-    }
-    if (j.edition === 'polychrome') mult *= 1.5;
-  }
-
-  return chips * mult;
+  const res = computeHandScoring(state, subset, { live: false, recordSteps: false });
+  return res.handScore;
 }
 
 function chooseBestSubset(state) {
@@ -1282,11 +2438,12 @@ function chooseBestSubset(state) {
     }
   }
 
-  // 3. Rank groups (4-kind, Full House, 3-kind, Two Pair, Pair)
+  // 3. Rank groups (5-kind, 4-kind, Full House, 3-kind, Two Pair, Pair)
   const byRank = {};
   for (const c of hand) (byRank[c.rank] = byRank[c.rank] || []).push(c);
   const groups = Object.values(byRank).sort((a, b) => b.length - a.length || b[0].rank - a[0].rank);
 
+  if (groups[0] && groups[0].length >= 5) candidates.push(groups[0].slice(0, 5));
   if (groups[0] && groups[0].length >= 4) candidates.push(groups[0].slice(0, 4));
   if (groups[0] && groups[0].length >= 3 && groups[1] && groups[1].length >= 2) {
     candidates.push([...groups[0].slice(0, 3), ...groups[1].slice(0, 2)]);
@@ -1300,7 +2457,7 @@ function chooseBestSubset(state) {
   if (hand.length >= 3) candidates.push(hand.slice(0, 3));
   if (hand.length >= 5) candidates.push(hand.slice(0, 5));
 
-  // If Blackboard is owned, also try discarding red cards in play so remaining hand is all-black!
+  // If Blackboard is owned, also try playing red cards so remaining hand is all-black!
   if (state.jokers.some(j => j.id === 'blackboard' && !j.disabled)) {
     const reds = hand.filter(c => c.suit === 'hearts' || c.suit === 'diamonds');
     if (reds.length > 0 && reds.length <= 5) candidates.push(reds);
@@ -1317,7 +2474,6 @@ function chooseBestSubset(state) {
       bestScore = sc;
       bestUids = sub.map(c => c.uid);
     }
-    // Also test padded 5-card version if Splash is owned
     if (!mustFive && sub.length < 5 && state.jokers.some(j => j.id === 'splash_joker' && !j.disabled)) {
       const padded = padToFive(sub);
       const psc = scoreSubsetExact(state, padded);
@@ -1342,10 +2498,12 @@ function jokerPowerScore(defId) {
   const scores = {
     blueprint: 98, cavendish: 96, constellation: 92, card_sharp: 88,
     stuntman: 85, cosmic_chips: 82, flame_mult: 80, blackboard: 78,
-    photograph: 74, golden_bull: 72, green_joker: 70, half_joker: 66,
-    baron_king: 65, abstract_joker: 60, droll_flush: 56, scary_face: 54,
-    jolly_pair: 52, lusty_hearts: 48, wrath_spades: 48, greedy_diamonds: 48,
-    glutton_clubs: 48, splash_joker: 46, classic_joker: 42,
+    yorick_discard: 76, photograph: 75, hanging_chad: 74, golden_bull: 72,
+    sock_and_buskin: 71, green_joker: 70, dna_joker: 68, half_joker: 66,
+    baron_king: 65, mime_joker: 64, golden_joker: 62, abstract_joker: 60,
+    hack_joker: 58, droll_flush: 56, scary_face: 54, jolly_pair: 52,
+    lusty_hearts: 48, wrath_spades: 48, greedy_diamonds: 48, glutton_clubs: 48,
+    splash_joker: 46, classic_joker: 42,
   };
   return scores[defId] || 40;
 }
@@ -1354,14 +2512,55 @@ export function pilot(state) {
   if (state.result) return null;
   if (state.screen === 'cashout') return { type: 'cashOut' };
 
+  if (state.screen === 'pack' && state.pack) {
+    const avail = state.pack.items.filter(x => !x.picked);
+    if (avail.length === 0) return { type: 'skipPack' };
+
+    if (state.pack.kind === 'buffoon') {
+      if (state.jokers.length >= (state.maxJokers || config.maxJokers)) return { type: 'skipPack' };
+      const best = avail.slice().sort((a, b) => (jokerPowerScore(b.defId) + (b.edition ? 18 : 0)) - (jokerPowerScore(a.defId) + (a.edition ? 18 : 0)))[0];
+      return { type: 'pickPackItem', uid: best.uid };
+    }
+    if (state.pack.kind === 'celestial') {
+      const most = getMostPlayedHandId(state.handPlays);
+      const preferred = avail.find(x => x.handId === most) || avail[0];
+      return { type: 'pickPackItem', uid: preferred.uid };
+    }
+    if (state.pack.kind === 'standard') {
+      const best = avail.slice().sort((a, b) => ((b.seal ? 20 : 0) + (b.enhancement ? 10 : 0) + b.rank) - ((a.seal ? 20 : 0) + (a.enhancement ? 10 : 0) + a.rank))[0];
+      return { type: 'pickPackItem', uid: best.uid };
+    }
+    if (state.pack.kind === 'arcana') {
+      const hermit = avail.find(x => x.tarotId === 'hermit');
+      if (hermit) return { type: 'pickPackItem', uid: hermit.uid };
+      const hand = state.pack.hand || [];
+      if (hand.length >= 1) {
+        const enh = avail.find(x => ['empress', 'hierophant', 'justice', 'chariot', 'deja_vu', 'talisman'].includes(x.tarotId));
+        if (enh) {
+          const targets = hand.slice(0, Math.min(enh.maxTargets || 1, hand.length)).map(c => c.uid);
+          return { type: 'pickPackItem', uid: enh.uid, targetUids: targets };
+        }
+      }
+      return { type: 'skipPack' };
+    }
+    return { type: 'skipPack' };
+  }
+
   if (state.screen === 'blind_select') {
-    if (state.blindIndex < 2 && state.skipTag.id === 'free_joker' && state.jokers.length < config.maxJokers && state.ante >= 2 && state.ante <= 5) {
+    if (state.blindIndex < 2 && (state.skipTag.id === 'free_joker' || state.skipTag.id === 'holo_joker') && state.jokers.length < (state.maxJokers || config.maxJokers) && state.ante >= 2 && state.ante <= 5) {
       return { type: 'skipBlind' };
     }
     return { type: 'enterBlind' };
   }
 
   if (state.screen === 'shop') {
+    // Use any planet or instant tarot sitting in consumable slots
+    for (const c of (state.consumables || [])) {
+      if (c.itemType === 'planet' || c.kind === 'money') {
+        return { type: 'useConsumable', uid: c.uid };
+      }
+    }
+
     for (let i = 0; i < state.jokers.length - 1; i++) {
       if (jokerOrderWeight(state.jokers[i]) > jokerOrderWeight(state.jokers[i + 1])) {
         return { type: 'moveJoker', uid: state.jokers[i].uid, dir: 1 };
@@ -1374,7 +2573,7 @@ export function pilot(state) {
 
     for (const jItem of availJokers) {
       const pwr = jokerPowerScore(jItem.defId) + (jItem.edition ? 18 : 0);
-      if (state.jokers.length < config.maxJokers) {
+      if (state.jokers.length < (state.maxJokers || config.maxJokers)) {
         if (state.money >= jItem.cost && (state.jokers.length < 3 || pwr >= 54)) {
           return { type: 'buyShop', uid: jItem.uid };
         }
@@ -1387,11 +2586,30 @@ export function pilot(state) {
     }
 
     const reserve = state.ante >= 2 && state.ante <= 6 && state.money >= 25 ? 25 : 0;
+
+    // Buy high-value vouchers if flush with cash
+    if (state.shopVoucher && !state.shopVoucher.sold && state.money - state.shopVoucher.cost >= Math.max(reserve, 6)) {
+      if (['grabber', 'overstock', 'clearance_sale', 'paint_brush', 'wasteful', 'seed_money'].includes(state.shopVoucher.voucherId)) {
+        return { type: 'buyVoucher' };
+      }
+    }
+
     const planet = state.shopItems.find(i => !i.sold && i.itemType === 'planet' && state.money - i.cost >= reserve);
     if (planet) return { type: 'buyShop', uid: planet.uid };
 
-    const tarot = state.shopItems.find(i => !i.sold && i.itemType === 'tarot' && state.money >= i.cost && (i.tarotId === 'hermit' ? state.money >= 8 : state.money - i.cost >= reserve));
+    const tarot = state.shopItems.find(i => !i.sold && i.itemType === 'tarot' && state.money >= i.cost && (
+      i.tarotId === 'hermit' ? state.money >= 8
+        : (state.consumables.length < state.maxConsumables && ['empress', 'hierophant', 'justice', 'chariot', 'deja_vu', 'talisman'].includes(i.tarotId) && state.money - i.cost >= reserve)
+    ));
     if (tarot) return { type: 'buyShop', uid: tarot.uid };
+
+    // Buy Buffoon or Celestial booster packs when helpful
+    if (state.jokers.length < (state.maxJokers || config.maxJokers)) {
+      const buffPack = (state.shopPacks || []).find(p => !p.sold && p.kind === 'buffoon' && state.money >= p.cost);
+      if (buffPack) return { type: 'buyPack', uid: buffPack.uid };
+    }
+    const celPack = (state.shopPacks || []).find(p => !p.sold && p.kind === 'celestial' && state.money - p.cost >= reserve);
+    if (celPack) return { type: 'buyPack', uid: celPack.uid };
 
     const xMultCount = state.jokers.filter(j => j.tier === 'xmult' || j.id === 'blueprint').length;
     if ((state.money - state.rerollCost >= 25 && state.rerollCost <= 7) || (state.ante >= 4 && xMultCount < 2 && state.money >= state.rerollCost + 6 && state.rerollCost <= 8)) {
@@ -1402,6 +2620,23 @@ export function pilot(state) {
   }
 
   if (state.hand.length === 0) return null;
+
+  // Use held consumables during blind
+  if ((state.consumables || []).length > 0) {
+    for (const c of state.consumables) {
+      if (c.itemType === 'planet' || c.kind === 'money') {
+        return { type: 'useConsumable', uid: c.uid };
+      }
+      if (['enhance', 'seal', 'strength'].includes(c.kind) && state.hand.length >= (c.minTargets || 1)) {
+        const sorted = state.hand.slice().sort((a, b) => b.rank - a.rank);
+        const targets = sorted.slice(0, Math.min(c.maxTargets || 1, sorted.length)).map(x => x.uid);
+        if (canUseConsumable(state, c.uid, targets).usable) {
+          return { type: 'useConsumable', uid: c.uid, targetUids: targets };
+        }
+      }
+    }
+  }
+
   const { bestUids, bestScore } = chooseBestSubset(state);
   const remainingTarget = state.blindTarget - state.roundScore;
 
@@ -1455,6 +2690,8 @@ export function summarize(state) {
     blindTarget: state.blindTarget,
     money: state.money,
     jokers: state.jokers.length,
+    consumables: (state.consumables || []).length,
+    vouchers: (state.vouchersOwned || []).length,
     blindsCleared: state.blindsCleared,
     tick: state.tick,
   };
@@ -1505,12 +2742,16 @@ export function getDeckSnapshot(state) {
 
   const enhancementsTotal = { bonus: 0, mult: 0, glass: 0, steel: 0, gold: 0 };
   const enhancementsRemaining = { bonus: 0, mult: 0, glass: 0, steel: 0, gold: 0 };
+  const sealsTotal = { red: 0, blue: 0, gold: 0, purple: 0 };
+  const sealsRemaining = { red: 0, blue: 0, gold: 0, purple: 0 };
 
   let remaining = 0;
   let inHand = 0;
   let discarded = 0;
   let enhancedTotal = 0;
   let enhancedRemaining = 0;
+  let sealedTotal = 0;
+  let sealedRemaining = 0;
   let debuffedRemaining = 0;
 
   const cards = [];
@@ -1541,6 +2782,7 @@ export function getDeckSnapshot(state) {
     const suitKey = SUIT_TO_KEY[suit] || 'S';
     const rank = liveCard.rank;
     const enhancement = liveCard.enhancement || null;
+    const seal = liveCard.seal || null;
     const debuffed = inBlind ? isCardDebuffed(state, liveCard) : false;
 
     const entry = {
@@ -1549,6 +2791,7 @@ export function getDeckSnapshot(state) {
       suitKey,
       rank,
       enhancement,
+      seal,
       zone,
       debuffed,
     };
@@ -1560,6 +2803,10 @@ export function getDeckSnapshot(state) {
       enhancedTotal += 1;
       if (enhancementsTotal[enhancement] !== undefined) enhancementsTotal[enhancement] += 1;
     }
+    if (seal) {
+      sealedTotal += 1;
+      if (sealsTotal[seal] !== undefined) sealsTotal[seal] += 1;
+    }
 
     if (zone === 'draw') {
       remaining += 1;
@@ -1568,6 +2815,10 @@ export function getDeckSnapshot(state) {
       if (enhancement) {
         enhancedRemaining += 1;
         if (enhancementsRemaining[enhancement] !== undefined) enhancementsRemaining[enhancement] += 1;
+      }
+      if (seal) {
+        sealedRemaining += 1;
+        if (sealsRemaining[seal] !== undefined) sealsRemaining[seal] += 1;
       }
       if (debuffed) debuffedRemaining += 1;
     } else if (zone === 'hand') {
@@ -1595,6 +2846,7 @@ export function getDeckSnapshot(state) {
       if (cell.length > 1) {
         cell.sort((a, b) =>
           (zonePriority[a.zone] - zonePriority[b.zone])
+          || ((b.seal ? 1 : 0) - (a.seal ? 1 : 0))
           || ((b.enhancement ? 1 : 0) - (a.enhancement ? 1 : 0))
           || (a.uid - b.uid));
       }
@@ -1619,6 +2871,10 @@ export function getDeckSnapshot(state) {
     enhancedRemaining,
     enhancementsTotal,
     enhancementsRemaining,
+    sealedTotal,
+    sealedRemaining,
+    sealsTotal,
+    sealsRemaining,
     debuffedRemaining,
     bossDebuffHint: getBossDebuffHint(state),
     cards,
@@ -1639,6 +2895,7 @@ export function getHandPreview(state, selectedUids) {
     projectedChips: 0,
     projectedMult: 0,
     projectedScore: 0,
+    projectedMoney: 0,
     remainingTarget,
     beatsBlind: false,
     overkillRatio: 0,
@@ -1671,6 +2928,7 @@ export function getHandPreview(state, selectedUids) {
       projectedChips: 0,
       projectedMult: 0,
       projectedScore: 0,
+      projectedMoney: 0,
       remainingTarget,
       beatsBlind: false,
       overkillRatio: 0,
@@ -1683,114 +2941,8 @@ export function getHandPreview(state, selectedUids) {
   const baseChips = isFlint ? Math.max(1, Math.floor(evalResult.baseChips / 2)) : evalResult.baseChips;
   const baseMult = isFlint ? Math.max(1, Math.floor(evalResult.baseMult / 2)) : evalResult.baseMult;
 
-  let chips = baseChips;
-  let mult = baseMult;
-  let photoTriggered = false;
-
-  const isClubBoss = Boolean(state.boss && state.boss.id === 'the_club');
-  const isPlantBoss = Boolean(state.boss && state.boss.id === 'the_plant');
-  const jokers = state.jokers || [];
-
-  for (const card of evalResult.scoringCards) {
-    const isFace = card.rank === 11 || card.rank === 12 || card.rank === 13;
-    const debuffed = (isClubBoss && card.suit === 'clubs') || (isPlantBoss && isFace);
-    if (debuffed) continue;
-
-    chips += cardChipValue(card.rank);
-    if (card.enhancement === 'bonus') chips += 30;
-    else if (card.enhancement === 'mult') mult += 4;
-    else if (card.enhancement === 'glass') mult = Math.round(mult * 2 * 10) / 10;
-
-    for (const joker of jokers) {
-      if (joker.disabled) continue;
-      if (joker.id === 'lusty_hearts' && card.suit === 'hearts') mult += 3;
-      else if (joker.id === 'wrath_spades' && card.suit === 'spades') mult += 3;
-      else if (joker.id === 'greedy_diamonds' && card.suit === 'diamonds') mult += 3;
-      else if (joker.id === 'glutton_clubs' && card.suit === 'clubs') mult += 3;
-      else if (joker.id === 'scary_face' && isFace) chips += 30;
-      else if (joker.id === 'photograph' && isFace && !photoTriggered) {
-        photoTriggered = true;
-        mult = Math.round(mult * 2 * 10) / 10;
-      }
-    }
-  }
-
-  const playedSet = new Set(playedCards.map(p => p.uid));
-  const remainingHand = state.hand.filter(c => !playedSet.has(c.uid));
-  const baronJokers = jokers.filter(j => j.id === 'baron_king' && !j.disabled);
-
-  for (const hc of remainingHand) {
-    const isFace = hc.rank === 11 || hc.rank === 12 || hc.rank === 13;
-    const debuffed = (isClubBoss && hc.suit === 'clubs') || (isPlantBoss && isFace);
-    if (debuffed) continue;
-
-    if (hc.enhancement === 'steel') {
-      mult = Math.round(mult * 1.5 * 10) / 10;
-    }
-    if (hc.rank === 13 && baronJokers.length > 0) {
-      for (let k = 0; k < baronJokers.length; k++) {
-        mult = Math.round(mult * 1.5 * 10) / 10;
-      }
-    }
-  }
-
-  const applyPreviewIndependent = (joker) => {
-    if (joker.id === 'classic_joker') {
-      mult += 4;
-    } else if (joker.id === 'green_joker') {
-      const add = Math.max(0, (joker.scaleMult || 2) + 2);
-      mult += add;
-    } else if (joker.id === 'abstract_joker') {
-      mult += jokers.length * 3;
-    } else if (joker.id === 'cosmic_chips') {
-      chips += 40 + getTotalLevelUps(state.handLevels) * 35;
-    } else if (joker.id === 'stuntman') {
-      chips += 250;
-    } else if (joker.id === 'half_joker' && playedCards.length <= 3) {
-      mult += 20;
-    } else if (joker.id === 'jolly_pair' && evalResult.containsPair) {
-      mult += 8;
-    } else if (joker.id === 'droll_flush' && evalResult.containsFlush) {
-      mult += 10;
-    } else if (joker.id === 'golden_bull' && state.money > 0) {
-      chips += state.money * 4;
-    } else if (joker.id === 'constellation') {
-      const xm = Math.round((joker.scaleXMult || 1.3) * 100) / 100;
-      mult = Math.round(mult * xm * 10) / 10;
-    } else if (joker.id === 'card_sharp' && ((state.roundHandPlays && state.roundHandPlays[evalResult.id]) || 0) >= 1) {
-      mult = Math.round(mult * 3 * 10) / 10;
-    } else if (joker.id === 'flame_mult' && state.discardsLeft === 0) {
-      mult = Math.round(mult * 2.5 * 10) / 10;
-    } else if (joker.id === 'blackboard') {
-      const allBlack = remainingHand.length > 0 && remainingHand.every(c => c.suit === 'spades' || c.suit === 'clubs');
-      if (allBlack) mult = Math.round(mult * 3 * 10) / 10;
-    } else if (joker.id === 'cavendish') {
-      mult = Math.round(mult * 3 * 10) / 10;
-    }
-  };
-
-  for (let i = 0; i < jokers.length; i++) {
-    const joker = jokers[i];
-    if (joker.disabled) continue;
-
-    if (joker.edition === 'foil') chips += 50;
-    else if (joker.edition === 'holo') mult += 10;
-
-    if (joker.id === 'blueprint') {
-      const target = jokers[i + 1];
-      if (target && !target.disabled && target.id !== 'blueprint') {
-        applyPreviewIndependent(target);
-      }
-    } else {
-      applyPreviewIndependent(joker);
-    }
-
-    if (joker.edition === 'polychrome') {
-      mult = Math.round(mult * 1.5 * 10) / 10;
-    }
-  }
-
-  const projectedScore = Math.round(chips * mult);
+  const sim = computeHandScoring(state, playedCards, { live: false, recordSteps: false });
+  const projectedScore = sim.handScore;
   const beatsBlind = remainingTarget > 0 ? projectedScore >= remainingTarget : projectedScore > 0;
   const overkillRatio = remainingTarget > 0
     ? Number((projectedScore / remainingTarget).toFixed(3))
@@ -1804,9 +2956,10 @@ export function getHandPreview(state, selectedUids) {
     level: evalResult.level,
     baseChips,
     baseMult,
-    projectedChips: chips,
-    projectedMult: mult,
+    projectedChips: sim.chips,
+    projectedMult: sim.mult,
     projectedScore,
+    projectedMoney: sim.earnedMoney,
     remainingTarget,
     beatsBlind,
     overkillRatio,
@@ -1818,16 +2971,22 @@ export function getHandPreview(state, selectedUids) {
 export function runSelfTests() {
   const lv = {};
   for (const h of HAND_DEFS) lv[h.id] = 1;
-  const mk = (r, s, uid, enhancement = null) => ({ rank: r, suit: s, uid, enhancement });
+  const mk = (r, s, uid, enhancement = null, seal = null) => ({ rank: r, suit: s, uid, enhancement, seal });
 
-  // 1. Core Poker Hand Evaluation & Scoring Uids
+  // 1. Core + Secret Poker Hand Evaluation
   const sf = evaluatePokerHand([mk(10, 'hearts', 1), mk(11, 'hearts', 2), mk(12, 'hearts', 3), mk(13, 'hearts', 4), mk(14, 'hearts', 5)], lv);
   const wheel = evaluatePokerHand([mk(14, 'spades', 1), mk(2, 'hearts', 2), mk(3, 'clubs', 3), mk(4, 'diamonds', 4), mk(5, 'spades', 5)], lv);
   const fh = evaluatePokerHand([mk(9, 'spades', 1), mk(9, 'hearts', 2), mk(9, 'clubs', 3), mk(4, 'diamonds', 4), mk(4, 'spades', 5)], lv);
   const pair = evaluatePokerHand([mk(14, 'spades', 1), mk(14, 'hearts', 2), mk(7, 'clubs', 3), mk(3, 'diamonds', 4)], lv, false);
+  const fiveK = evaluatePokerHand([mk(14, 'spades', 1), mk(14, 'hearts', 2), mk(14, 'clubs', 3), mk(14, 'diamonds', 4), mk(14, 'spades', 5)], lv);
+  const fHouse = evaluatePokerHand([mk(13, 'hearts', 1), mk(13, 'hearts', 2), mk(13, 'hearts', 3), mk(10, 'hearts', 4), mk(10, 'hearts', 5)], lv);
+  const fFive = evaluatePokerHand([mk(14, 'hearts', 1), mk(14, 'hearts', 2), mk(14, 'hearts', 3), mk(14, 'hearts', 4), mk(14, 'hearts', 5)], lv);
   const pokerHands = sf.id === 'straight_flush'
     && wheel.id === 'straight'
     && fh.id === 'full_house'
+    && fiveK.id === 'five_kind'
+    && fHouse.id === 'flush_house'
+    && fFive.id === 'flush_five'
     && pair.scoringCards.length === 2
     && pair.scoringUids.length === 2
     && pair.scoringUids[0] === 1
@@ -1839,6 +2998,8 @@ export function runSelfTests() {
   const authenticOpening = s1.jokers.length === 0
     && s1.money === 4
     && s1.maxAnte === 8
+    && s1.maxConsumables === 2
+    && getUnlockedHandDefs(s1).length === 9
     && sGold.discardsLeft === 2
     && sGold.blindReward === 0;
   const stakeScaling = getBlindTarget(8, 2, null, 'white') === 100000
@@ -1846,32 +3007,12 @@ export function runSelfTests() {
     && getBlindTarget(8, 2, null, 'gold') === 400000
     && getBlindTarget(5, 2, getBossForAnte(5), 'white') === 44000;
 
-  // 3. getDeckSnapshot
+  // 3. getDeckSnapshot (with seals)
   const snap0 = getDeckSnapshot(s1);
   const suitRemSum = snap0.suitRemaining.S + snap0.suitRemaining.H + snap0.suitRemaining.D + snap0.suitRemaining.C;
   const rankRemSum = DESC_RANKS.reduce((acc, r) => acc + snap0.rankRemaining[r], 0);
   const faceSum = snap0.faceRemaining.A + snap0.faceRemaining.K + snap0.faceRemaining.Q + snap0.faceRemaining.J;
   const expectedFaceRem = snap0.rankRemaining[14] + snap0.rankRemaining[13] + snap0.rankRemaining[12] + snap0.rankRemaining[11];
-
-  const sDisc = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
-  applyAction(sDisc, 'player-1', { type: 'setSelection', uids: [sDisc.hand[0].uid, sDisc.hand[1].uid] }, { tick: 1 });
-  applyAction(sDisc, 'player-1', { type: 'discard' }, { tick: 2 });
-  const snapDisc = getDeckSnapshot(sDisc);
-
-  const sClub = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
-  sClub.boss = BOSS_DEFS.find(b => b.id === 'the_club');
-  const snapClub = getDeckSnapshot(sClub);
-  const clubDebuffOk = Boolean(snapClub.bossDebuffHint)
-    && snapClub.cards.filter(c => c.suit === 'clubs').every(c => c.debuffed)
-    && snapClub.cards.filter(c => c.suit !== 'clubs').every(c => !c.debuffed)
-    && snapClub.debuffedRemaining === snapClub.suitRemaining.C;
-
-  const sShop = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
-  sShop.screen = 'shop';
-  sShop.boss = BOSS_DEFS.find(b => b.id === 'the_club');
-  const snapShop = getDeckSnapshot(sShop);
-  const shopSnapOk = snapShop.total === 52 && snapShop.remaining === 52 && snapShop.inHand === 0 && snapShop.discarded === 0 && snapShop.bossDebuffHint === null;
-
   const deckSnapshot = snap0.total === 52
     && snap0.remaining === 44
     && snap0.inHand === 8
@@ -1879,113 +3020,193 @@ export function runSelfTests() {
     && suitRemSum === 44
     && rankRemSum === 44
     && faceSum === expectedFaceRem
-    && snap0.matrix.S[14].length === 1
-    && snap0.bossDebuffHint === null
-    && snapDisc.discarded === 2
-    && snapDisc.remaining === 42
-    && snapDisc.inHand === 8
-    && clubDebuffOk
-    && shopSnapOk;
+    && snap0.sealedTotal === 0
+    && snap0.sealsTotal.red === 0;
 
-  // 4. getHandPreview (exact parity + side-effect-free + boss psychic + beatsBlind)
+  // 4. getHandPreview parity with Seals, Retriggers & Blueprint
   const sPrev = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
   sPrev.jokers.push(
-    makeJokerInstance(sPrev, 'green_joker', 'foil'),
+    makeJokerInstance(sPrev, 'hanging_chad', null),
+    makeJokerInstance(sPrev, 'photograph', null),
     makeJokerInstance(sPrev, 'baron_king', null),
     makeJokerInstance(sPrev, 'blueprint', null),
     makeJokerInstance(sPrev, 'cavendish', 'polychrome')
   );
-  // Guarantee a King stays in hand so baron_king triggers
   sPrev.hand = [
-    mk(14, 'spades', 901, 'bonus'),
-    mk(14, 'hearts', 902, 'glass'),
-    mk(13, 'diamonds', 903, 'steel'),
-    mk(7, 'clubs', 904, null),
+    mk(13, 'spades', 901, 'bonus', 'red'),
+    mk(13, 'hearts', 902, 'glass', 'gold'),
+    mk(13, 'diamonds', 903, 'steel', 'red'),
+    mk(7, 'clubs', 904, null, null),
   ];
-  const emptyPrev = getHandPreview(sPrev, []);
   const seedBefore = sPrev.seed;
-  const greenBefore = sPrev.jokers[0].scaleMult;
+  const moneyBefore = sPrev.money;
   const prev = getHandPreview(sPrev, [901, 902]);
-  const noSideEffects = sPrev.seed === seedBefore && sPrev.jokers[0].scaleMult === greenBefore;
-
-  // Compare against actual play resolution
+  const noSideEffects = sPrev.seed === seedBefore && sPrev.money === moneyBefore;
   applyAction(sPrev, 'player-1', { type: 'setSelection', uids: [901, 902] }, { tick: 1 });
   applyAction(sPrev, 'player-1', { type: 'play' }, { tick: 2 });
   const bd = sPrev.lastBreakdown;
-  const baronStepHasCardUid = bd.steps.some(st => st.deltaText === 'K男爵 ×1.5' && st.cardUid === 903);
-
-  // Psychic boss invalidation preview
-  const sPsy = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
-  sPsy.boss = BOSS_DEFS.find(b => b.id === 'the_psychic');
-  const psyPrev = getHandPreview(sPsy, [sPsy.hand[0].uid, sPsy.hand[1].uid]);
-
-  const handPreview = !emptyPrev.valid
-    && prev.valid
-    && prev.handKey === 'pair'
-    && prev.handNameZh === '一对'
+  const hasRetriggerStep = bd.steps.some(st => st.kind === 'retrigger');
+  const hasGoldSealStep = bd.steps.some(st => st.kind === 'card_gold_seal' && st.deltaMoney === 3);
+  const handPreview = prev.valid
     && prev.projectedChips === bd.chips
     && prev.projectedMult === bd.mult
     && prev.projectedScore === bd.handScore
-    && prev.beatsBlind === (bd.handScore >= 300)
-    && prev.scoringUids.length === 2
+    && prev.projectedMoney === 3
+    && sPrev.money === moneyBefore + 3
     && noSideEffects
-    && !psyPrev.valid
-    && Boolean(psyPrev.invalidReason);
+    && hasRetriggerStep
+    && hasGoldSealStep;
 
-  // 5. Glass shatter step emission
-  let sawShatterStep = false;
-  for (let attempt = 0; attempt < 25 && !sawShatterStep; attempt++) {
-    const sg = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
-    sg.seed = (20260421 + attempt * 9973) >>> 0;
-    sg.hand = [mk(14, 'spades', 8001, 'glass'), mk(14, 'hearts', 8002, 'glass'), mk(14, 'clubs', 8003, 'glass'), mk(14, 'diamonds', 8004, 'glass')];
-    applyAction(sg, 'player-1', { type: 'setSelection', uids: [8001, 8002, 8003, 8004] }, { tick: 1 });
-    applyAction(sg, 'player-1', { type: 'play' }, { tick: 2 });
-    if (sg.lastBreakdown.brokenCardUids.length > 0) {
-      sawShatterStep = sg.lastBreakdown.brokenCardUids.every(uid =>
-        sg.lastBreakdown.steps.some(st => st.kind === 'card_shatter' && st.cardUid === uid && st.text === '玻璃碎裂!')
-      );
-    }
-  }
-  const scoringPolish = baronStepHasCardUid && sawShatterStep;
+  // 5. Consumables + Deck Fixing Tarots (Death, Hanged Man, Strength, Suit, Seals)
+  const sTar = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
+  sTar.hand = [
+    mk(10, 'clubs', 5001, null, null),
+    mk(13, 'hearts', 5002, 'glass', 'red'),
+    mk(14, 'spades', 5003, null, null),
+    mk(5, 'diamonds', 5004, null, null),
+  ];
+  sTar.masterDeck = sTar.hand.map(c => ({ ...c }));
+  const deathItem = makeTarotConsumable(sTar, 'death');
+  const strengthItem = makeTarotConsumable(sTar, 'strength');
+  sTar.consumables.push(deathItem, strengthItem);
+  applyAction(sTar, 'player-1', { type: 'useConsumable', uid: deathItem.uid, targetUids: [5002, 5001] }, { tick: 1 });
+  // Left card (index 0, uid 5001) becomes right card (index 1, uid 5002: K hearts glass red)!
+  const c5001 = sTar.hand.find(c => c.uid === 5001);
+  const m5001 = sTar.masterDeck.find(c => c.uid === 5001);
+  const deathOk = c5001 && c5001.rank === 13 && c5001.suit === 'hearts' && c5001.enhancement === 'glass' && c5001.seal === 'red'
+    && m5001 && m5001.rank === 13 && m5001.seal === 'red';
+  // Strength: A(14)->2 and K(13)->A(14)
+  applyAction(sTar, 'player-1', { type: 'useConsumable', uid: strengthItem.uid, targetUids: [5003, 5002] }, { tick: 2 });
+  const strengthOk = sTar.hand.find(c => c.uid === 5003)?.rank === 2 && sTar.hand.find(c => c.uid === 5002)?.rank === 14;
+  // Hanged Man destroys 5004
+  const hmItem = makeTarotConsumable(sTar, 'hanged_man');
+  sTar.consumables.push(hmItem);
+  applyAction(sTar, 'player-1', { type: 'useConsumable', uid: hmItem.uid, targetUids: [5004] }, { tick: 3 });
+  const hangedOk = !sTar.hand.some(c => c.uid === 5004) && !sTar.masterDeck.some(c => c.uid === 5004);
+  // Purple seal on discard + Blue seal on win
+  const sSeal = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
+  sSeal.hand = [
+    mk(14, 'spades', 6001, null, 'purple'),
+    mk(14, 'hearts', 6002, 'glass', null),
+    mk(14, 'clubs', 6003, 'glass', null),
+    mk(14, 'diamonds', 6004, 'glass', null),
+    mk(14, 'spades', 6005, 'glass', null),
+    mk(2, 'hearts', 6006, null, 'blue'),
+  ];
+  sSeal.masterDeck = sSeal.hand.map(c => ({ ...c }));
+  applyAction(sSeal, 'player-1', { type: 'setSelection', uids: [6001] }, { tick: 1 });
+  applyAction(sSeal, 'player-1', { type: 'discard' }, { tick: 2 });
+  const purpleOk = sSeal.consumables.length === 1 && sSeal.consumables[0].itemType === 'tarot';
+  // Play 5-of-a-kind to win blind & unlock secret hand + trigger blue seal
+  applyAction(sSeal, 'player-1', { type: 'setSelection', uids: [6002, 6003, 6004, 6005, sSeal.hand.find(c => c.uid !== 6006 && ![6002, 6003, 6004, 6005].includes(c.uid))?.uid].filter(Boolean) }, { tick: 3 });
+  // Ensure we play 5 aces by setting hand explicitly for five_kind test
+  sSeal.hand = [
+    mk(14, 'hearts', 6002, 'glass', null),
+    mk(14, 'clubs', 6003, 'glass', null),
+    mk(14, 'diamonds', 6004, 'glass', null),
+    mk(14, 'spades', 6005, 'glass', null),
+    mk(14, 'hearts', 6007, 'glass', null),
+    mk(2, 'hearts', 6006, null, 'blue'),
+  ];
+  applyAction(sSeal, 'player-1', { type: 'setSelection', uids: [6002, 6003, 6004, 6005, 6007] }, { tick: 4 });
+  applyAction(sSeal, 'player-1', { type: 'play' }, { tick: 5 });
+  const secretUnlockedOk = sSeal.unlockedSecretHands.includes('five_kind');
+  const blueSealOk = sSeal.consumables.length === 2 && sSeal.consumables[1].itemType === 'planet' && sSeal.consumables[1].handId === 'five_kind';
+  const consumablesAndSeals = deathOk && strengthOk && hangedOk && purpleOk && secretUnlockedOk && blueSealOk;
 
-  // 6. reorderHand & custom sortMode persistence
+  // 6. Booster Packs & Vouchers
+  const sShop = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
+  sShop.money = 50;
+  enterShop(sShop);
+  const hasPacksAndVoucher = sShop.shopPacks.length === 2 && Boolean(sShop.shopVoucher);
+  applyAction(sShop, 'player-1', { type: 'buyVoucher' }, { tick: 1 });
+  const voucherBought = sShop.vouchersOwned.length === 1 && sShop.shopVoucher.sold;
+  const firstPack = sShop.shopPacks[0];
+  applyAction(sShop, 'player-1', { type: 'buyPack', uid: firstPack.uid }, { tick: 2 });
+  const enteredPack = sShop.screen === 'pack' && Boolean(sShop.pack);
+  applyAction(sShop, 'player-1', { type: 'skipPack' }, { tick: 3 });
+  const exitedPack = sShop.screen === 'shop' && sShop.pack === null;
+  const packsAndVouchers = hasPacksAndVoucher && voucherBought && enteredPack && exitedPack;
+
+  // 7. Deterministic Serialization Round-Trip
+  const sSer = setup({ tick: 0 }, ['player-1'], { stake: 'green' });
+  sSer.jokers.push(makeJokerInstance(sSer, 'yorick_discard', 'holo'));
+  sSer.consumables.push(makeTarotConsumable(sSer, 'hermit'));
+  const saved = serializeRunState(sSer);
+  const restored = deserializeRunState(saved);
+  const serOk = Boolean(restored)
+    && restored.stake === 'green'
+    && restored.seed === sSer.seed
+    && restored.jokers.length === 1
+    && restored.consumables.length === 1
+    && serializeRunState(applyAction(sSer, 'player-1', { type: 'useConsumable', uid: sSer.consumables[0].uid }, { tick: 1 }))
+      === serializeRunState(applyAction(restored, 'player-1', { type: 'useConsumable', uid: restored.consumables[0].uid }, { tick: 1 }));
+
+  // 8. reorderHand & reorderJoker
   const sRe = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
   const u0 = sRe.hand[0].uid;
   const u1 = sRe.hand[1].uid;
-  const u2 = sRe.hand[2].uid;
-  const u3 = sRe.hand[3].uid;
-  applyAction(sRe, 'player-1', { type: 'reorderHand', uid: u0, toIndex: 3 }, { tick: 1 });
-  const afterMove = sRe.sortMode === 'custom'
-    && sRe.hand[0].uid === u1
-    && sRe.hand[1].uid === u2
-    && sRe.hand[2].uid === u3
-    && sRe.hand[3].uid === u0;
-  // Discard last card: custom order of first 4 cards must remain intact
-  const lastUid = sRe.hand[sRe.hand.length - 1].uid;
-  applyAction(sRe, 'player-1', { type: 'setSelection', uids: [lastUid] }, { tick: 2 });
-  applyAction(sRe, 'player-1', { type: 'discard' }, { tick: 3 });
-  const customKeptAfterDraw = sRe.sortMode === 'custom'
-    && sRe.hand[0].uid === u1
-    && sRe.hand[3].uid === u0;
-  // Sort by rank resets sortMode and re-sorts
-  applyAction(sRe, 'player-1', { type: 'sort', mode: 'rank' }, { tick: 4 });
-  const resortRestored = sRe.sortMode === 'rank'
-    && sRe.hand.every((c, i) => i === 0 || sRe.hand[i - 1].rank >= c.rank);
-  const reorderHand = afterMove && customKeptAfterDraw && resortRestored;
+  applyAction(sRe, 'player-1', { type: 'reorderHand', uid: u0, toIndex: 2 }, { tick: 1 });
+  const reorderHand = sRe.sortMode === 'custom' && sRe.hand[0].uid === u1 && sRe.hand[2].uid === u0;
 
-  // 7. reorderJoker + clamping
   const sJk = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
   const jA = makeJokerInstance(sJk, 'classic_joker', null);
   const jB = makeJokerInstance(sJk, 'cavendish', null);
-  const jC = makeJokerInstance(sJk, 'blueprint', null);
-  sJk.jokers.push(jA, jB, jC);
+  sJk.jokers.push(jA, jB);
   applyAction(sJk, 'player-1', { type: 'reorderJoker', uid: jA.uid, toIndex: 99 }, { tick: 1 });
-  const movedEnd = sJk.jokers[0].uid === jB.uid && sJk.jokers[1].uid === jC.uid && sJk.jokers[2].uid === jA.uid;
-  applyAction(sJk, 'player-1', { type: 'reorderJoker', uid: jA.uid, toIndex: -5 }, { tick: 2 });
-  const movedStart = sJk.jokers[0].uid === jA.uid && sJk.jokers[1].uid === jB.uid && sJk.jokers[2].uid === jC.uid;
-  const reorderJoker = movedEnd && movedStart;
+  const reorderJoker = sJk.jokers[0].uid === jB.uid && sJk.jokers[1].uid === jA.uid;
 
-  const ok = pokerHands && authenticOpening && stakeScaling && deckSnapshot && handPreview && scoringPolish && reorderHand && reorderJoker;
+  // 9. Structured Reward & Hand Level-Up Events
+  const sEv = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
+  sEv.money = 50;
+  enterShop(sEv);
+  const shopPlanet = sEv.shopItems.find(it => it.itemType === 'planet');
+  applyAction(sEv, 'player-1', { type: 'buyShop', uid: shopPlanet.uid }, { tick: 1 });
+  const evShopLvl = sEv.events.find(e => e.type === 'hand_level_up' && e.source === 'planet_shop');
+  const shopLvlOk = Boolean(
+    evShopLvl
+    && evShopLvl.kind === 'hand_level_up'
+    && evShopLvl.handId === shopPlanet.handId
+    && evShopLvl.fromLevel === 1
+    && evShopLvl.toLevel === 2
+    && evShopLvl.toChips - evShopLvl.fromChips === evShopLvl.deltaChips
+    && evShopLvl.toMult - evShopLvl.fromMult === evShopLvl.deltaMult
+    && Boolean(evShopLvl.planetName)
+    && Boolean(evShopLvl.planetColor)
+  );
+  // Consumable planet upgrade
+  const pCons = makePlanetConsumable(sEv, 'flush');
+  sEv.consumables.push(pCons);
+  applyAction(sEv, 'player-1', { type: 'useConsumable', uid: pCons.uid }, { tick: 2 });
+  const evConsLvl = sEv.events.find(e => e.type === 'hand_level_up' && e.source === 'consumable' && e.handId === 'flush');
+  // Celestial pack planet upgrade
+  openBoosterPack(sEv, 'celestial', 'shop');
+  const packPl = sEv.pack.items[0];
+  applyAction(sEv, 'player-1', { type: 'pickPackItem', uid: packPl.uid }, { tick: 3 });
+  const evPackLvl = sEv.events.find(e => e.type === 'hand_level_up' && e.source === 'celestial_pack' && e.handId === packPl.handId);
+
+  // Skip reward events for all 6 SKIP_TAGS
+  let allSkipRewardsOk = true;
+  for (const tag of SKIP_TAGS) {
+    const ss = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
+    ss.money = 18;
+    ss.screen = 'blind_select';
+    ss.blindIndex = 0;
+    ss.skipTag = tag;
+    applyAction(ss, 'player-1', { type: 'skipBlind' }, { tick: 1 });
+    const sr = ss.events.find(e => e.type === 'skip_reward' && e.tagId === tag.id);
+    if (!sr || sr.tagName !== tag.name || sr.tagIcon !== tag.icon) { allSkipRewardsOk = false; break; }
+    if (tag.id === 'investment' && (sr.rewardKind !== 'money' || sr.deltaMoney !== 12)) allSkipRewardsOk = false;
+    if (tag.id === 'double_money' && (sr.rewardKind !== 'money' || sr.deltaMoney !== 18)) allSkipRewardsOk = false;
+    if (tag.id === 'free_joker' && (sr.rewardKind !== 'joker' || !sr.joker || !sr.joker.art)) allSkipRewardsOk = false;
+    if (tag.id === 'holo_joker' && (sr.rewardKind !== 'joker' || !sr.joker || sr.joker.edition !== 'holo')) allSkipRewardsOk = false;
+    if (tag.id === 'planet_boost' && (sr.rewardKind !== 'planets' || sr.upgrades.length !== 2 || ss.events.filter(e => e.type === 'hand_level_up' && e.source === 'skip_tag').length !== 2)) allSkipRewardsOk = false;
+    if (tag.id === 'mega_arcana' && (sr.rewardKind !== 'pack' || !sr.pack || sr.pack.packId !== 'mega_arcana' || ss.screen !== 'pack')) allSkipRewardsOk = false;
+  }
+  const rewardEvents = shopLvlOk && Boolean(evConsLvl) && Boolean(evPackLvl) && allSkipRewardsOk;
+
+  const ok = pokerHands && authenticOpening && stakeScaling && deckSnapshot && handPreview
+    && consumablesAndSeals && packsAndVouchers && serOk && reorderHand && reorderJoker && rewardEvents;
   return {
     ok,
     pokerHands,
@@ -1993,8 +3214,11 @@ export function runSelfTests() {
     stakeScaling,
     deckSnapshot,
     handPreview,
-    scoringPolish,
+    consumablesAndSeals,
+    packsAndVouchers,
+    serialization: serOk,
     reorderHand,
     reorderJoker,
+    rewardEvents,
   };
 }

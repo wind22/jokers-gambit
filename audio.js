@@ -21,6 +21,7 @@ export class BalatroAudio {
     this._noiseBuffer = null;
     this._lastHoverTs = 0;
     this._lastOdometerTs = 0;
+    this._duckTimer = null;
 
     // Continuous fire crackle/roar bed state
     this._fireLevel = 0;
@@ -675,8 +676,26 @@ export class BalatroAudio {
     });
   }
 
+  _duckBgm(durationMs = 420, targetGain = 0.12) {
+    if (!this.ctx || !this.bgmGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    try {
+      this.bgmGain.gain.cancelScheduledValues(now);
+      this.bgmGain.gain.setTargetAtTime(targetGain, now, 0.025);
+      if (this._duckTimer !== null) clearTimeout(this._duckTimer);
+      this._duckTimer = setTimeout(() => {
+        this._duckTimer = null;
+        if (!this.ctx || !this.bgmGain) return;
+        this.bgmGain.gain.setTargetAtTime(0.24, this.ctx.currentTime, 0.14);
+      }, durationMs);
+    } catch {
+      // Ignore gain scheduling errors
+    }
+  }
+
   playXMult(stepIdx = 0, multVal = 2, pan = 0) {
     this.unlock();
+    this._duckBgm(360, 0.13);
     const stepSemi = Math.min(Math.max(stepIdx, 0), 12) * 0.85;
     const valBoost = Math.min(6, Math.log2(Math.max(1.2, Number(multVal) || 2)) * 2.0);
     const ratio = Math.pow(2, (stepSemi + valBoost) / 12);
@@ -787,6 +806,7 @@ export class BalatroAudio {
 
   playScoreSlam(big = false, overkill = false) {
     this.unlock();
+    if (big || overkill) this._duckBgm(overkill ? 680 : 480, overkill ? 0.1 : 0.14);
     const punchFreq = overkill ? 135 : big ? 160 : 210;
     const punchVol = overkill ? 0.42 : big ? 0.34 : 0.27;
     // Dramatic impact slam
@@ -1041,6 +1061,7 @@ export class BalatroAudio {
 
   playLoss() {
     this.unlock();
+    this._duckBgm(750, 0.09);
     [392, 349.23, 311.13, 246.94].forEach((f, i) => {
       this._playOsc({
         type: 'sawtooth',
@@ -1052,6 +1073,342 @@ export class BalatroAudio {
         filterType: 'lowpass',
         filterFreqStart: 1200,
         filterFreqEnd: 420,
+        jitter: false,
+      });
+    });
+  }
+
+  // ===== Retrigger, Tarot, Booster Pack, Voucher & Seal Foley =====
+
+  playRetrigger(stepIdx = 0, pan = 0) {
+    this.unlock();
+    const semi = Math.min(Math.max(stepIdx, 0), 14);
+    const ratio = Math.pow(2, semi / 12);
+    const f = 660 * ratio;
+    // Double crystalline echo shimmer
+    this._playOsc({
+      type: 'triangle',
+      freqStart: f,
+      freqEnd: f * 1.18,
+      dur: 0.085,
+      vol: 0.19,
+      attack: 0.002,
+      pan: clamp(pan - 0.1, -0.35, 0.35),
+    });
+    this._playOsc({
+      type: 'sine',
+      freqStart: f * 1.5,
+      freqEnd: f * 1.75,
+      dur: 0.11,
+      vol: 0.14,
+      delay: 0.042,
+      attack: 0.003,
+      pan: clamp(pan + 0.12, -0.35, 0.35),
+    });
+  }
+
+  playSealGold(pan = 0) {
+    this.unlock();
+    this._playOsc({ type: 'sine', freqStart: 1174.66, freqEnd: 1318.51, dur: 0.07, vol: 0.2, pan, jitter: false });
+    this._playOsc({ type: 'triangle', freqStart: 1567.98, dur: 0.14, vol: 0.22, delay: 0.055, pan, jitter: false });
+  }
+
+  playTarotUse(kind = 'enhance') {
+    this.unlock();
+    this._duckBgm(380, 0.14);
+    if (kind === 'destroy') {
+      // Crisp arcane slice + crumble
+      this._playNoise({ dur: 0.14, vol: 0.2, filterType: 'bandpass', freqStart: 2800, freqEnd: 650, q: 1.5 });
+      this._playOsc({ type: 'sawtooth', freqStart: 320, freqEnd: 110, dur: 0.18, vol: 0.16, filterType: 'lowpass', filterFreqStart: 1600, filterFreqEnd: 340 });
+      return;
+    }
+    const notes = kind === 'planet'
+      ? [392.0, 493.88, 587.33, 783.99, 1174.66]
+      : [440.0, 554.37, 659.25, 880.0];
+    notes.forEach((f, i) => {
+      this._playOsc({
+        type: i % 2 === 0 ? 'triangle' : 'sine',
+        freqStart: f,
+        freqEnd: f * 1.015,
+        dur: 0.22,
+        vol: 0.16,
+        delay: i * 0.045,
+        attack: 0.006,
+        pan: -0.2 + i * 0.1,
+        jitter: false,
+      });
+    });
+  }
+
+  playPackOpen() {
+    this.unlock();
+    this._duckBgm(460, 0.13);
+    // Foil wrapper tear noise
+    this._playNoise({
+      dur: 0.16,
+      vol: 0.22,
+      attack: 0.008,
+      filterType: 'bandpass',
+      freqStart: 1800,
+      freqEnd: 4200,
+      q: 1.3,
+    });
+    // Celebratory reveal shimmer chord
+    const notes = [392.0, 523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => {
+      this._playOsc({
+        type: i >= 3 ? 'sine' : 'triangle',
+        freqStart: f,
+        freqEnd: f * 1.012,
+        dur: 0.28,
+        vol: 0.15,
+        delay: 0.06 + i * 0.036,
+        attack: 0.006,
+        pan: -0.24 + i * 0.12,
+        jitter: false,
+      });
+    });
+  }
+
+  playVoucherBuy() {
+    this.unlock();
+    this._duckBgm(450, 0.13);
+    // Crisp stamp thump + golden triad
+    this._playOsc({ type: 'sine', freqStart: 170, freqEnd: 65, dur: 0.12, vol: 0.28, jitter: false });
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      this._playOsc({
+        type: 'triangle',
+        freqStart: f,
+        dur: 0.24,
+        vol: 0.18,
+        delay: 0.04 + i * 0.05,
+        pan: -0.18 + i * 0.12,
+        jitter: false,
+      });
+    });
+  }
+
+  playSpeedToggle(speed = 1) {
+    this.unlock();
+    const f = speed >= 3 ? 920 : speed >= 2 ? 740 : 560;
+    this._playOsc({ type: 'triangle', freqStart: f, freqEnd: f * 1.15, dur: 0.048, vol: 0.15, attack: 0.002 });
+  }
+
+  // ===== Dedicated Planet Level-Up & Skip-Blind Reward SFX =====
+
+  playPlanetLevelUp(comboIdx = 0) {
+    this.unlock();
+    this._duckBgm(680, 0.11);
+    const semi = Math.min(Math.max(comboIdx, 0), 4) * 2;
+    const ratio = Math.pow(2, semi / 12);
+
+    // Warm cosmic sub-shimmer pad
+    this._playOsc({
+      type: 'sine',
+      freqStart: 261.63 * ratio,
+      freqEnd: 293.66 * ratio,
+      dur: 0.55,
+      vol: 0.14,
+      attack: 0.04,
+      jitter: false,
+    });
+
+    // Ascending celestial harp / stardust arpeggio
+    const arp = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+    arp.forEach((f, i) => {
+      const delay = i * 0.052;
+      const pan = -0.26 + (i / (arp.length - 1)) * 0.52;
+      this._playOsc({
+        type: i >= 4 ? 'sine' : 'triangle',
+        freqStart: f * ratio,
+        freqEnd: f * ratio * 1.012,
+        dur: 0.34,
+        vol: 0.16 + (i === arp.length - 1 ? 0.06 : 0),
+        delay,
+        attack: 0.004,
+        pan,
+        jitter: false,
+      });
+    });
+
+    // Crisp glockenspiel chime chord at apex
+    const chord = [1046.5, 1318.51, 1567.98];
+    chord.forEach((f, i) => {
+      this._playOsc({
+        type: 'sine',
+        freqStart: f * ratio,
+        dur: 0.42,
+        vol: 0.12,
+        delay: 0.32 + i * 0.015,
+        attack: 0.003,
+        pan: (i - 1) * 0.18,
+        jitter: false,
+      });
+    });
+  }
+
+  playStatStepUp(isMult = false) {
+    if (!this._canPlay()) return;
+    const base = isMult ? 783.99 : 659.25;
+    this._playOsc({
+      type: 'triangle',
+      freqStart: base,
+      freqEnd: base * 1.25,
+      dur: 0.11,
+      vol: 0.16,
+      attack: 0.003,
+      jitter: false,
+    });
+    this._playOsc({
+      type: 'sine',
+      freqStart: base * 2,
+      dur: 0.09,
+      vol: 0.08,
+      delay: 0.015,
+      attack: 0.002,
+      jitter: false,
+    });
+  }
+
+  playSkipTagBurst() {
+    this.unlock();
+    this._duckBgm(520, 0.12);
+    // Crisp energetic burst + brassy fanfare stab
+    this._playNoise({
+      dur: 0.11,
+      vol: 0.16,
+      attack: 0.004,
+      filterType: 'bandpass',
+      freqStart: 1200,
+      freqEnd: 3200,
+      q: 1.5,
+    });
+    this._playOsc({ type: 'sine', freqStart: 160, freqEnd: 68, dur: 0.14, vol: 0.28, jitter: false });
+    [392.0, 493.88, 587.33, 783.99].forEach((f, i) => {
+      this._playOsc({
+        type: 'triangle',
+        freqStart: f,
+        freqEnd: f * 1.01,
+        dur: 0.22,
+        vol: 0.15,
+        delay: 0.025 + i * 0.032,
+        pan: -0.2 + i * 0.13,
+        jitter: false,
+      });
+    });
+  }
+
+  playSkipMoneyCascade(deltaMoney = 12) {
+    this.unlock();
+    this._duckBgm(620, 0.12);
+    const coins = clamp(Math.round(4 + deltaMoney / 4), 4, 10);
+    for (let i = 0; i < coins; i++) {
+      const delay = i * 0.055;
+      const f = 987.77 * Math.pow(2, (i % 5) / 12);
+      const pan = -0.25 + (i / Math.max(1, coins - 1)) * 0.5;
+      this._playOsc({
+        type: 'sine',
+        freqStart: f,
+        freqEnd: f * 1.04,
+        dur: 0.09,
+        vol: 0.16,
+        delay,
+        attack: 0.002,
+        pan,
+      });
+      this._playOsc({
+        type: 'triangle',
+        freqStart: f * 1.5,
+        dur: 0.065,
+        vol: 0.09,
+        delay: delay + 0.014,
+        attack: 0.002,
+        pan,
+      });
+    }
+    // Bright cash-register bell finish
+    this._playOsc({
+      type: 'sine',
+      freqStart: 2093.0,
+      dur: 0.34,
+      vol: 0.16,
+      delay: coins * 0.055 + 0.03,
+      attack: 0.002,
+      jitter: false,
+    });
+  }
+
+  playSkipJokerAcquire(isHolo = false) {
+    this.unlock();
+    this._duckBgm(680, 0.11);
+    // Deep velvet sub impact
+    this._playOsc({ type: 'sine', freqStart: 130.81, freqEnd: 65.41, dur: 0.26, vol: 0.3, jitter: false });
+    // Prestigious Lydian reveal chord
+    const notes = isHolo
+      ? [523.25, 659.25, 739.99, 987.77, 1318.51, 1567.98]
+      : [440.0, 554.37, 659.25, 880.0, 1108.73];
+    notes.forEach((f, i) => {
+      this._playOsc({
+        type: i >= 3 ? 'sine' : 'triangle',
+        freqStart: f,
+        freqEnd: f * 1.015,
+        dur: 0.38,
+        vol: 0.16,
+        delay: 0.04 + i * 0.048,
+        attack: 0.005,
+        pan: -0.24 + (i / Math.max(1, notes.length - 1)) * 0.48,
+        jitter: false,
+      });
+    });
+  }
+
+  playCashoutLineTick(idx = 0) {
+    if (!this._canPlay()) return;
+    const semi = Math.min(Math.max(idx, 0), 8) * 1.5;
+    const f = 783.99 * Math.pow(2, semi / 12);
+    const pan = -0.16 + Math.min(idx, 5) * 0.06;
+    this._playOsc({ type: 'triangle', freqStart: f, freqEnd: f * 1.05, dur: 0.085, vol: 0.14, attack: 0.002, pan });
+    this._playOsc({ type: 'sine', freqStart: f * 2, dur: 0.075, vol: 0.07, delay: 0.012, attack: 0.002, pan });
+  }
+
+  playCashRegister() {
+    this.unlock();
+    this._duckBgm(520, 0.13);
+    // Crisp metallic drawer snap + bright dual cash-register bell + coin scatter
+    this._playNoise({ dur: 0.045, vol: 0.16, filterType: 'bandpass', freqStart: 2200, freqEnd: 1100, q: 2.2 });
+    this._playOsc({ type: 'sine', freqStart: 1318.51, dur: 0.24, vol: 0.2, delay: 0.02, jitter: false });
+    this._playOsc({ type: 'sine', freqStart: 1975.53, dur: 0.34, vol: 0.22, delay: 0.065, jitter: false });
+    [1046.5, 1318.51, 1567.98, 2093.0].forEach((f, i) => {
+      this._playOsc({
+        type: 'triangle',
+        freqStart: f,
+        dur: 0.14,
+        vol: 0.12,
+        delay: 0.08 + i * 0.038,
+        pan: -0.2 + i * 0.14,
+        jitter: false,
+      });
+    });
+  }
+
+  playSkinSwitch(skinId = 'classic') {
+    this.unlock();
+    const notes =
+      skinId === 'dwarf_bunny'
+        ? [587.33, 739.99, 880.0, 1174.66] // Warm D-major sparkle
+        : skinId === 'ragdoll_cat'
+          ? [523.25, 659.25, 783.99, 1318.51] // Ethereal Cmaj9 shimmer
+          : [440.0, 554.37, 659.25, 880.0];
+    notes.forEach((f, i) => {
+      this._playOsc({
+        type: i >= 2 ? 'sine' : 'triangle',
+        freqStart: f,
+        freqEnd: f * 1.02,
+        dur: 0.2,
+        vol: 0.13,
+        delay: i * 0.036,
+        attack: 0.004,
+        pan: -0.18 + i * 0.12,
         jitter: false,
       });
     });

@@ -1308,7 +1308,22 @@ export function validateAction(state, playerId, action) {
     case 'sort':
       return hasActiveHand && (action.mode === 'rank' || action.mode === 'suit');
     case 'reorderHand':
-      return hasActiveHand && typeof action.uid === 'number' && Number.isFinite(action.toIndex);
+      return hasActiveHand
+        && (typeof action.uid === 'number' || Number.isFinite(action.fromIndex))
+        && Number.isFinite(action.toIndex);
+    case 'swapHandCards': {
+      if (!hasActiveHand) return false;
+      const hand = getActiveHand(state);
+      const uA = typeof action.uidA === 'number' ? action.uidA : state.selectedUids[0];
+      const uB = typeof action.uidB === 'number' ? action.uidB : state.selectedUids[1];
+      return typeof uA === 'number' && typeof uB === 'number' && uA !== uB
+        && hand.some(c => c.uid === uA) && hand.some(c => c.uid === uB);
+    }
+    case 'shiftSelectedHand': {
+      if (!hasActiveHand || (action.dir !== -1 && action.dir !== 1)) return false;
+      const targets = Array.isArray(action.uids) ? action.uids : state.selectedUids;
+      return Array.isArray(targets) && targets.length > 0;
+    }
     case 'play':
       return state.screen === 'blind' && state.handsLeft > 0 && state.selectedUids.length >= 1 && state.selectedUids.length <= config.maxSelect;
     case 'discard':
@@ -1854,16 +1869,67 @@ export function applyAction(state, playerId, action, ctx) {
 
     if (action.type === 'reorderHand') {
       const hand = getActiveHand(state);
-      if (!hand) return state;
-      const fromIdx = hand.findIndex(c => c.uid === action.uid);
-      if (fromIdx >= 0 && hand.length > 0) {
+      if (!hand || hand.length === 0) return state;
+      const fromIdx = typeof action.uid === 'number'
+        ? hand.findIndex(c => c.uid === action.uid)
+        : Math.max(0, Math.min(hand.length - 1, Math.round(action.fromIndex)));
+      if (fromIdx >= 0 && fromIdx < hand.length) {
         const toIdx = Math.max(0, Math.min(hand.length - 1, Math.round(action.toIndex)));
         state.sortMode = 'custom';
         if (fromIdx !== toIdx) {
           const [card] = hand.splice(fromIdx, 1);
           hand.splice(toIdx, 0, card);
-          pushEvent(state, 'reorder_hand', { uid: action.uid, fromIndex: fromIdx, toIndex: toIdx });
+          pushEvent(state, 'reorder_hand', { uid: card.uid, fromIndex: fromIdx, toIndex: toIdx });
         }
+      }
+      return state;
+    }
+
+    if (action.type === 'swapHandCards') {
+      const hand = getActiveHand(state);
+      if (!hand || hand.length < 2) return state;
+      const uA = typeof action.uidA === 'number' ? action.uidA : state.selectedUids[0];
+      const uB = typeof action.uidB === 'number' ? action.uidB : state.selectedUids[1];
+      const idxA = hand.findIndex(c => c.uid === uA);
+      const idxB = hand.findIndex(c => c.uid === uB);
+      if (idxA >= 0 && idxB >= 0 && idxA !== idxB) {
+        const tmp = hand[idxA];
+        hand[idxA] = hand[idxB];
+        hand[idxB] = tmp;
+        state.sortMode = 'custom';
+        pushEvent(state, 'reorder_hand', { mode: 'swap', uidA: uA, uidB: uB, indexA: idxA, indexB: idxB });
+      }
+      return state;
+    }
+
+    if (action.type === 'shiftSelectedHand') {
+      const hand = getActiveHand(state);
+      if (!hand || hand.length < 2) return state;
+      const targets = Array.isArray(action.uids) ? action.uids : state.selectedUids;
+      const selSet = new Set(targets);
+      let moved = false;
+      if (action.dir === -1) {
+        for (let i = 1; i < hand.length; i++) {
+          if (selSet.has(hand[i].uid) && !selSet.has(hand[i - 1].uid)) {
+            const tmp = hand[i - 1];
+            hand[i - 1] = hand[i];
+            hand[i] = tmp;
+            moved = true;
+          }
+        }
+      } else if (action.dir === 1) {
+        for (let i = hand.length - 2; i >= 0; i--) {
+          if (selSet.has(hand[i].uid) && !selSet.has(hand[i + 1].uid)) {
+            const tmp = hand[i + 1];
+            hand[i + 1] = hand[i];
+            hand[i] = tmp;
+            moved = true;
+          }
+        }
+      }
+      if (moved) {
+        state.sortMode = 'custom';
+        pushEvent(state, 'reorder_hand', { mode: 'shift', dir: action.dir, uids: [...selSet] });
       }
       return state;
     }
@@ -3337,8 +3403,43 @@ export function runSelfTests() {
     if (!bossMinAnte) break;
   }
 
+  // 12. Selected-card reorder, swapHandCards, shiftSelectedHand in both blind & pack + Death visual order
+  const sOrd = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
+  const c0 = sOrd.hand[0].uid;
+  const c1 = sOrd.hand[1].uid;
+  const c2 = sOrd.hand[2].uid;
+  applyAction(sOrd, 'player-1', { type: 'setSelection', uids: [c0, c2] }, { tick: 1 });
+  applyAction(sOrd, 'player-1', { type: 'swapHandCards' }, { tick: 2 });
+  const blindSwapOk = sOrd.sortMode === 'custom'
+    && sOrd.hand[0].uid === c2 && sOrd.hand[2].uid === c0
+    && sOrd.selectedUids.includes(c0) && sOrd.selectedUids.includes(c2);
+  applyAction(sOrd, 'player-1', { type: 'shiftSelectedHand', dir: 1 }, { tick: 3 });
+  const blindShiftOk = sOrd.hand[1].uid === c2 && sOrd.hand[3].uid === c0
+    && sOrd.selectedUids.length === 2;
+  // Open Arcana pack with Death tarot and swap selected cards before casting Death
+  openBoosterPack(sOrd, 'arcana', 'shop');
+  const pkLeft = { rank: 3, suit: 'clubs', uid: 7701, enhancement: null, seal: null };
+  const pkRight = { rank: 14, suit: 'hearts', uid: 7702, enhancement: 'glass', seal: 'red' };
+  sOrd.masterDeck.push({ ...pkLeft }, { ...pkRight });
+  sOrd.pack.hand = [pkLeft, pkRight, ...sOrd.pack.hand.slice(0, 2)];
+  sOrd.pack.items[0] = {
+    uid: 7799, itemType: 'tarot', tarotId: 'death', kind: 'death',
+    minTargets: 2, maxTargets: 2, name: '死神', rarity: '塔罗', icon: '💀', badge: '💀', accent: '#e11d48', desc: '', picked: false,
+  };
+  applyAction(sOrd, 'player-1', { type: 'setSelection', uids: [7701, 7702] }, { tick: 4 });
+  // Swap so 7702 (A hearts glass red) is now LEFT and 7701 (3 clubs) is RIGHT!
+  applyAction(sOrd, 'player-1', { type: 'swapHandCards', uidA: 7701, uidB: 7702 }, { tick: 5 });
+  const packSwapped = sOrd.pack.hand[0].uid === 7702 && sOrd.pack.hand[1].uid === 7701 && sOrd.selectedUids.length === 2;
+  // Also test reorderHand by fromIndex/toIndex back so 7701 is left and 7702 is right, then cast Death!
+  applyAction(sOrd, 'player-1', { type: 'reorderHand', fromIndex: 1, toIndex: 0 }, { tick: 6 });
+  const packReordered = sOrd.pack.hand[0].uid === 7701 && sOrd.pack.hand[1].uid === 7702 && sOrd.selectedUids.length === 2;
+  applyAction(sOrd, 'player-1', { type: 'pickPackItem', uid: 7799 }, { tick: 7 });
+  const m7701 = sOrd.masterDeck.find(m => m.uid === 7701);
+  const packDeathSynced = Boolean(m7701 && m7701.rank === 14 && m7701.suit === 'hearts' && m7701.enhancement === 'glass' && m7701.seal === 'red');
+  const packAndSelectedReorder = blindSwapOk && blindShiftOk && packSwapped && packReordered && packDeathSynced;
+
   const ok = pokerHands && authenticOpening && stakeScaling && deckSnapshot && handPreview
-    && consumablesAndSeals && packsAndVouchers && serOk && reorderHand && reorderJoker && rewardEvents && seedIsolation && bossMinAnte;
+    && consumablesAndSeals && packsAndVouchers && serOk && reorderHand && reorderJoker && rewardEvents && seedIsolation && bossMinAnte && packAndSelectedReorder;
   return {
     ok,
     pokerHands,
@@ -3354,5 +3455,6 @@ export function runSelfTests() {
     rewardEvents,
     seedIsolation,
     bossMinAnte,
+    packAndSelectedReorder,
   };
 }

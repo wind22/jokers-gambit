@@ -591,6 +591,10 @@ const el = {
   packChoicesRow: document.getElementById('pack-choices-row'),
   packHandWrap: document.getElementById('pack-hand-wrap'),
   packHandTitle: document.getElementById('pack-hand-title'),
+  packReorderGroup: document.getElementById('pack-reorder-group'),
+  btnPackMoveLeft: document.getElementById('btn-pack-move-left'),
+  btnPackSwap: document.getElementById('btn-pack-swap'),
+  btnPackMoveRight: document.getElementById('btn-pack-move-right'),
   packHandSel: document.getElementById('pack-hand-sel'),
   packHandRow: document.getElementById('pack-hand-row'),
   btnSkipPack: document.getElementById('btn-skip-pack'),
@@ -598,6 +602,11 @@ const el = {
   blindSelectHeading: document.getElementById('blind-select-heading'),
   blindsRow: document.getElementById('blinds-row'),
   handArea: document.getElementById('hand-area'),
+  handReorderBar: document.getElementById('hand-reorder-bar'),
+  handDeathPreview: document.getElementById('hand-death-preview'),
+  btnHandMoveLeft: document.getElementById('btn-hand-move-left'),
+  btnHandSwap: document.getElementById('btn-hand-swap'),
+  btnHandMoveRight: document.getElementById('btn-hand-move-right'),
   handCardsRow: document.getElementById('hand-cards-row'),
   btnPlay: document.getElementById('btn-play'),
   btnDiscard: document.getElementById('btn-discard'),
@@ -623,6 +632,7 @@ const el = {
   infoOverlay: document.getElementById('info-overlay'),
   infoSeedPill: document.getElementById('info-seed-pill'),
   handTable: document.getElementById('hand-table'),
+  handPreviewPanel: document.getElementById('hand-preview-panel'),
   collectionOverlay: document.getElementById('collection-overlay'),
   collectionProgress: document.getElementById('collection-progress'),
   collectionStats: document.getElementById('collection-stats'),
@@ -814,13 +824,68 @@ function hideHoverTooltip() {
   el.hoverTooltip.classList.add('hidden');
 }
 
-// ===== Mouse & Touch Drag Batch-Selection for Hand Cards =====
+// ===== Unified Hand & Pack Pointer Controller (Batch Drag-Select + Selected-Card Drag-Reorder) =====
 const dragSelect = {
   active: false,
+  kind: 'batch_select', // 'batch_select' | 'selected_pending' | 'reorder'
   mode: 'select',
   visited: new Set(),
   pointerId: null,
+  containerEl: null,
+  screenScope: 'blind',
+  uid: null,
+  fromIdx: -1,
+  targetIdx: -1,
+  startX: 0,
+  startY: 0,
+  dragEl: null,
 };
+
+function getActiveHandList() {
+  if (state.screen === 'pack' && state.pack && Array.isArray(state.pack.hand)) {
+    return state.pack.hand;
+  }
+  return state.hand || [];
+}
+
+function formatCardShort(card) {
+  if (!card) return '';
+  return `${SUIT_SYMBOL[card.suit] || ''}${rankLabel(card.rank)}`;
+}
+
+function clearHandDropIndicators(container) {
+  if (!container) return;
+  container.querySelectorAll('.drop-left, .drop-right').forEach(n => n.classList.remove('drop-left', 'drop-right'));
+}
+
+function computeReorderDropIndex(container, clientX, clientY, dragUid) {
+  const allCards = Array.from(container.querySelectorAll('.playing-card'));
+  const others = allCards.filter(n => Number(n.dataset.uid) !== dragUid);
+  clearHandDropIndicators(container);
+  if (others.length === 0) return 0;
+
+  const rects = others.map(node => ({ node, r: node.getBoundingClientRect() }));
+  const minTop = Math.min(...rects.map(x => x.r.top));
+  const maxTop = Math.max(...rects.map(x => x.r.top));
+  const isMultiRow = (maxTop - minTop) > 40;
+
+  for (let i = 0; i < rects.length; i++) {
+    const { node, r } = rects[i];
+    const midX = r.left + r.width * 0.5;
+    if (isMultiRow) {
+      if (clientY < r.top - 6 || (clientY <= r.bottom + 6 && clientX < midX)) {
+        node.classList.add('drop-left');
+        return i;
+      }
+    } else if (clientX < midX) {
+      node.classList.add('drop-left');
+      return i;
+    }
+  }
+
+  rects[rects.length - 1].node.classList.add('drop-right');
+  return others.length;
+}
 
 function applyCardDragTarget(uid) {
   if (!Number.isFinite(uid) || dragSelect.visited.has(uid)) return;
@@ -836,40 +901,129 @@ function applyCardDragTarget(uid) {
   }
 }
 
-el.handCardsRow.addEventListener('pointerdown', (ev) => {
-  if ((ev.pointerType !== 'touch' && ev.button !== 0) || !ev.isPrimary || isAnimating || state.screen !== 'blind' || state.result) return;
+function startCardPointerSession(ev, containerEl, screenScope) {
+  if ((ev.pointerType !== 'touch' && ev.button !== 0) || !ev.isPrimary || isAnimating || state.result) return;
+  if (state.screen !== screenScope) return;
   const cardBtn = ev.target.closest('.playing-card');
+  const activeHand = getActiveHandList();
+
   dragSelect.active = true;
   dragSelect.visited.clear();
   dragSelect.pointerId = ev.pointerId;
+  dragSelect.containerEl = containerEl;
+  dragSelect.screenScope = screenScope;
+  dragSelect.startX = ev.clientX;
+  dragSelect.startY = ev.clientY;
+  dragSelect.dragEl = null;
+  dragSelect.uid = null;
+  dragSelect.fromIdx = -1;
+  dragSelect.targetIdx = -1;
 
   if (cardBtn && cardBtn.dataset.uid) {
     const uid = Number(cardBtn.dataset.uid);
     const wasSelected = state.selectedUids.includes(uid);
-    dragSelect.mode = wasSelected ? 'deselect' : 'select';
+
+    // Selected cards in main hand (and ANY card in Arcana pack hand) support drag-to-reorder on move >= 8px, or click-toggle on release!
+    if (wasSelected || screenScope === 'pack') {
+      dragSelect.kind = 'selected_pending';
+      dragSelect.uid = uid;
+      dragSelect.fromIdx = activeHand.findIndex(c => c.uid === uid);
+      dragSelect.targetIdx = dragSelect.fromIdx;
+      dragSelect.dragEl = cardBtn;
+      return;
+    }
+
+    // Unselected card in main hand: preserve instant Balatro batch-select swipe!
+    dragSelect.kind = 'batch_select';
+    dragSelect.mode = 'select';
     applyCardDragTarget(uid);
   } else {
+    dragSelect.kind = 'batch_select';
     dragSelect.mode = 'select';
   }
-});
+}
+
+el.handCardsRow.addEventListener('pointerdown', (ev) => startCardPointerSession(ev, el.handCardsRow, 'blind'));
+el.packHandRow.addEventListener('pointerdown', (ev) => startCardPointerSession(ev, el.packHandRow, 'pack'));
 
 window.addEventListener('pointermove', (ev) => {
-  if (!dragSelect.active || ev.pointerId !== dragSelect.pointerId || isAnimating || state.screen !== 'blind' || state.result) return;
+  if (!dragSelect.active || ev.pointerId !== dragSelect.pointerId || isAnimating || state.result) return;
+  if (state.screen !== dragSelect.screenScope) {
+    endDragSelect(true);
+    return;
+  }
+
+  if (dragSelect.kind === 'selected_pending') {
+    const dx = ev.clientX - dragSelect.startX;
+    const dy = ev.clientY - dragSelect.startY;
+    if (Math.hypot(dx, dy) >= 8) {
+      dragSelect.kind = 'reorder';
+      if (dragSelect.dragEl) {
+        dragSelect.dragEl.classList.add('is-reordering');
+      }
+    } else {
+      return;
+    }
+  }
+
+  if (dragSelect.kind === 'reorder') {
+    const dx = ev.clientX - dragSelect.startX;
+    const dy = Math.max(-44, Math.min(24, ev.clientY - dragSelect.startY));
+    if (dragSelect.dragEl) {
+      dragSelect.dragEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${(dy - 26).toFixed(1)}px, 0) scale(1.07)`;
+    }
+    dragSelect.targetIdx = computeReorderDropIndex(dragSelect.containerEl, ev.clientX, ev.clientY, dragSelect.uid);
+    return;
+  }
+
+  // Batch-select sweep on unselected cards in main hand
   const hit = document.elementFromPoint(ev.clientX, ev.clientY);
   const cardBtn = hit && hit.closest ? hit.closest('.playing-card') : null;
-  if (cardBtn && el.handCardsRow.contains(cardBtn) && cardBtn.dataset.uid) {
+  if (cardBtn && dragSelect.containerEl && dragSelect.containerEl.contains(cardBtn) && cardBtn.dataset.uid) {
     applyCardDragTarget(Number(cardBtn.dataset.uid));
   }
 });
 
-function endDragSelect() {
+function endDragSelect(cancelled = false) {
   if (!dragSelect.active) return;
+  const kind = dragSelect.kind;
+  const uid = dragSelect.uid;
+  const fromIdx = dragSelect.fromIdx;
+  const targetIdx = dragSelect.targetIdx;
+  const dragEl = dragSelect.dragEl;
+  const containerEl = dragSelect.containerEl;
+
   dragSelect.active = false;
   dragSelect.visited.clear();
   dragSelect.pointerId = null;
+  dragSelect.dragEl = null;
+  dragSelect.containerEl = null;
+  dragSelect.uid = null;
+
+  if (dragEl) {
+    dragEl.classList.remove('is-reordering');
+    dragEl.style.transform = '';
+  }
+  clearHandDropIndicators(containerEl);
+
+  if (cancelled || isAnimating || state.result) return;
+
+  if (kind === 'reorder' && Number.isFinite(uid)) {
+    const activeHand = getActiveHandList();
+    if (activeHand.length > 1 && targetIdx >= 0 && targetIdx !== fromIdx) {
+      const clampedTo = Math.max(0, Math.min(activeHand.length - 1, targetIdx));
+      audio.playReorderSnap(clampedTo < fromIdx ? -0.15 : 0.15);
+      dispatch({ type: 'reorderHand', uid, toIndex: clampedTo });
+    }
+  } else if (kind === 'selected_pending' && Number.isFinite(uid)) {
+    // Clean click without drag -> toggle selection!
+    const wasSelected = state.selectedUids.includes(uid);
+    dispatch({ type: 'toggleCard', uid });
+    audio.playSelect(!wasSelected, state.selectedUids.length);
+  }
 }
-window.addEventListener('pointerup', endDragSelect);
-window.addEventListener('pointercancel', endDragSelect);
+window.addEventListener('pointerup', () => endDragSelect(false));
+window.addEventListener('pointercancel', () => endDragSelect(true));
 
 el.handArea.addEventListener('contextmenu', (ev) => {
   if (state.screen === 'blind' && !isAnimating && state.selectedUids.length > 0) {
@@ -963,6 +1117,9 @@ function applyCardSkin(skinId, { announce = false } = {}) {
   renderTitleSkinSelector();
   if (!el.skinPopover.classList.contains('hidden')) {
     renderSkinPopoverContent();
+  }
+  if (el.infoOverlay && !el.infoOverlay.classList.contains('hidden')) {
+    renderHandInfoTable(activeInfoHandId);
   }
 
   if (announce) {
@@ -1464,7 +1621,7 @@ function renderJokers() {
   for (let i = state.jokers.length; i < maxJokers; i++) {
     const slot = document.createElement('div');
     slot.className = 'joker-slot-empty';
-    slot.textContent = '空槽';
+    slot.setAttribute('aria-hidden', 'true');
     el.jokerRack.appendChild(slot);
   }
 }
@@ -1534,16 +1691,15 @@ function renderConsumables() {
   for (let i = items.length; i < maxCons; i++) {
     const slot = document.createElement('div');
     slot.className = 'consumable-slot-empty';
-    slot.textContent = '空槽';
+    slot.setAttribute('aria-hidden', 'true');
     el.consumableRack.appendChild(slot);
   }
 
-  el.consumableHint.classList.toggle('ready', anyUsable);
-  el.consumableHint.textContent = anyUsable
-    ? '✨ 已高亮可用！点击施放'
-    : items.length > 0
-      ? '选牌后点击塔罗修牌'
-      : '商店/紫封获取塔罗星球';
+  if (el.consumableHint) {
+    el.consumableHint.classList.toggle('ready', anyUsable);
+    el.consumableHint.classList.toggle('hidden', !anyUsable);
+    el.consumableHint.textContent = anyUsable ? '✨ 可施放' : '';
+  }
 }
 
 // ===== Sidebar Render =====
@@ -1593,21 +1749,24 @@ function renderSidebar() {
       el.chipsVal.textContent = formatNum(showChips);
       el.multVal.textContent = formatNum(showMult);
       if (state.boss && state.boss.id === 'the_psychic' && selected.length !== 5) {
-        el.handTotalBanner.textContent = `通灵盲注警告：必须选满 5 张牌 (当前 ${selected.length}/5)`;
+        el.handTotalBanner.textContent = `通灵盲注：必须选满 5 张 (${selected.length}/5)`;
         el.handTotalBanner.classList.add('warn');
+        el.handTotalBanner.classList.remove('hidden');
       } else {
-        el.handTotalBanner.textContent = `已选 ${selected.length}/5 张 · 基础 ${formatNum(showChips * showMult)} + 加成`;
+        el.handTotalBanner.textContent = `已选 ${selected.length}/5 · 基础 ${formatNum(showChips * showMult)}`;
+        el.handTotalBanner.classList.remove('hidden');
       }
     } else {
       el.previewHandName.textContent =
-        state.screen === 'blind' ? '选择 1–5 张牌'
+        state.screen === 'blind' ? '选择手牌'
           : state.screen === 'shop' ? '小丑商店'
-            : state.screen === 'pack' ? '补充包开启'
-              : '回合结算';
+            : state.screen === 'pack' ? '补充包'
+              : '盲注结算';
       el.previewHandLevel.textContent = 'Lv.-';
       el.chipsVal.textContent = '0';
       el.multVal.textContent = '0';
-      el.handTotalBanner.textContent = state.screen === 'blind' ? '点击或拖动滑选 1–5 张牌实时预览' : '平衡筹码、+倍率与 ×倍率连携';
+      el.handTotalBanner.textContent = '';
+      el.handTotalBanner.classList.add('hidden');
     }
   }
 }
@@ -1668,6 +1827,30 @@ function renderHand(customCards = null) {
   el.btnSortRank.classList.toggle('active', state.sortMode === 'rank');
   el.btnSortSuit.classList.toggle('active', state.sortMode === 'suit');
   el.btnClearSel.classList.toggle('hidden', selCount === 0 || isAnimating);
+
+  // Selected-Card Reorder Bar & Live Death Direction Preview
+  const showReorder = interactive && !isAnimating && selCount > 0 && state.hand.length > 1;
+  el.handReorderBar.classList.toggle('hidden', !showReorder);
+  if (showReorder) {
+    const selIndices = state.hand
+      .map((c, idx) => (state.selectedUids.includes(c.uid) ? idx : -1))
+      .filter(idx => idx >= 0);
+    const minIdx = selIndices.length ? Math.min(...selIndices) : 0;
+    const maxIdx = selIndices.length ? Math.max(...selIndices) : state.hand.length - 1;
+    el.btnHandMoveLeft.disabled = minIdx <= 0;
+    el.btnHandMoveRight.disabled = maxIdx >= state.hand.length - 1;
+    el.btnHandSwap.classList.toggle('hidden', selCount !== 2);
+
+    const hasDeathInSlot = (state.consumables || []).some(c => c.tarotId === 'death');
+    if (hasDeathInSlot && selCount === 2 && selIndices.length === 2) {
+      const leftCard = state.hand[selIndices[0]];
+      const rightCard = state.hand[selIndices[1]];
+      el.handDeathPreview.textContent = `💀 死神：左 [${formatCardShort(leftCard)}] → 变右 [${formatCardShort(rightCard)}]`;
+      el.handDeathPreview.classList.remove('hidden');
+    } else {
+      el.handDeathPreview.classList.add('hidden');
+    }
+  }
 }
 
 // ===== Shop, Pack, Cashout & Blind Select Rendering =====
@@ -1945,6 +2128,11 @@ function renderPackOverlay() {
         } else if (selCount > maxT) {
           okTargets = false;
           hint = `最多选 ${maxT} 张`;
+        } else if (item.tarotId === 'death' && selCount === 2 && Array.isArray(pack.hand)) {
+          const orderedSel = pack.hand.filter(c => state.selectedUids.includes(c.uid));
+          hint = orderedSel.length === 2
+            ? `左[${formatCardShort(orderedSel[0])}]→右[${formatCardShort(orderedSel[1])}]`
+            : `对已选 ${selCount} 张施放`;
         } else {
           hint = `对已选 ${selCount} 张施放`;
         }
@@ -1997,21 +2185,40 @@ function renderPackOverlay() {
     el.packChoicesRow.appendChild(col);
   });
 
-  // Arcana Pack selectable hand strip
+  // Arcana Pack selectable & reorderable hand strip
   const hasPackHand = pack.kind === 'arcana' && Array.isArray(pack.hand) && pack.hand.length > 0;
+  el.packPanel.classList.toggle('has-pack-hand', hasPackHand);
   el.packHandWrap.classList.toggle('hidden', !hasPackHand);
   if (hasPackHand) {
     const hasDeath = (pack.items || []).some(it => !it.picked && it.tarotId === 'death');
-    el.packHandTitle.textContent = hasDeath
-      ? '先点选下方手牌，再点击上方塔罗施放（死神：左侧选中牌变为右侧选中牌）'
-      : '先点选下方目标手牌，再点击上方塔罗/蜡封施放';
+    const orderedSel = pack.hand.filter(c => state.selectedUids.includes(c.uid));
+    if (hasDeath && orderedSel.length === 2) {
+      el.packHandTitle.textContent = `💀 死神：将左牌 [${formatCardShort(orderedSel[0])}] 变为右牌 [${formatCardShort(orderedSel[1])}]（可拖拽或点 ⇄ 互换）`;
+    } else if (hasDeath) {
+      el.packHandTitle.textContent = '点选 2 张手牌施放死神（左牌变为右牌，支持拖拽或快捷按钮调序）';
+    } else {
+      el.packHandTitle.textContent = '点选目标手牌再点上方塔罗施放（支持拖拽或按钮调序）';
+    }
     el.packHandSel.textContent = `已选 ${state.selectedUids.length} 张`;
+
+    const selIndices = pack.hand
+      .map((c, idx) => (state.selectedUids.includes(c.uid) ? idx : -1))
+      .filter(idx => idx >= 0);
+    const showPackReorder = selIndices.length > 0 && pack.hand.length > 1;
+    el.packReorderGroup.classList.toggle('hidden', !showPackReorder);
+    if (showPackReorder) {
+      el.btnPackMoveLeft.disabled = Math.min(...selIndices) <= 0;
+      el.btnPackMoveRight.disabled = Math.max(...selIndices) >= pack.hand.length - 1;
+      el.btnPackSwap.classList.toggle('hidden', selIndices.length !== 2);
+    }
+
     el.packHandRow.innerHTML = '';
     pack.hand.forEach((card) => {
       const cEl = buildPlayingCardEl(card, -1, false);
       if (state.selectedUids.includes(card.uid)) cEl.classList.add('selected');
-      cEl.style.cursor = 'pointer';
-      cEl.addEventListener('click', () => {
+      cEl.style.cursor = 'grab';
+      cEl.addEventListener('click', (ev) => {
+        if (ev.detail !== 0 || isAnimating) return;
         const was = state.selectedUids.includes(card.uid);
         dispatch({ type: 'toggleCard', uid: card.uid });
         audio.playSelect(!was, state.selectedUids.length);
@@ -2181,8 +2388,8 @@ function renderCenterStage() {
     let pill = el.playedCardsRow.querySelector('#play-hint-pill');
     const isTouchLike = window.innerWidth <= 820 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     const hintText = isTouchLike
-      ? '点选或单指滑过批量选牌（最多 5 张）'
-      : '点击或按住左键滑动批量选牌（最多 5 张），右键一键取消';
+      ? '点选或滑选 1–5 张牌'
+      : '点选或按住滑选 1–5 张牌';
     if (!pill) {
       el.playedCardsRow.innerHTML = `<div class="play-hint-pill" id="play-hint-pill">${hintText}</div>`;
       pill = el.playedCardsRow.querySelector('#play-hint-pill');
@@ -2272,29 +2479,264 @@ function renderEndOverlay() {
   el.endOverlay.classList.remove('hidden');
 }
 
-function renderHandInfoTable() {
+// Authentic Balatro Hand Examples (5 physical cards; scores:true lifted, scores:false dimmed)
+const HAND_SAMPLES = {
+  flush_five: {
+    rule: '5 张点数与花色完全相同的牌',
+    cards: [
+      { rank: 14, suit: 'spades', scores: true },
+      { rank: 14, suit: 'spades', scores: true },
+      { rank: 14, suit: 'spades', scores: true },
+      { rank: 14, suit: 'spades', scores: true },
+      { rank: 14, suit: 'spades', scores: true },
+    ],
+  },
+  flush_house: {
+    rule: '同花色的 3 张同点 + 2 张同点',
+    cards: [
+      { rank: 13, suit: 'hearts', scores: true },
+      { rank: 13, suit: 'hearts', scores: true },
+      { rank: 13, suit: 'hearts', scores: true },
+      { rank: 12, suit: 'hearts', scores: true },
+      { rank: 12, suit: 'hearts', scores: true },
+    ],
+  },
+  five_kind: {
+    rule: '5 张点数完全相同的牌',
+    cards: [
+      { rank: 14, suit: 'spades', scores: true },
+      { rank: 14, suit: 'hearts', scores: true },
+      { rank: 14, suit: 'diamonds', scores: true },
+      { rank: 14, suit: 'clubs', scores: true },
+      { rank: 14, suit: 'spades', scores: true },
+    ],
+  },
+  straight_flush: {
+    rule: '5 张同花色且点数连续的牌',
+    cards: [
+      { rank: 14, suit: 'hearts', scores: true },
+      { rank: 13, suit: 'hearts', scores: true },
+      { rank: 12, suit: 'hearts', scores: true },
+      { rank: 11, suit: 'hearts', scores: true },
+      { rank: 10, suit: 'hearts', scores: true },
+    ],
+  },
+  four_kind: {
+    rule: '4 张点数相同的牌',
+    cards: [
+      { rank: 12, suit: 'spades', scores: true },
+      { rank: 12, suit: 'hearts', scores: true },
+      { rank: 12, suit: 'diamonds', scores: true },
+      { rank: 12, suit: 'clubs', scores: true },
+      { rank: 7, suit: 'spades', scores: false },
+    ],
+  },
+  full_house: {
+    rule: '3 张同点 + 2 张同点',
+    cards: [
+      { rank: 13, suit: 'spades', scores: true },
+      { rank: 13, suit: 'hearts', scores: true },
+      { rank: 13, suit: 'diamonds', scores: true },
+      { rank: 9, suit: 'clubs', scores: true },
+      { rank: 9, suit: 'spades', scores: true },
+    ],
+  },
+  flush: {
+    rule: '5 张相同花色的牌',
+    cards: [
+      { rank: 14, suit: 'diamonds', scores: true },
+      { rank: 11, suit: 'diamonds', scores: true },
+      { rank: 9, suit: 'diamonds', scores: true },
+      { rank: 6, suit: 'diamonds', scores: true },
+      { rank: 2, suit: 'diamonds', scores: true },
+    ],
+  },
+  straight: {
+    rule: '5 张点数连续的牌',
+    cards: [
+      { rank: 11, suit: 'spades', scores: true },
+      { rank: 10, suit: 'hearts', scores: true },
+      { rank: 9, suit: 'diamonds', scores: true },
+      { rank: 8, suit: 'clubs', scores: true },
+      { rank: 7, suit: 'spades', scores: true },
+    ],
+  },
+  three_kind: {
+    rule: '3 张点数相同的牌',
+    cards: [
+      { rank: 10, suit: 'spades', scores: true },
+      { rank: 10, suit: 'hearts', scores: true },
+      { rank: 10, suit: 'diamonds', scores: true },
+      { rank: 6, suit: 'clubs', scores: false },
+      { rank: 3, suit: 'spades', scores: false },
+    ],
+  },
+  two_pair: {
+    rule: '2 组不同点数的对子',
+    cards: [
+      { rank: 11, suit: 'hearts', scores: true },
+      { rank: 11, suit: 'clubs', scores: true },
+      { rank: 8, suit: 'diamonds', scores: true },
+      { rank: 8, suit: 'spades', scores: true },
+      { rank: 4, suit: 'hearts', scores: false },
+    ],
+  },
+  pair: {
+    rule: '2 张点数相同的牌',
+    cards: [
+      { rank: 14, suit: 'spades', scores: true },
+      { rank: 14, suit: 'diamonds', scores: true },
+      { rank: 9, suit: 'clubs', scores: false },
+      { rank: 6, suit: 'hearts', scores: false },
+      { rank: 3, suit: 'spades', scores: false },
+    ],
+  },
+  high_card: {
+    rule: '未组成以上牌型，仅最高点数牌计分',
+    cards: [
+      { rank: 14, suit: 'spades', scores: true },
+      { rank: 11, suit: 'hearts', scores: false },
+      { rank: 8, suit: 'diamonds', scores: false },
+      { rank: 5, suit: 'clubs', scores: false },
+      { rank: 2, suit: 'spades', scores: false },
+    ],
+  },
+};
+
+let activeInfoHandId = null;
+
+function buildSampleMiniCardEl(sample) {
+  const card = document.createElement('div');
+  const skinDef = getCardSkinDef();
+  const faceArtUrl = skinDef.faceArt && skinDef.faceArt[sample.rank] ? skinDef.faceArt[sample.rank] : null;
+  const classes = ['playing-card', 'hand-sample-card', `suit-${sample.suit}`];
+  if (faceArtUrl) classes.push('has-face-art');
+  classes.push(sample.scores ? 'is-scoring' : 'is-kicker');
+  card.className = classes.join(' ');
+  populatePlayingCardContent(card, sample, -1);
+  return card;
+}
+
+function renderHandPreviewPanel(handDef) {
+  if (!el.handPreviewPanel || !handDef) return;
+  const lv = state.handLevels[handDef.id] || 1;
+  const chips = handDef.baseChips + (lv - 1) * handDef.levelChips;
+  const mult = handDef.baseMult + (lv - 1) * handDef.levelMult;
+  const plays = state.handPlays[handDef.id] || 0;
+  const sampleDef = HAND_SAMPLES[handDef.id] || HAND_SAMPLES.high_card;
+  const planetColor = handDef.planetColor || '#38bdf8';
+
+  el.handPreviewPanel.innerHTML = `
+    <div class="hp-head">
+      <div class="hp-title-wrap">
+        <span class="hand-lv-pill${lv > 1 ? ' is-upgraded' : ''}">Lv.${lv}</span>
+        <span class="hp-title">${handDef.name}${handDef.secret ? '<span class="secret-tag">隐藏</span>' : ''}</span>
+      </div>
+      <span class="hp-plays${plays > 0 ? ' has-plays' : ''}">#${plays}</span>
+    </div>
+    <div class="hp-equation">
+      <span class="hand-chip-pill is-lg">${formatNum(chips)}</span>
+      <span class="hand-x-sep is-lg">×</span>
+      <span class="hand-mult-pill is-lg">${formatNum(mult)}</span>
+    </div>
+    <div class="hp-cards-stage">
+      <div class="hand-sample-row" id="hand-sample-row"></div>
+      <div class="hp-rule">${sampleDef.rule}</div>
+    </div>
+    <div class="hp-planet-card" style="--hp-planet:${planetColor}">
+      <div class="hp-planet-orb">${renderItemSvg({ itemType: 'planet', accent: planetColor })}</div>
+      <div class="hp-planet-meta">
+        <div class="hp-planet-name">🪐 ${handDef.planet}</div>
+        <div class="hp-planet-gain">每级 <span class="hp-gain-chips">+${handDef.levelChips} 筹</span> / <span class="hp-gain-mult">+${handDef.levelMult} 倍</span></div>
+      </div>
+    </div>
+  `;
+
+  const row = el.handPreviewPanel.querySelector('#hand-sample-row');
+  if (row) {
+    for (const c of sampleDef.cards) {
+      row.appendChild(buildSampleMiniCardEl(c));
+    }
+  }
+}
+
+function renderHandInfoTable(preferredHandId = null) {
   if (el.infoSeedPill) {
     el.infoSeedPill.textContent = `SEED · ${state.seedCode || '--------'}`;
   }
   el.handTable.innerHTML = '';
   const visibleHands = getUnlockedHandDefs(state);
+
+  // Pick initial focused hand: explicit arg -> currently selected hand in blind -> first visible hand
+  let targetId = preferredHandId;
+  if (!targetId && state.screen === 'blind' && state.selectedUids.length > 0) {
+    const selected = state.hand.filter(c => state.selectedUids.includes(c.uid));
+    if (selected.length > 0) {
+      const hasSplash = state.jokers.some(j => j.id === 'splash_joker' && !j.disabled);
+      const ev = evaluatePokerHand(selected, state.handLevels, hasSplash);
+      if (ev && visibleHands.some(h => h.id === ev.id)) targetId = ev.id;
+    }
+  }
+  if (!targetId || !visibleHands.some(h => h.id === targetId)) {
+    targetId = visibleHands[0]?.id || 'straight_flush';
+  }
+  activeInfoHandId = targetId;
+
+  const setActiveHand = (handDef, playSfx = false) => {
+    if (!handDef) return;
+    if (activeInfoHandId === handDef.id && el.handPreviewPanel?.childElementCount > 0) return;
+    activeInfoHandId = handDef.id;
+    el.handTable.querySelectorAll('.hand-row').forEach(r => {
+      const isAct = r.dataset.handId === handDef.id;
+      r.classList.toggle('active', isAct);
+      r.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+    renderHandPreviewPanel(handDef);
+    if (playSfx) audio.playHover();
+  };
+
   for (const h of visibleHands) {
     const lv = state.handLevels[h.id] || 1;
     const chips = h.baseChips + (lv - 1) * h.levelChips;
     const mult = h.baseMult + (lv - 1) * h.levelMult;
     const plays = state.handPlays[h.id] || 0;
-    const row = document.createElement('div');
-    row.className = 'hand-row' + (h.secret ? ' secret-hand' : '');
-    const secretBadge = h.secret ? '<span class="secret-tag">隐藏</span>' : '';
+    const isAct = h.id === activeInfoHandId;
+
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.setAttribute('role', 'option');
+    row.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    row.dataset.handId = h.id;
+    row.className = 'hand-row' + (h.secret ? ' secret-hand' : '') + (isAct ? ' active' : '');
+    const secretBadge = h.secret ? '<span class="secret-tag">隐</span>' : '';
     row.innerHTML = `
-      <div>${h.name}${secretBadge} <span style="color:#94a3b8;font-size:11px;">Lv.${lv} (${plays}次)</span></div>
-      <div style="display:flex;gap:8px;white-space:nowrap;">
-        <span style="color:#60a5fa;">${chips} 筹</span>
-        <span style="color:#fb7185;">×${mult}</span>
-      </div>
+      <span class="hand-lv-pill${lv > 1 ? ' is-upgraded' : ''}">Lv.${lv}</span>
+      <span class="hand-row-name">${h.name}${secretBadge}</span>
+      <span class="hand-score-pair">
+        <span class="hand-chip-pill">${formatNum(chips)}</span>
+        <span class="hand-x-sep">×</span>
+        <span class="hand-mult-pill">${formatNum(mult)}</span>
+      </span>
+      <span class="hand-play-count${plays > 0 ? ' has-plays' : ''}">#${plays}</span>
     `;
+
+    row.addEventListener('pointerenter', (ev) => {
+      if (ev.pointerType === 'touch') return;
+      setActiveHand(h, true);
+    });
+    row.addEventListener('click', () => {
+      setActiveHand(h, false);
+      audio.playSelect(true);
+    });
+    row.addEventListener('focus', () => {
+      setActiveHand(h, false);
+    });
+
     el.handTable.appendChild(row);
   }
+
+  const initialDef = visibleHands.find(h => h.id === activeInfoHandId) || visibleHands[0];
+  renderHandPreviewPanel(initialDef);
 }
 
 function renderCollectionModal() {
@@ -2844,6 +3286,8 @@ async function playHandAnimated() {
       el.chipsVal.textContent = formatNum(step.chips);
       el.multVal.textContent = formatNum(step.mult);
       el.handTotalBanner.textContent = bd.invalidPsychic ? '通灵盲注：未出满 5 张牌，得分 0！' : `${bd.evalResult.name} 连锁计分中...`;
+      el.handTotalBanner.classList.toggle('warn', !!bd.invalidPsychic);
+      el.handTotalBanner.classList.remove('hidden');
       await sleepStep(130);
     } else if (step.kind === 'retrigger') {
       const cardNode = step.cardUid ? (cardElMap.get(step.cardUid) || el.handCardsRow.querySelector(`[data-uid="${step.cardUid}"]`)) : null;
@@ -2966,6 +3410,8 @@ async function playHandAnimated() {
       const overkill = step.handScore >= state.blindTarget;
       const big = step.handScore >= state.blindTarget * 0.55;
       el.handTotalBanner.textContent = `本手得分 +${formatNum(step.handScore)}！`;
+      el.handTotalBanner.classList.remove('warn');
+      el.handTotalBanner.classList.remove('hidden');
       const newRoundScore = prevRoundScore + step.handScore;
       const pct = Math.min(100, (newRoundScore / Math.max(1, state.blindTarget)) * 100);
       el.progressFill.style.width = `${pct.toFixed(1)}%`;
@@ -3102,6 +3548,25 @@ el.btnClearSel.addEventListener('click', () => {
   dispatch({ type: 'clearSelection' });
   audio.playClearWave(prev);
 });
+
+function handleShiftSelected(dir) {
+  if (isAnimating || state.selectedUids.length === 0) return;
+  audio.playReorderSnap(dir < 0 ? -0.15 : 0.15);
+  dispatch({ type: 'shiftSelectedHand', dir });
+}
+
+function handleSwapSelected() {
+  if (isAnimating || state.selectedUids.length !== 2) return;
+  audio.playReorderSnap(0);
+  dispatch({ type: 'swapHandCards' });
+}
+
+el.btnHandMoveLeft?.addEventListener('click', () => handleShiftSelected(-1));
+el.btnHandMoveRight?.addEventListener('click', () => handleShiftSelected(1));
+el.btnHandSwap?.addEventListener('click', handleSwapSelected);
+el.btnPackMoveLeft?.addEventListener('click', () => handleShiftSelected(-1));
+el.btnPackMoveRight?.addEventListener('click', () => handleShiftSelected(1));
+el.btnPackSwap?.addEventListener('click', handleSwapSelected);
 
 document.getElementById('btn-cashout').addEventListener('click', () => {
   const earn = (state.cashoutInfo && state.cashoutInfo.totalEarn) || 5;
@@ -3433,7 +3898,9 @@ window.__omGame = {
       cardSkin: activeCardSkin,
       seedCode: state.seedCode || null,
       initialSeed: state.initialSeed || null,
+      selectedUids: state.selectedUids.slice(),
       handCards: state.hand.map(c => `${c.rank}-${c.suit}`),
+      packHandCards: state.pack && Array.isArray(state.pack.hand) ? state.pack.hand.map(c => `${c.rank}-${c.suit}`) : [],
     };
   },
   getStats() {

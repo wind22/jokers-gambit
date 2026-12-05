@@ -65,7 +65,7 @@
               <div class="meter-value" id="mult-val">0</div>
             </div>
           </div>
-          <div class="hand-total-banner" id="hand-total-banner">点击或拖动滑选 1–5 张牌实时预览</div>
+          <div class="hand-total-banner hidden" id="hand-total-banner"></div>
         </div>
 
         <!-- Counters & Utility Buttons -->
@@ -100,24 +100,24 @@
 
       <!-- Right Table Stage -->
       <main class="table-stage">
-        <!-- Split Top Racks: Jokers (Left) + Consumables (Right) -->
+        <!-- Split Top Racks: Recessed Felt Trays (Jokers Left + Consumables Right + Minimal Fullscreen) -->
         <section class="top-racks-row">
           <div class="joker-rack-wrap">
-            <div class="rack-header">
-              <span class="rack-title">小丑牌 (<span id="joker-count">0</span>/<span id="joker-max">5</span>)</span>
-              <span class="rack-hint">拖拽或点击换位 · +倍放左 ×倍放右</span>
-            </div>
             <div class="joker-rack" id="joker-rack"></div>
+            <div class="rack-footer">
+              <span class="rack-counter" title="小丑牌数量"><span id="joker-count">0</span>/<span id="joker-max">5</span></span>
+            </div>
           </div>
 
           <div class="consumables-rack-wrap">
-            <div class="rack-header">
-              <span class="rack-title consumable-title">消耗品 (<span id="consumable-count">0</span>/<span id="consumable-max">2</span>)</span>
-              <span class="rack-hint consumable-hint" id="consumable-hint">选牌后点击塔罗修牌</span>
-              <button type="button" class="fs-rack-btn fs-trigger" id="btn-fullscreen" title="切换全屏 / 手机真全屏指南" aria-label="全屏">⛶ <span class="fs-btn-label">全屏</span></button>
-            </div>
             <div class="consumables-rack" id="consumable-rack"></div>
+            <div class="rack-footer">
+              <span class="rack-hint consumable-hint hidden" id="consumable-hint"></span>
+              <span class="rack-counter" title="消耗品数量"><span id="consumable-count">0</span>/<span id="consumable-max">2</span></span>
+            </div>
           </div>
+
+          <button type="button" class="fs-rack-btn fs-trigger" id="btn-fullscreen" title="切换全屏 / 手机真全屏指南" aria-label="全屏">⛶ <span class="fs-btn-label">全屏</span></button>
         </section>
 
         <!-- Center Dynamic Arena (Play Stage / Cashout / Shop / Pack / Blind Select) -->
@@ -222,7 +222,14 @@
             <div class="pack-hand-wrap hidden" id="pack-hand-wrap">
               <div class="pack-hand-head">
                 <span class="pack-hand-title" id="pack-hand-title">先点选下方目标手牌，再点击上方塔罗牌生效</span>
-                <span class="pack-hand-sel" id="pack-hand-sel">已选 0 张</span>
+                <div class="pack-hand-tools">
+                  <div class="reorder-btn-group hidden" id="pack-reorder-group">
+                    <button type="button" class="reorder-mini-btn" id="btn-pack-move-left" title="将选中牌左移一格">◀ 左移</button>
+                    <button type="button" class="reorder-mini-btn swap-btn hidden" id="btn-pack-swap" title="一键互换两张选中牌的左右位置">⇄ 互换</button>
+                    <button type="button" class="reorder-mini-btn" id="btn-pack-move-right" title="将选中牌右移一格">右移 ▶</button>
+                  </div>
+                  <span class="pack-hand-sel" id="pack-hand-sel">已选 0 张</span>
+                </div>
               </div>
               <div class="pack-hand-row" id="pack-hand-row"></div>
             </div>
@@ -238,6 +245,14 @@
 
         <!-- Bottom Hand & Controls -->
         <section class="hand-area" id="hand-area">
+          <div class="hand-reorder-bar hidden" id="hand-reorder-bar">
+            <span class="death-preview-pill hidden" id="hand-death-preview"></span>
+            <div class="reorder-btn-group">
+              <button type="button" class="reorder-mini-btn" id="btn-hand-move-left" title="将选中手牌左移一格">◀ 左移</button>
+              <button type="button" class="reorder-mini-btn swap-btn hidden" id="btn-hand-swap" title="一键互换两张选中牌的左右顺序">⇄ 互换左右</button>
+              <button type="button" class="reorder-mini-btn" id="btn-hand-move-right" title="将选中手牌右移一格">右移 ▶</button>
+            </div>
+          </div>
           <div class="hand-cards-row" id="hand-cards-row"></div>
           <div class="controls-bar">
             <button type="button" class="action-btn play-btn" id="btn-play" disabled>
@@ -314,17 +329,20 @@
       </div>
     </div>
 
-    <!-- Run Info / Hand Ranks Modal -->
+    <!-- Run Info / Authentic Balatro-Style Poker Hands Modal -->
     <div class="full-overlay hidden" id="info-overlay">
       <div class="info-modal">
         <div class="info-header">
-          <h3>扑克牌型与当前等级 <span class="info-sub-hint">含已解锁隐藏牌型</span></h3>
-          <div style="display:flex;align-items:center;gap:8px;">
+          <h3>扑克牌型</h3>
+          <div class="info-header-actions">
             <button type="button" class="seed-code-pill" id="info-seed-pill" title="点击复制本局种子码">SEED · --------</button>
-            <button type="button" class="tool-btn" id="btn-close-info">关闭 (Esc)</button>
+            <button type="button" class="tool-btn info-close-btn" id="btn-close-info">关闭 <span class="kbd-only">Esc</span></button>
           </div>
         </div>
-        <div class="hand-table" id="hand-table"></div>
+        <div class="hand-info-layout">
+          <div class="hand-table" id="hand-table" role="listbox" aria-label="扑克牌型列表"></div>
+          <aside class="hand-preview-panel" id="hand-preview-panel" aria-live="polite"></aside>
+        </div>
       </div>
     </div>
 

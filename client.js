@@ -592,11 +592,14 @@ const el = {
   collectionBody: document.getElementById('collection-body'),
   jokerPopover: document.getElementById('joker-popover'),
   skinPopover: document.getElementById('skin-popover'),
+  iosFsOverlay: document.getElementById('ios-fs-overlay'),
   hoverTooltip: document.getElementById('hover-tooltip'),
   celebrationLayer: document.getElementById('celebration-layer'),
   btnMute: document.getElementById('btn-mute'),
   btnSpeed: document.getElementById('btn-speed'),
   btnSkin: document.getElementById('btn-skin'),
+  btnFullscreen: document.getElementById('btn-fullscreen'),
+  btnFullscreenTitle: document.getElementById('btn-fullscreen-title'),
 };
 
 // ===== Background Canvas, VfxEngine & DeckViewer =====
@@ -3124,6 +3127,103 @@ el.btnMute.addEventListener('click', () => {
   el.btnMute.textContent = m ? '音效: 关' : '音效: 开';
 });
 
+// ===== Smart Fullscreen Controller & iOS PWA True-Fullscreen Guide =====
+function isStandalonePwa() {
+  if (typeof window === 'undefined') return false;
+  if (window.navigator && window.navigator.standalone === true) return true;
+  if (typeof window.matchMedia === 'function') {
+    if (window.matchMedia('(display-mode: standalone)').matches) return true;
+    if (window.matchMedia('(display-mode: fullscreen)').matches) return true;
+  }
+  return false;
+}
+
+function isIosDevice() {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function getFullscreenEl() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
+function supportsNativeFullscreen() {
+  if (isIosDevice()) return false;
+  const root = document.documentElement;
+  return !!(root && (typeof root.requestFullscreen === 'function' || typeof root.webkitRequestFullscreen === 'function'));
+}
+
+function syncFullscreenButtons() {
+  const standalone = isStandalonePwa();
+  const inFs = !!getFullscreenEl();
+  const triggers = [el.btnFullscreen, el.btnFullscreenTitle].filter(Boolean);
+  for (const btn of triggers) {
+    btn.classList.toggle('hidden', standalone);
+    btn.classList.toggle('is-fs', inFs);
+    const lbl = btn.querySelector('.fs-btn-label');
+    if (lbl) lbl.textContent = inFs ? '退出' : '全屏';
+    btn.setAttribute('aria-pressed', inFs ? 'true' : 'false');
+  }
+}
+
+function openIosFsGuide() {
+  if (!el.iosFsOverlay) return;
+  audio.playModal(true);
+  el.iosFsOverlay.classList.remove('hidden');
+}
+
+function closeIosFsGuide() {
+  if (!el.iosFsOverlay || el.iosFsOverlay.classList.contains('hidden')) return;
+  audio.playModal(false);
+  el.iosFsOverlay.classList.add('hidden');
+}
+
+async function handleFullscreenToggle() {
+  audio.unlock();
+  if (isStandalonePwa()) return;
+
+  if (!supportsNativeFullscreen()) {
+    openIosFsGuide();
+    return;
+  }
+
+  try {
+    if (getFullscreenEl()) {
+      const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exitFn) await exitFn.call(document);
+    } else {
+      const root = document.documentElement;
+      const reqFn = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (reqFn) await reqFn.call(root);
+      else openIosFsGuide();
+    }
+    audio.playSelect(true);
+  } catch {
+    openIosFsGuide();
+  }
+  syncFullscreenButtons();
+}
+
+el.btnFullscreen?.addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  handleFullscreenToggle();
+});
+
+el.btnFullscreenTitle?.addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  handleFullscreenToggle();
+});
+
+document.getElementById('btn-close-ios-fs')?.addEventListener('click', closeIosFsGuide);
+document.getElementById('btn-ok-ios-fs')?.addEventListener('click', closeIosFsGuide);
+el.iosFsOverlay?.addEventListener('click', (ev) => {
+  if (ev.target === el.iosFsOverlay) closeIosFsGuide();
+});
+
+document.addEventListener('fullscreenchange', syncFullscreenButtons);
+document.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
+
 el.btnSkin.addEventListener('click', (ev) => {
   ev.stopPropagation();
   audio.unlock();
@@ -3165,9 +3265,10 @@ window.addEventListener('keydown', (ev) => {
   if (!hasStarted) {
     if (ev.key === 'Escape') {
       el.collectionOverlay.classList.add('hidden');
+      closeIosFsGuide();
       return;
     }
-    if ((ev.key === 'Enter' || ev.key === ' ') && el.collectionOverlay.classList.contains('hidden')) {
+    if ((ev.key === 'Enter' || ev.key === ' ') && el.collectionOverlay.classList.contains('hidden') && (!el.iosFsOverlay || el.iosFsOverlay.classList.contains('hidden'))) {
       ev.preventDefault();
       document.getElementById('start').click();
     }
@@ -3175,6 +3276,7 @@ window.addEventListener('keydown', (ev) => {
   }
   if (ev.key === 'Escape') {
     if (dismissActiveCelebration()) return;
+    closeIosFsGuide();
     el.infoOverlay.classList.add('hidden');
     el.collectionOverlay.classList.add('hidden');
     hidePopover();
@@ -3310,6 +3412,14 @@ window.__omGame = {
       applyCardSkin(action.skin || 'classic', { announce: !!action.announce });
       return;
     }
+    if (action.type === 'openIosFsGuide') {
+      openIosFsGuide();
+      return;
+    }
+    if (action.type === 'closeIosFsGuide') {
+      closeIosFsGuide();
+      return;
+    }
     dispatch(action);
   },
   tuning: {
@@ -3368,4 +3478,5 @@ renderTitleFan();
 applyCardSkin(activeCardSkin, { announce: false });
 refreshTitleStatus();
 syncSpeedButton();
+syncFullscreenButtons();
 renderAll();

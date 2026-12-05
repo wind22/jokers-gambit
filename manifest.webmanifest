@@ -1,0 +1,26 @@
+{
+  "name": "小丑狂牌 · Joker's Gambit",
+  "short_name": "小丑狂牌",
+  "description": "8 轮底注复古像素肉鸽扑克：30 张流派小丑、修牌塔罗、蜡封印章、补充包与优惠券全套联动。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#071b12",
+  "theme_color": "#071b12",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -3,8 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#071b12" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="小丑狂牌" />
   <title>小丑狂牌 · Joker's Gambit</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./deck-viewer.css" />
 </head>
@@ -107,6 +114,7 @@
             <div class="rack-header">
               <span class="rack-title consumable-title">消耗品 (<span id="consumable-count">0</span>/<span id="consumable-max">2</span>)</span>
               <span class="rack-hint consumable-hint" id="consumable-hint">选牌后点击塔罗修牌</span>
+              <button type="button" class="fs-rack-btn fs-trigger" id="btn-fullscreen" title="切换全屏 / 手机真全屏指南" aria-label="全屏">⛶ <span class="fs-btn-label">全屏</span></button>
             </div>
             <div class="consumables-rack" id="consumable-rack"></div>
           </div>
@@ -255,6 +263,10 @@
 
     <!-- Title / Start Overlay -->
     <div class="full-overlay" id="title-overlay">
+      <button type="button" class="fs-title-pill fs-trigger" id="btn-fullscreen-title" title="切换全屏 / 手机真全屏指南" aria-label="全屏游玩">
+        <span class="fs-pill-icon">⛶</span>
+        <span class="fs-btn-label">全屏</span>
+      </button>
       <div class="title-card">
         <div class="title-joker-fan" id="title-joker-fan"></div>
         <div class="title-eyebrow">BALATRO-STYLE 8-ANTE ROGUELIKE POKER</div>
@@ -333,6 +345,38 @@
     <div class="skin-popover hidden" id="skin-popover"></div>
     <!-- Viewport-Clamped Non-Occluding Hover Tooltip -->
     <div class="hover-tooltip hidden" id="hover-tooltip" role="tooltip"></div>
+    <!-- iOS True-Fullscreen PWA Guide Bottom Sheet -->
+    <div class="full-overlay ios-fs-overlay hidden" id="ios-fs-overlay" role="dialog" aria-modal="true" aria-label="手机真全屏指南">
+      <div class="ios-fs-sheet">
+        <div class="ios-fs-head">
+          <div class="ios-fs-title-wrap">
+            <span class="ios-fs-badge">PWA 真全屏</span>
+            <h3>iPhone / iPad 全屏游玩指南</h3>
+          </div>
+          <button type="button" class="tool-btn" id="btn-close-ios-fs">关闭</button>
+        </div>
+        <p class="ios-fs-intro">iOS Safari 网页标签页受系统限制无法直接隐藏地址栏，按下方 2 步添加到桌面即可像原生 App 一样<strong>彻底真全屏</strong>畅玩：</p>
+        <div class="ios-fs-steps">
+          <div class="ios-fs-step">
+            <span class="ios-step-num">1</span>
+            <div class="ios-step-body">
+              <div class="ios-step-title">点击底部 Safari 分享按钮 <span class="ios-share-icon">↗</span></div>
+              <div class="ios-step-desc">位于浏览器底部中央（带向上箭头的方框图标）</div>
+            </div>
+          </div>
+          <div class="ios-fs-step">
+            <span class="ios-step-num">2</span>
+            <div class="ios-step-body">
+              <div class="ios-step-title">选择「添加到主屏幕」并点右上角「添加」</div>
+              <div class="ios-step-desc">之后从桌面「小丑狂牌」图标启动，自动隐藏全部地址栏</div>
+            </div>
+          </div>
+        </div>
+        <div class="ios-fs-tip">💡 临时游玩也可点击 Safari 地址栏菜单 → 选择「隐藏工具栏」快速扩屏。</div>
+        <button type="button" class="primary-cta ios-fs-ok" id="btn-ok-ios-fs">我知道了</button>
+      </div>
+    </div>
+
     <!-- Independent Top-Layer Celebration Overlay (Level-Up & Skip Rewards) -->
     <div class="celebration-layer hidden" id="celebration-layer" aria-live="polite"></div>
   </div>

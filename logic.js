@@ -97,14 +97,14 @@ export const HAND_DEFS = [
 
 // 8 Authentic Boss Blinds — one per Ante, culminating in Showdown Boss at Ante 8
 export const BOSS_DEFS = [
-  { id: 'the_hook',      name: '铁钩盲注', mult: 2, desc: '每次出牌后随机弃掉 2 张手牌', badge: '弃牌钩爪' },
-  { id: 'the_club',      name: '梅花禁令', mult: 2, desc: '所有 ♣ 梅花牌本回合失效', badge: '♣ 禁用' },
-  { id: 'the_psychic',   name: '通灵盲注', mult: 2, desc: '必须恰好打出 5 张牌，否则不计分', badge: '必出5张' },
-  { id: 'the_plant',     name: '食人植物', mult: 2, desc: '所有人头牌 (J/Q/K) 本回合失效', badge: 'JQK 禁用' },
-  { id: 'the_wall',      name: '铜墙铁壁', mult: 4, desc: '超巨型盲注：目标分数 ×4 倍基数', badge: '高墙 ×4' },
-  { id: 'the_flint',     name: '燧石盲注', mult: 2, desc: '牌型基础筹码与基础倍率减半', badge: '基础减半' },
-  { id: 'the_ox',        name: '公牛盲注', mult: 2, desc: '打出本局最常打的牌型会将金币归零', badge: '最常清零' },
-  { id: 'crimson_heart', name: '猩红钟声', mult: 2, desc: '终极 Boss：每次出牌随机封禁 1 张小丑牌', badge: '终极封丑' },
+  { id: 'the_hook',      name: '铁钩盲注', mult: 2, minAnte: 1, desc: '每次出牌后随机弃掉 2 张手牌', badge: '弃牌钩爪' },
+  { id: 'the_club',      name: '梅花禁令', mult: 2, minAnte: 1, desc: '所有 ♣ 梅花牌本回合失效', badge: '♣ 禁用' },
+  { id: 'the_psychic',   name: '通灵盲注', mult: 2, minAnte: 1, desc: '必须恰好打出 5 张牌，否则不计分', badge: '必出5张' },
+  { id: 'the_plant',     name: '食人植物', mult: 2, minAnte: 1, desc: '所有人头牌 (J/Q/K) 本回合失效', badge: 'JQK 禁用' },
+  { id: 'the_wall',      name: '铜墙铁壁', mult: 4, minAnte: 2, desc: '超巨型盲注：目标分数 ×4 倍基数', badge: '高墙 ×4' },
+  { id: 'the_flint',     name: '燧石盲注', mult: 2, minAnte: 2, desc: '牌型基础筹码与基础倍率减半', badge: '基础减半' },
+  { id: 'the_ox',        name: '公牛盲注', mult: 2, minAnte: 4, desc: '打出本局最常打的牌型会将金币归零', badge: '最常清零' },
+  { id: 'crimson_heart', name: '猩红钟声', mult: 2, minAnte: 8, desc: '终极 Boss：每次出牌随机封禁 1 张小丑牌', badge: '终极封丑' },
 ];
 
 export const SKIP_TAGS = [
@@ -125,18 +125,18 @@ export const JOKER_CATALOG = [
   { id: 'greedy_diamonds', name: '钻石大亨', rarity: '普通', tier: 'card',      cost: 5, art: 'greedy_diamonds', badge: '♦+3倍',   accent: '#f59e0b', desc: '打出的每张 ♦ 方块计分牌 +3 倍率' },
   { id: 'glutton_clubs',   name: '梅花魔师', rarity: '普通', tier: 'card',      cost: 5, art: 'glutton_clubs',   badge: '♣+3倍',   accent: '#10b981', desc: '打出的每张 ♣ 梅花计分牌 +3 倍率' },
   { id: 'half_joker',      name: '半张小丑', rarity: '普通', tier: 'mult',      cost: 5, art: 'half_joker',      badge: '≤3 +20',  accent: '#ec4899', desc: '出牌张数 ≤ 3 张时，+20 倍率' },
-  { id: 'jolly_pair',      name: '成双成对', rarity: '普通', tier: 'mult',      cost: 3, art: 'jolly_pair',      badge: '对+8倍',  accent: '#eab308', desc: '打出牌型包含「一对」时，+8 倍率' },
-  { id: 'droll_flush',     name: '霓虹同花', rarity: '普通', tier: 'mult',      cost: 4, art: 'droll_flush',     badge: '花+10倍', accent: '#06b6d4', desc: '打出牌型包含「同花」时，+10 倍率' },
-  { id: 'scary_face',      name: '人头盛宴', rarity: '普通', tier: 'chips',     cost: 4, art: 'scary_face',      badge: 'JQK+30',  accent: '#a855f7', desc: '打出的每张 J/Q/K 计分牌 +30 筹码' },
-  { id: 'green_joker',     name: '绿色小丑', rarity: '普通', tier: 'mult',      cost: 4, art: 'green_joker',     badge: '成长倍',  accent: '#22c55e', desc: '每次出牌永久 +2 倍率，每次弃牌 -1 倍率' },
+  { id: 'jolly_pair',      name: '成双成对', rarity: '普通', tier: 'mult',      cost: 3, art: 'jolly_pair',      badge: '对+10倍', accent: '#eab308', desc: '打出牌型包含「一对」时，+10 倍率' },
+  { id: 'droll_flush',     name: '霓虹同花', rarity: '普通', tier: 'mult',      cost: 4, art: 'droll_flush',     badge: '花+12倍', accent: '#06b6d4', desc: '打出牌型包含「同花」时，+12 倍率' },
+  { id: 'scary_face',      name: '人头盛宴', rarity: '普通', tier: 'chips',     cost: 4, art: 'scary_face',      badge: 'JQK+35',  accent: '#a855f7', desc: '打出的每张 J/Q/K 计分牌 +35 筹码' },
+  { id: 'green_joker',     name: '绿色小丑', rarity: '普通', tier: 'mult',      cost: 4, art: 'green_joker',     badge: '成长倍',  accent: '#22c55e', desc: '每次出牌永久 +1 倍率，每次弃牌 -1 倍率（初始 +1）' },
   { id: 'photograph',      name: '复古照片', rarity: '普通', tier: 'card',      cost: 5, art: 'photograph',      badge: '首人头×2',accent: '#38bdf8', desc: '本手打出的第一张 J/Q/K 计分牌 ×2 倍率' },
   { id: 'abstract_joker',  name: '抽象小丑', rarity: '普通', tier: 'mult',      cost: 4, art: 'abstract_joker',  badge: '每丑+3',  accent: '#f472b6', desc: '每拥有 1 张小丑牌 +3 倍率' },
   { id: 'hanging_chad',    name: '悬而未决', rarity: '普通', tier: 'retrigger', cost: 4, art: 'hanging_chad',    badge: '首牌×3',  accent: '#fb7185', desc: '本手打出的第一张计分牌额外重触发 2 次' },
-  { id: 'golden_joker',    name: '黄金小丑', rarity: '普通', tier: 'econ',      cost: 4, art: 'golden_joker',    badge: '回合+$4', accent: '#facc15', desc: '每回合过关结算额外获得 +$4 金币' },
+  { id: 'golden_joker',    name: '黄金小丑', rarity: '普通', tier: 'econ',      cost: 4, art: 'golden_joker',    badge: '清盲+$4', accent: '#facc15', desc: '每清完 1 个盲注结算额外获得 +$4 金币' },
 
   // Uncommon (10)
-  { id: 'cosmic_chips',    name: '星界学者', rarity: '罕见', tier: 'chips',     cost: 6, art: 'cosmic',          badge: '星筹码',  accent: '#38bdf8', desc: '每拥有 1 次牌型升级提供 +35 筹码（基础 +40）' },
-  { id: 'constellation',   name: '星座矩阵', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'constellation',   badge: '成长×倍', accent: '#818cf8', desc: '每使用 1 张星球牌永久 +0.3× 倍率（初始 ×1.3）' },
+  { id: 'cosmic_chips',    name: '星界学者', rarity: '罕见', tier: 'chips',     cost: 6, art: 'cosmic',          badge: '星筹码',  accent: '#38bdf8', desc: '每拥有 1 次牌型升级提供 +20 筹码（基础 +30）' },
+  { id: 'constellation',   name: '星座矩阵', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'constellation',   badge: '成长×倍', accent: '#818cf8', desc: '每使用 1 张星球牌永久 +0.15× 倍率（初始 ×1.0）' },
   { id: 'card_sharp',      name: '牌桌老千', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'card_sharp',      badge: '复打×3',  accent: '#f97316', desc: '若本回合之前已打过相同牌型，最终 ×3 倍率' },
   { id: 'flame_mult',      name: '烈焰狂徒', rarity: '罕见', tier: 'xmult',     cost: 6, art: 'flame',           badge: '0弃×2.5', accent: '#ea580c', desc: '剩余弃牌为 0 时，最终 ×2.5 倍率' },
   { id: 'golden_bull',     name: '黄金金牛', rarity: '罕见', tier: 'chips',     cost: 6, art: 'golden_bull',     badge: '$→筹码',  accent: '#fbbf24', desc: '每拥有 $1 金币，提供 +4 筹码' },
@@ -149,7 +149,7 @@ export const JOKER_CATALOG = [
   // Rare (6)
   { id: 'stuntman',        name: '特技演员', rarity: '稀有', tier: 'chips',     cost: 7, art: 'stuntman',        badge: '+250筹',  accent: '#2563eb', desc: '+250 筹码，但手牌上限 -1' },
   { id: 'baron_king',      name: '钢铁男爵', rarity: '稀有', tier: 'xmult',     cost: 8, art: 'baron_king',      badge: '留K×1.5', accent: '#94a3b8', desc: '留在手牌中的每张 K 触发 ×1.5 倍率' },
-  { id: 'cavendish',       name: '卡文迪什', rarity: '稀有', tier: 'xmult',     cost: 8, art: 'cavendish',       badge: '×3 倍',   accent: '#dc2626', desc: '无条件最终 ×3 倍率（传奇香蕉乘区！）' },
+  { id: 'cavendish',       name: '卡文迪什', rarity: '稀有', tier: 'xmult',     cost: 9, shopWeight: 0.5, art: 'cavendish',       badge: '×3 倍',   accent: '#dc2626', desc: '无条件最终 ×3 倍率（传奇香蕉乘区！）' },
   { id: 'blueprint',       name: '蓝图镜像', rarity: '稀有', tier: 'copy',      cost: 9, art: 'blueprint',       badge: '复制右侧',accent: '#1d4ed8', desc: '复制右侧相邻小丑牌的核心计分/重触发效果！' },
   { id: 'yorick_discard',  name: '尤里卡',   rarity: '稀有', tier: 'xmult',     cost: 8, art: 'yorick_discard',  badge: '弃牌×倍', accent: '#c084fc', desc: '每累计弃掉 10 张牌永久 +1× 倍率（初始 ×1）' },
   { id: 'dna_joker',       name: '双螺旋',   rarity: '稀有', tier: 'util',      cost: 8, art: 'dna_joker',       badge: '首手复制',accent: '#34d399', desc: '回合第 1 次出牌若仅出 1 张牌，永久复制 1 张相同牌加入牌组与手牌' },
@@ -213,6 +213,78 @@ const SEAL_TAROT_CATALOG = TAROT_CATALOG.filter(t => t.spectral);
 const ENHANCEMENT_TYPES = ['bonus', 'mult', 'glass', 'steel', 'gold'];
 const SEAL_TYPES = ['red', 'blue', 'gold', 'purple'];
 const SAVE_VERSION = 2;
+export const DEFAULT_SEED = 20260421;
+const SEED_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // 32 unambiguous uppercase chars
+
+function mulberryStep(seedRef) {
+  let t = (seedRef.v = (seedRef.v + 0x6d2b79f5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+export function formatSeedCode(seedInt) {
+  const n1 = (seedInt >>> 0) || 1;
+  const n2 = (Math.imul(n1 ^ 0x9e3779b9, 0x85ebca6b) >>> 0) || 1;
+  let code = '';
+  for (let i = 0; i < 4; i++) {
+    code += SEED_ALPHABET[(n1 >>> (i * 5)) & 31];
+  }
+  for (let i = 0; i < 4; i++) {
+    code += SEED_ALPHABET[(n2 >>> (i * 5)) & 31];
+  }
+  return code;
+}
+
+export function normalizeSeed(input) {
+  if (input === undefined || input === null || input === '') {
+    return { initialSeed: DEFAULT_SEED, seedCode: formatSeedCode(DEFAULT_SEED) };
+  }
+  if (typeof input === 'number' && Number.isFinite(input)) {
+    const initialSeed = (Math.floor(input) >>> 0) || 1;
+    return { initialSeed, seedCode: formatSeedCode(initialSeed) };
+  }
+  if (typeof input === 'string') {
+    const cleaned = input.trim().toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 16);
+    if (!cleaned) {
+      return { initialSeed: DEFAULT_SEED, seedCode: formatSeedCode(DEFAULT_SEED) };
+    }
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < cleaned.length; i++) {
+      h ^= cleaned.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    const initialSeed = h || 1;
+    const seedCode = cleaned.length === 8 ? cleaned : formatSeedCode(initialSeed);
+    return { initialSeed, seedCode };
+  }
+  return { initialSeed: DEFAULT_SEED, seedCode: formatSeedCode(DEFAULT_SEED) };
+}
+
+function deriveNextSeed(prevSeed) {
+  const base = ((prevSeed >>> 0) || DEFAULT_SEED);
+  return (Math.imul((base + 0x9e3779b9) >>> 0, 0x85ebca6b) >>> 0) || 1;
+}
+
+function buildBossOrder(initialSeed) {
+  if ((initialSeed >>> 0) === DEFAULT_SEED) {
+    return BOSS_DEFS.map(b => b.id);
+  }
+  const remaining = BOSS_DEFS.slice(0, 7).slice();
+  const showdown = BOSS_DEFS[7] ? BOSS_DEFS[7].id : 'crimson_heart';
+  const ref = { v: ((initialSeed >>> 0) ^ 0x517cc1b7) >>> 0 };
+  const order = [];
+  for (let ante = 1; ante <= 7; ante++) {
+    const eligible = remaining.filter(b => (b.minAnte || 1) <= ante);
+    const pool = eligible.length > 0 ? eligible : remaining;
+    const chosen = pool[Math.floor(mulberryStep(ref) * pool.length)];
+    order.push(chosen.id);
+    const rmIdx = remaining.findIndex(b => b.id === chosen.id);
+    if (rmIdx >= 0) remaining.splice(rmIdx, 1);
+  }
+  order.push(showdown);
+  return order;
+}
 
 function rand(state) {
   let t = (state.seed = (state.seed + 0x6d2b79f5) >>> 0);
@@ -295,7 +367,11 @@ export function getBlindReward(blindIndex, stakeId = 'white') {
   return 5;
 }
 
-export function getBossForAnte(ante) {
+export function getBossForAnte(ante, state = null) {
+  if (state && Array.isArray(state.bossOrder) && state.bossOrder.length > 0) {
+    const id = state.bossOrder[(ante - 1) % state.bossOrder.length];
+    return BOSS_DEFS.find(b => b.id === id) || BOSS_DEFS[(ante - 1) % BOSS_DEFS.length];
+  }
   return BOSS_DEFS[(ante - 1) % BOSS_DEFS.length];
 }
 
@@ -461,8 +537,8 @@ function makeJokerInstance(state, defId, forcedEdition = undefined) {
     accent: def.accent,
     desc: def.desc,
     edition,
-    scaleMult: def.id === 'green_joker' ? 2 : 0,
-    scaleXMult: def.id === 'constellation' ? 1.3 : 1,
+    scaleMult: def.id === 'green_joker' ? 1 : 0,
+    scaleXMult: 1,
     discardCounter: 0,
     disabled: false,
   };
@@ -555,7 +631,7 @@ function applyPlanetUpgrade(state, handId, source = 'planet_shop', emitEvent = t
   state.handLevels[def.id] = toLevel;
   for (const j of state.jokers) {
     if (j.id === 'constellation') {
-      j.scaleXMult = Math.round(((j.scaleXMult || 1.3) + 0.3) * 100) / 100;
+      j.scaleXMult = Math.round(((j.scaleXMult ?? 1) + 0.15) * 100) / 100;
     }
   }
 
@@ -590,7 +666,7 @@ function pushEvent(state, kind, extra = {}) {
 function startBlind(state, ante, blindIndex) {
   state.ante = ante;
   state.blindIndex = blindIndex;
-  const boss = getBossForAnte(ante);
+  const boss = getBossForAnte(ante, state);
   state.boss = blindIndex === 2 ? boss : null;
   state.blindName = blindIndex === 0 ? '小盲注' : blindIndex === 1 ? '大盲注' : boss.name;
   state.blindTarget = getBlindTarget(ante, blindIndex, state.boss, state.stake, state.anteScale);
@@ -629,7 +705,13 @@ function pickWeightedJokerDef(state, ownedIds, forceHighRarity = false) {
   let pool = JOKER_CATALOG.filter(j => j.rarity === targetRarity && !ownedIds.has(j.id));
   if (pool.length === 0) pool = JOKER_CATALOG.filter(j => !ownedIds.has(j.id));
   if (pool.length === 0) pool = JOKER_CATALOG;
-  return pool[randInt(state, pool.length)];
+  const totalWeight = pool.reduce((sum, j) => sum + (j.shopWeight ?? 1), 0);
+  let pick = rand(state) * totalWeight;
+  for (const j of pool) {
+    pick -= (j.shopWeight ?? 1);
+    if (pick <= 0) return j;
+  }
+  return pool[pool.length - 1];
 }
 
 function pickRandomTarotDef(state, allowSpectralChance = 0.15) {
@@ -1124,6 +1206,8 @@ export function setup(ctx, players, opts = {}) {
   const id = (players && players[0]) || 'player-1';
   const stakeId = (opts && STAKES[opts.stake]) ? opts.stake : config.stake;
   const stake = getStakeDef(stakeId);
+  const { initialSeed, seedCode } = normalizeSeed(opts && opts.seed);
+  const bossOrder = buildBossOrder(initialSeed);
 
   const handLevels = {};
   const handPlays = {};
@@ -1141,7 +1225,10 @@ export function setup(ctx, players, opts = {}) {
     tick: ctx ? ctx.tick : 0,
     idleTicks: 0,
     serial: 0,
-    seed: 20260421,
+    initialSeed,
+    seedCode,
+    seed: initialSeed,
+    bossOrder,
     stake: stake.id,
     ante: 1,
     maxAnte: config.maxAnte,
@@ -1202,7 +1289,7 @@ export function setup(ctx, players, opts = {}) {
 
 export function validateAction(state, playerId, action) {
   if (!action || typeof action !== 'object' || !state.players[playerId]) return false;
-  if (action.type === 'restart') return true;
+  if (action.type === 'restart' || action.type === 'newRun') return true;
   if (action.type === 'setStake') return !!STAKES[action.stake];
   if (action.type === 'applyTuning') return true;
   if (action.type === 'continueEndless') return state.result === 'win';
@@ -1363,7 +1450,7 @@ function applySingleIndependentJoker(state, joker, sourceUid, evalResult, played
     mult += 4;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 4, deltaText: '+4 倍', tone: 'mult' });
   } else if (joker.id === 'green_joker') {
-    const baseVal = isPreview ? (joker.scaleMult || 2) + 2 : (joker.scaleMult || 0);
+    const baseVal = isPreview ? (joker.scaleMult ?? 1) + 1 : (joker.scaleMult ?? 0);
     const add = Math.max(0, baseVal);
     if (add > 0) {
       mult += add;
@@ -1374,7 +1461,7 @@ function applySingleIndependentJoker(state, joker, sourceUid, evalResult, played
     mult += add;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: add, deltaText: `+${add} 倍`, tone: 'mult' });
   } else if (joker.id === 'cosmic_chips') {
-    const add = 40 + getTotalLevelUps(state.handLevels) * 35;
+    const add = 30 + getTotalLevelUps(state.handLevels) * 20;
     chips += add;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaChips: add, deltaText: `+${add} 筹`, tone: 'chips' });
   } else if (joker.id === 'stuntman') {
@@ -1384,19 +1471,21 @@ function applySingleIndependentJoker(state, joker, sourceUid, evalResult, played
     mult += 20;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 20, deltaText: '+20 倍', tone: 'mult' });
   } else if (joker.id === 'jolly_pair' && evalResult.containsPair) {
-    mult += 8;
-    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 8, deltaText: '+8 倍', tone: 'mult' });
-  } else if (joker.id === 'droll_flush' && evalResult.containsFlush) {
     mult += 10;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 10, deltaText: '+10 倍', tone: 'mult' });
+  } else if (joker.id === 'droll_flush' && evalResult.containsFlush) {
+    mult += 12;
+    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaMult: 12, deltaText: '+12 倍', tone: 'mult' });
   } else if (joker.id === 'golden_bull' && ctxVal.money > 0) {
     const add = ctxVal.money * 4;
     chips += add;
     if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, deltaChips: add, deltaText: `+${add} 筹`, tone: 'chips' });
   } else if (joker.id === 'constellation') {
-    const xm = Math.round((joker.scaleXMult || 1.3) * 100) / 100;
-    mult = Math.round(mult * xm * 10) / 10;
-    if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: xm, deltaText: `×${xm} 倍!`, tone: 'xmult' });
+    const xm = Math.round((joker.scaleXMult ?? 1) * 100) / 100;
+    if (xm > 1) {
+      mult = Math.round(mult * xm * 10) / 10;
+      if (steps) steps.push({ kind: 'joker', jokerUid: sourceUid, chips, mult, xMult: xm, deltaText: `×${xm} 倍!`, tone: 'xmult' });
+    }
   } else if (joker.id === 'yorick_discard') {
     const xm = Math.round((joker.scaleXMult || 1) * 100) / 100;
     if (xm > 1) {
@@ -1458,7 +1547,7 @@ function computeHandScoring(state, playedCards, { live = false, recordSteps = fa
   if (live) {
     for (const j of jokers) {
       if (!j.disabled && j.id === 'green_joker') {
-        j.scaleMult = (j.scaleMult || 2) + 2;
+        j.scaleMult = (j.scaleMult ?? 1) + 1;
       }
     }
   }
@@ -1560,8 +1649,8 @@ function computeHandScoring(state, playedCards, { live = false, recordSteps = fa
           mult += 3;
           if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaMult: 3, deltaText: '+3 倍', tone: 'mult' });
         } else if (joker.id === 'scary_face' && isFace) {
-          chips += 30;
-          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaChips: 30, deltaText: '+30 筹', tone: 'chips' });
+          chips += 35;
+          if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, deltaChips: 35, deltaText: '+35 筹', tone: 'chips' });
         } else if (joker.id === 'photograph' && card.uid === firstFaceUid) {
           mult = Math.round(mult * 2 * 10) / 10;
           if (steps) steps.push({ kind: 'joker', jokerUid: jUid, cardUid: card.uid, chips, mult, xMult: 2, deltaText: '照片 ×2!', tone: 'xmult' });
@@ -1682,14 +1771,16 @@ export function applyAction(state, playerId, action, ctx) {
     const p = state.players[playerId];
 
     if (action.type === 'setStake') {
-      const fresh = setup(ctx || { tick: 0 }, [playerId], { stake: action.stake });
+      const nextSeed = action.seed !== undefined ? action.seed : deriveNextSeed(state.initialSeed);
+      const fresh = setup(ctx || { tick: 0 }, [playerId], { stake: action.stake, seed: nextSeed });
       fresh.anteScale = state.anteScale;
       fresh.blindTarget = getBlindTarget(1, 0, null, fresh.stake, fresh.anteScale);
       return fresh;
     }
 
-    if (action.type === 'restart') {
-      const fresh = setup(ctx || { tick: 0 }, [playerId], { stake: action.stake || state.stake });
+    if (action.type === 'restart' || action.type === 'newRun') {
+      const nextSeed = action.seed !== undefined ? action.seed : deriveNextSeed(state.initialSeed);
+      const fresh = setup(ctx || { tick: 0 }, [playerId], { stake: action.stake || state.stake, seed: nextSeed });
       fresh.startingHands = state.startingHands;
       fresh.anteScale = state.anteScale;
       fresh.handsLeft = fresh.startingHands;
@@ -2349,7 +2440,12 @@ export function deserializeRunState(payload) {
 
     // Sanitize & backfill required fields for safe recovery
     if (!STAKES[s.stake]) s.stake = 'white';
-    if (!Number.isFinite(s.seed)) s.seed = 20260421;
+    if (!Number.isFinite(s.seed)) s.seed = DEFAULT_SEED;
+    if (!Number.isFinite(s.initialSeed)) s.initialSeed = s.seed;
+    if (typeof s.seedCode !== 'string' || !s.seedCode) s.seedCode = formatSeedCode(s.initialSeed);
+    if (!Array.isArray(s.bossOrder) || s.bossOrder.length !== BOSS_DEFS.length) {
+      s.bossOrder = buildBossOrder(s.initialSeed);
+    }
     if (!Number.isFinite(s.serial)) s.serial = 1000;
     if (!Number.isFinite(s.ante)) s.ante = 1;
     if (!Number.isFinite(s.blindIndex)) s.blindIndex = 0;
@@ -3205,8 +3301,44 @@ export function runSelfTests() {
   }
   const rewardEvents = shopLvlOk && Boolean(evConsLvl) && Boolean(evPackLvl) && allSkipRewardsOk;
 
+  // 10. Seed Randomization, Seed Code Reproducibility & Boss Order
+  const sDef = setup({ tick: 0 }, ['player-1'], { stake: 'white' });
+  const sA = setup({ tick: 0 }, ['player-1'], { stake: 'white', seed: 'K7X4M9P2' });
+  const sA2 = setup({ tick: 0 }, ['player-1'], { stake: 'white', seed: 'k7x4m9p2' });
+  const sB = setup({ tick: 0 }, ['player-1'], { stake: 'white', seed: 987654321 });
+  const sC = applyAction(sB, 'player-1', { type: 'restart' }, { tick: 1 });
+  const sD = applyAction(sC, 'player-1', { type: 'newRun', stake: 'green', seed: 'W3N8R5T6' }, { tick: 2 });
+  const handSig = (st) => st.hand.map(c => `${c.rank}${c.suit[0]}`).join(',');
+  const serSeeded = deserializeRunState(serializeRunState(sA));
+  const seedIsolation = sDef.initialSeed === DEFAULT_SEED
+    && sDef.bossOrder[4] === 'the_wall'
+    && sA.seedCode === 'K7X4M9P2'
+    && handSig(sA) === handSig(sA2)
+    && sA.bossOrder[7] === 'crimson_heart'
+    && handSig(sA) !== handSig(sB)
+    && handSig(sB) !== handSig(sC)
+    && handSig(sC) !== handSig(sD)
+    && sD.stake === 'green'
+    && sD.seedCode === 'W3N8R5T6'
+    && Boolean(serSeeded)
+    && serSeeded.initialSeed === sA.initialSeed
+    && serSeeded.seedCode === 'K7X4M9P2';
+
+  // 11. Boss minAnte enforcement across 50 random seeds
+  let bossMinAnte = true;
+  for (let i = 0; i < 50; i++) {
+    const sb = setup({ tick: 0 }, ['player-1'], { stake: 'white', seed: (0x2468ace1 + i * 2654435761) >>> 0 });
+    if (sb.bossOrder.length !== 8 || sb.bossOrder[7] !== 'crimson_heart') { bossMinAnte = false; break; }
+    if (new Set(sb.bossOrder).size !== 8) { bossMinAnte = false; break; }
+    for (let ante = 1; ante <= 8; ante++) {
+      const b = getBossForAnte(ante, sb);
+      if (!b || (b.minAnte || 1) > ante) { bossMinAnte = false; break; }
+    }
+    if (!bossMinAnte) break;
+  }
+
   const ok = pokerHands && authenticOpening && stakeScaling && deckSnapshot && handPreview
-    && consumablesAndSeals && packsAndVouchers && serOk && reorderHand && reorderJoker && rewardEvents;
+    && consumablesAndSeals && packsAndVouchers && serOk && reorderHand && reorderJoker && rewardEvents && seedIsolation && bossMinAnte;
   return {
     ok,
     pokerHands,
@@ -3220,5 +3352,7 @@ export function runSelfTests() {
     reorderHand,
     reorderJoker,
     rewardEvents,
+    seedIsolation,
+    bossMinAnte,
   };
 }

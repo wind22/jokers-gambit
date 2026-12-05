@@ -456,10 +456,46 @@ function clearSavedRun() {
   }
 }
 
+// ===== True-Random Run Seed Generator (Keeps logic.js 100% deterministic for simulate) =====
+let lastGeneratedSeed = 0;
+function generateRandomSeed() {
+  let seed = 0;
+  for (let tries = 0; tries < 6; tries++) {
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      seed = buf[0] >>> 0;
+    } else {
+      seed = ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
+    }
+    if (seed !== 0 && seed !== lastGeneratedSeed) break;
+  }
+  if (seed === 0 || seed === lastGeneratedSeed) {
+    seed = ((lastGeneratedSeed + 0x9e3779b9) >>> 0) || 1;
+  }
+  lastGeneratedSeed = seed;
+  return seed;
+}
+
+function copySeedToClipboard(code, btnEl) {
+  if (!code) return;
+  const finish = () => {
+    if (!btnEl) return;
+    const prev = btnEl.textContent;
+    btnEl.textContent = `✓ 已复制 ${code}`;
+    setTimeout(() => { btnEl.textContent = prev; }, 1200);
+  };
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(code).then(finish).catch(finish);
+  } else {
+    finish();
+  }
+}
+
 // ===== Core State & Engine Instances =====
 const audio = new BalatroAudio();
 let selectedStake = 'white';
-let state = setup({ tick: 0, now: 0 }, ['player-1'], { stake: selectedStake });
+let state = setup({ tick: 0, now: 0 }, ['player-1'], { stake: selectedStake, seed: generateRandomSeed() });
 let hasStarted = false;
 let isAnimating = false;
 let skipScoring = false;
@@ -582,8 +618,10 @@ const el = {
   endTitle: document.getElementById('end-title'),
   endSubtitle: document.getElementById('end-subtitle'),
   endStats: document.getElementById('end-stats'),
+  endSeedPill: document.getElementById('end-seed-pill'),
   btnEndless: document.getElementById('btn-endless'),
   infoOverlay: document.getElementById('info-overlay'),
+  infoSeedPill: document.getElementById('info-seed-pill'),
   handTable: document.getElementById('hand-table'),
   collectionOverlay: document.getElementById('collection-overlay'),
   collectionProgress: document.getElementById('collection-progress'),
@@ -878,7 +916,8 @@ function refreshTitleStatus() {
   const saved = loadSavedRun();
   if (saved) {
     const sDef = getStakeDef(saved.stake);
-    el.continueMeta.textContent = `${sDef.short} · 底注 ${saved.ante}/${saved.maxAnte} · $${saved.money} · ${saved.jokers.length} 小丑`;
+    const seedTag = saved.seedCode ? ` · #${saved.seedCode}` : '';
+    el.continueMeta.textContent = `${sDef.short} · 底注 ${saved.ante}/${saved.maxAnte} · $${saved.money}${seedTag}`;
     el.btnContinueRun.classList.remove('hidden');
   } else {
     el.btnContinueRun.classList.add('hidden');
@@ -887,15 +926,18 @@ function refreshTitleStatus() {
 
 // ===== Joker Dynamic Badge & Helpers =====
 function getDynamicJokerBadge(joker) {
-  if (joker.id === 'green_joker') return `+${joker.scaleMult || 0}倍`;
-  if (joker.id === 'constellation') return `×${(joker.scaleXMult || 1.3).toFixed(1)}`;
-  if (joker.id === 'yorick_discard') return `×${(joker.scaleXMult || 1).toFixed(1)}`;
+  if (joker.id === 'green_joker') return `+${joker.scaleMult ?? 1}倍`;
+  if (joker.id === 'constellation') {
+    const val = Number.isFinite(joker.scaleXMult) ? joker.scaleXMult : 1.0;
+    return `×${val.toFixed(2).replace(/0$/, '')}`;
+  }
+  if (joker.id === 'yorick_discard') return `×${(joker.scaleXMult ?? 1).toFixed(1)}`;
   if (joker.id === 'golden_bull') return `+${state.money * 4}筹`;
   if (joker.id === 'abstract_joker') return `+${state.jokers.length * 3}倍`;
   if (joker.id === 'cosmic_chips') {
     let ups = 0;
     for (const h of HAND_DEFS) ups += Math.max(0, (state.handLevels[h.id] || 1) - 1);
-    return `+${40 + ups * 35}筹`;
+    return `+${30 + ups * 20}筹`;
   }
   return joker.badge;
 }
@@ -2168,7 +2210,7 @@ function renderCenterStage() {
     const stakeDef = getStakeDef(state.stake);
     el.blindSelectHeading.textContent = `底注 ${state.ante}/${state.maxAnte} · ${stakeDef.name}`;
     el.blindsRow.innerHTML = '';
-    const boss = getBossForAnte(state.ante);
+    const boss = getBossForAnte(state.ante, state);
     const defs = [
       { idx: 0, title: '小盲注', target: getBlindTarget(state.ante, 0, null, state.stake, state.anteScale), reward: getBlindReward(0, state.stake), desc: '1× 底注基数 · 可跳过换取标签奖励' },
       { idx: 1, title: '大盲注', target: getBlindTarget(state.ante, 1, null, state.stake, state.anteScale), reward: getBlindReward(1, state.stake), desc: '1.5× 底注基数 · 检验小丑成型速度' },
@@ -2223,11 +2265,17 @@ function renderEndOverlay() {
     <div class="end-stat-box"><div class="tiny-label">通关盲注</div><div style="font-size:20px;font-weight:900;color:#38bdf8;">${state.blindsCleared}</div></div>
     <div class="end-stat-box"><div class="tiny-label">累计出牌</div><div style="font-size:20px;font-weight:900;color:#fb7185;">${state.totalHandsPlayed}</div></div>
   `;
+  if (el.endSeedPill) {
+    el.endSeedPill.textContent = `SEED · ${state.seedCode || '--------'}`;
+  }
   el.btnEndless.classList.toggle('hidden', !win);
   el.endOverlay.classList.remove('hidden');
 }
 
 function renderHandInfoTable() {
+  if (el.infoSeedPill) {
+    el.infoSeedPill.textContent = `SEED · ${state.seedCode || '--------'}`;
+  }
   el.handTable.innerHTML = '';
   const visibleHands = getUnlockedHandDefs(state);
   for (const h of visibleHands) {
@@ -2979,7 +3027,7 @@ el.stakeSelector.querySelectorAll('.stake-chip').forEach(btn => {
     el.stakeSelector.querySelectorAll('.stake-chip').forEach(b => b.classList.toggle('active', b === btn));
     const def = getStakeDef(selectedStake);
     el.stakeDesc.textContent = def.desc;
-    state = setup({ tick: 0, now: 0 }, ['player-1'], { stake: selectedStake });
+    state = setup({ tick: 0, now: 0 }, ['player-1'], { stake: selectedStake, seed: generateRandomSeed() });
     clearCelebrations();
     syncEventCursor(state);
     audio.playSelect(true);
@@ -3000,7 +3048,7 @@ document.getElementById('start').addEventListener('click', () => {
   clearSavedRun();
   clearCelebrations();
   resetDomPools();
-  state = setup({ tick: 0, now: 0 }, ['player-1'], { stake: selectedStake });
+  state = setup({ tick: 0, now: 0 }, ['player-1'], { stake: selectedStake, seed: generateRandomSeed() });
   syncEventCursor(state);
   hasStarted = true;
   el.titleOverlay.classList.add('hidden');
@@ -3244,7 +3292,17 @@ document.getElementById('btn-restart-end').addEventListener('click', () => {
   clearCelebrations();
   resetDomPools();
   lastProcessedEventId = 0;
-  dispatch({ type: 'restart', stake: selectedStake });
+  dispatch({ type: 'restart', stake: selectedStake, seed: generateRandomSeed() });
+});
+
+el.endSeedPill?.addEventListener('click', () => {
+  audio.playSelect(true);
+  copySeedToClipboard(state.seedCode, el.endSeedPill);
+});
+
+el.infoSeedPill?.addEventListener('click', () => {
+  audio.playSelect(true);
+  copySeedToClipboard(state.seedCode, el.infoSeedPill);
 });
 
 el.btnEndless.addEventListener('click', () => {
@@ -3373,6 +3431,9 @@ window.__omGame = {
       unlockedSecretHands: (state.unlockedSecretHands || []).length,
       celebrationActive: celebrationRunning,
       cardSkin: activeCardSkin,
+      seedCode: state.seedCode || null,
+      initialSeed: state.initialSeed || null,
+      handCards: state.hand.map(c => `${c.rank}-${c.suit}`),
     };
   },
   getStats() {
@@ -3418,6 +3479,15 @@ window.__omGame = {
     }
     if (action.type === 'closeIosFsGuide') {
       closeIosFsGuide();
+      return;
+    }
+    if (action.type === 'newRun' || action.type === 'restart') {
+      const nextAction = { ...action };
+      if (nextAction.seed === undefined) nextAction.seed = generateRandomSeed();
+      clearCelebrations();
+      resetDomPools();
+      lastProcessedEventId = 0;
+      dispatch(nextAction);
       return;
     }
     dispatch(action);

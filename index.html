@@ -304,6 +304,9 @@
         <h2 class="game-logo end-logo" id="end-title">底注制霸!</h2>
         <p class="title-subtitle" id="end-subtitle"></p>
         <div class="end-stats" id="end-stats"></div>
+        <div class="end-seed-row">
+          <button type="button" class="seed-code-pill" id="end-seed-pill" title="点击复制本局种子码">SEED · --------</button>
+        </div>
         <div class="end-btn-row">
           <button type="button" class="primary-cta hidden" id="btn-endless">进入无尽模式</button>
           <button type="button" class="start-cta" id="btn-restart-end">再来一局</button>
@@ -316,7 +319,10 @@
       <div class="info-modal">
         <div class="info-header">
           <h3>扑克牌型与当前等级 <span class="info-sub-hint">含已解锁隐藏牌型</span></h3>
-          <button type="button" class="tool-btn" id="btn-close-info">关闭 (Esc)</button>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" class="seed-code-pill" id="info-seed-pill" title="点击复制本局种子码">SEED · --------</button>
+            <button type="button" class="tool-btn" id="btn-close-info">关闭 (Esc)</button>
+          </div>
         </div>
         <div class="hand-table" id="hand-table"></div>
       </div>

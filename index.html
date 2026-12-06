@@ -92,7 +92,7 @@
           <button type="button" class="tool-btn" id="btn-run-info" title="查看牌型等级 (H)">牌型表</button>
           <button type="button" class="tool-btn mobile-menu-btn" id="btn-mobile-menu" title="更多设置与功能" aria-label="菜单">☰ 菜单</button>
           <button type="button" class="tool-btn desk-only-tool" id="btn-speed" title="切换跳分倍速 (F)">倍速 1×</button>
-          <button type="button" class="tool-btn desk-only-tool" id="btn-mute" title="开关音效 (M)">音效: 开</button>
+          <button type="button" class="tool-btn mute-tool-btn" id="btn-mute" title="开关声音 (M)" aria-label="开关声音"><span class="mute-icon">🔊</span><span class="mute-label"> 音效: 开</span></button>
           <button type="button" class="tool-btn desk-only-tool" id="btn-collection-hud" title="查看图鉴与历史战绩">图鉴</button>
           <button type="button" class="tool-btn skin-tool-btn desk-only-tool" id="btn-skin" title="随时切换扑克卡面套组 (K)">🎨 卡面</button>
           <button type="button" class="tool-btn danger-btn desk-only-tool" id="btn-new-run" title="返回标题或重开">重开</button>
@@ -173,6 +173,7 @@
                   <span class="shop-mobile-money" id="shop-mobile-money">$4</span>
                 </div>
                 <div class="shop-mobile-quick-btns">
+                  <button type="button" class="shop-mobile-chip-btn shop-mobile-mute-btn" id="btn-shop-mobile-mute" title="开关声音" aria-label="开关声音">🔊</button>
                   <button type="button" class="shop-mobile-chip-btn" id="btn-shop-mobile-hands">牌型表</button>
                   <button type="button" class="shop-mobile-chip-btn" id="btn-shop-mobile-deck">牌组</button>
                 </div>
@@ -302,10 +303,13 @@
 
     <!-- Title / Start Overlay -->
     <div class="full-overlay" id="title-overlay">
-      <button type="button" class="fs-title-pill fs-trigger" id="btn-fullscreen-title" title="切换全屏 / 手机真全屏指南" aria-label="全屏游玩">
-        <span class="fs-pill-icon">⛶</span>
-        <span class="fs-btn-label">全屏</span>
-      </button>
+      <div class="title-top-actions">
+        <button type="button" class="mute-title-pill" id="btn-mute-title" title="开关声音 (M)" aria-label="开关声音">🔊</button>
+        <button type="button" class="fs-title-pill fs-trigger" id="btn-fullscreen-title" title="切换全屏 / 手机真全屏指南" aria-label="全屏游玩">
+          <span class="fs-pill-icon">⛶</span>
+          <span class="fs-btn-label">全屏</span>
+        </button>
+      </div>
       <div class="title-card">
         <div class="title-col-left">
           <div class="title-joker-fan" id="title-joker-fan"></div>

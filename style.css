@@ -1662,12 +1662,45 @@ html, body {
   flex-shrink: 0;
 }
 
-/* ===== Smart Fullscreen Controls & iOS True-Fullscreen PWA Guide Sheet ===== */
-.fs-title-pill {
+/* ===== Smart Fullscreen & Sound Controls + iOS True-Fullscreen PWA Guide Sheet ===== */
+.title-top-actions {
   position: fixed;
   top: max(12px, env(safe-area-inset-top));
   right: max(14px, env(safe-area-inset-right));
   z-index: 46;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mute-title-pill {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  background: rgba(12, 20, 32, 0.88);
+  backdrop-filter: blur(6px);
+  color: #fef08a;
+  font-size: 16px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.mute-title-pill.is-muted,
+.mute-tool-btn.is-muted,
+.shop-mobile-mute-btn.is-muted {
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+  background: rgba(69, 10, 10, 0.55);
+}
+
+.fs-title-pill {
   min-height: 44px;
   min-width: 44px;
   padding: 0 13px;
@@ -4755,6 +4788,16 @@ html, body {
     will-change: auto;
   }
 
+  .mute-tool-btn .mute-label {
+    display: none;
+  }
+
+  .shop-mobile-mute-btn {
+    min-width: 34px;
+    padding: 3px 6px;
+    font-size: 13px;
+  }
+
   .mobile-stage-backdrop {
     display: block;
     position: fixed;
@@ -5117,20 +5160,25 @@ html, body {
   }
   .counter-num { font-size: 15px; }
 
-  /* Clean 2-Button Mobile Toolbar: Hand Ranks + Menu Drawer */
+  /* Clean 3-Slot Mobile Toolbar: Hand Ranks + Menu Drawer + Direct Mute Capsule (>=44px) */
   .sidebar-tools {
     grid-column: 1 / -1;
     margin-top: 0;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr 48px;
     gap: 6px;
   }
   .sidebar-tools .tool-btn {
-    min-height: 38px;
+    min-height: 44px;
     padding: 5px 8px;
     font-size: 12px;
     border-radius: 9px;
     display: grid;
     place-items: center;
+  }
+  .sidebar-tools .mute-tool-btn {
+    min-width: 44px;
+    padding: 4px;
+    font-size: 16px;
   }
 
   .table-stage {
@@ -5399,7 +5447,8 @@ html, body {
   .joker-card, .joker-slot-empty,
   .consumable-card, .consumable-slot-empty { width: 45px; height: 60px; }
   .joker-rack, .consumables-rack { min-height: 62px; }
-  .sidebar-tools .tool-btn { min-height: 34px; }
+  .sidebar-tools .tool-btn { min-height: 40px; }
+  .sidebar-tools .mute-tool-btn { min-height: 40px; min-width: 44px; }
   .play-btn, .discard-btn { min-height: 44px; font-size: 15px; }
   .shop-mobile-top { padding: 6px 9px 5px; gap: 4px; }
   .shop-scroll-body { padding: 8px 8px 10px; gap: 8px; }
@@ -5485,6 +5534,12 @@ html, body {
   .title-footer-row { gap: 6px; }
   .title-footer-row .tool-btn { padding: 4px 9px; font-size: 10.5px; }
   .title-record-pill { font-size: 10.5px; padding: 4px 8px; }
+  .title-top-actions {
+    top: max(8px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+  .mute-title-pill { min-height: 36px; min-width: 36px; padding: 0 8px; font-size: 14px; }
   .fs-title-pill { min-height: 36px; min-width: 36px; padding: 0 10px; font-size: 11px; }
 
   /* Main Play Table Landscape (Clean Zero-Overflow Even at 667x375 & 844x320!) */
@@ -5531,9 +5586,10 @@ html, body {
   .counter-card { padding: 2.5px 4px; border-radius: 7px; display: flex; align-items: center; justify-content: center; gap: 4px; }
   .counter-num { font-size: 13px; }
 
-  /* 2-Button Landscape Sidebar Tools: Never Crowded Even at 320px Height w/ Boss! */
-  .sidebar-tools { grid-template-columns: 1fr 1fr; gap: 4px; margin-top: auto; }
+  /* 3-Slot Landscape Sidebar Tools: Hand Ranks + Menu + Compact Direct Mute (Zero Overflow Even at 667x375 & 844x320!) */
+  .sidebar-tools { grid-template-columns: 1fr 1fr 36px; gap: 4px; margin-top: auto; }
   .sidebar-tools .tool-btn { min-height: 30px; padding: 3px 4px; font-size: 10.5px; border-radius: 7px; }
+  .sidebar-tools .mute-tool-btn { min-width: 36px; padding: 2px; font-size: 13.5px; display: grid; place-items: center; }
 
   .table-stage {
     height: 100%;

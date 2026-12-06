@@ -6,12 +6,52 @@ function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
+// Build a tiny valid 16-bit signed PCM all-zero silent WAV Data-URI (~100ms @ 8kHz mono).
+// Playing a non-muted silent <audio> forces iOS AVAudioSession into Playback category
+// so WebAudio plays cleanly over phone speakers even when the hardware silent switch is ON.
+let _cachedSilentWavUri = null;
+function getSilentWavDataUri() {
+  if (_cachedSilentWavUri) return _cachedSilentWavUri;
+  const sampleRate = 8000;
+  const numSamples = 800; // 100ms
+  const dataBytes = numSamples * 2;
+  const totalBytes = 44 + dataBytes;
+  const buf = new ArrayBuffer(totalBytes);
+  const view = new DataView(buf);
+  const writeStr = (off, s) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, totalBytes - 8, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);      // PCM chunk size
+  view.setUint16(20, 1, true);       // PCM format
+  view.setUint16(22, 1, true);       // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);       // block align
+  view.setUint16(34, 16, true);      // bits per sample
+  writeStr(36, 'data');
+  view.setUint32(40, dataBytes, true);
+  // PCM samples remain all-zero (absolute silence)
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  _cachedSilentWavUri = 'data:audio/wav;base64,' + (typeof btoa === 'function' ? btoa(bin) : '');
+  return _cachedSilentWavUri;
+}
+
 export class BalatroAudio {
   constructor() {
     this.ctx = null;
     this.master = null;
     this.bgmGain = null;
     this.sfxGain = null;
+    this._analyser = null;
+    this._analyserBuf = null;
+    this._mediaBridge = null;
+    this._bgmBaseGain = 0.36;
     this.muted = false;
     this.started = false;
     this.bgmTimer = null;
@@ -28,15 +68,85 @@ export class BalatroAudio {
     this._fireNodes = null;
     this._fireStopTimer = null;
 
+    const resumeIfActive = () => {
+      if (this.muted) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      this._resumeContextIfNeeded();
+      this._syncMediaBridge();
+    };
+
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
-        if (!this.ctx) return;
         if (document.hidden) {
-          this.ctx.suspend().catch(() => {});
-        } else if (!this.muted) {
-          this.ctx.resume().catch(() => {});
+          if (this.ctx) this.ctx.suspend().catch(() => {});
+          if (this._mediaBridge) {
+            try { this._mediaBridge.pause(); } catch {}
+          }
+        } else {
+          resumeIfActive();
         }
       });
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pageshow', resumeIfActive);
+      window.addEventListener('focus', resumeIfActive);
+    }
+  }
+
+  _isSuspendedOrInterrupted() {
+    if (!this.ctx) return false;
+    return this.ctx.state === 'suspended' || this.ctx.state === 'interrupted';
+  }
+
+  _resumeContextIfNeeded() {
+    if (!this.ctx || this.muted) return;
+    if (this._isSuspendedOrInterrupted()) {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  _ensureIosPlaybackBridge() {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.audioSession && 'type' in navigator.audioSession) {
+        if (navigator.audioSession.type !== 'playback') {
+          navigator.audioSession.type = 'playback';
+        }
+      }
+    } catch {
+      // Ignore if audioSession is read-only or unsupported
+    }
+
+    try {
+      if (typeof document === 'undefined') return;
+      if (!this._mediaBridge) {
+        const audioEl = document.createElement('audio');
+        audioEl.setAttribute('playsinline', '');
+        audioEl.setAttribute('webkit-playsinline', '');
+        audioEl.playsInline = true;
+        audioEl.loop = true;
+        audioEl.muted = false; // Must stay unmuted so iOS switches AVAudioSession to Playback
+        audioEl.volume = 0.01;
+        audioEl.preload = 'auto';
+        audioEl.src = getSilentWavDataUri();
+        this._mediaBridge = audioEl;
+      }
+      this._syncMediaBridge();
+    } catch {
+      // Ignore media bridge errors in restricted headless environments
+    }
+  }
+
+  _syncMediaBridge() {
+    if (!this._mediaBridge) return;
+    try {
+      if (this.muted || (typeof document !== 'undefined' && document.hidden)) {
+        if (!this._mediaBridge.paused) this._mediaBridge.pause();
+      } else if (this.started && this._mediaBridge.paused) {
+        const p = this._mediaBridge.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch {
+      // Ignore autoplay errors prior to user gesture
     }
   }
 
@@ -55,26 +165,33 @@ export class BalatroAudio {
         comp.release.value = 0.15;
 
         this.master = this.ctx.createGain();
-        this.master.gain.value = this.muted ? 0 : 0.72;
+        this.master.gain.value = this.muted ? 0 : 0.78;
 
         this.bgmGain = this.ctx.createGain();
-        this.bgmGain.gain.value = 0.24;
+        this.bgmGain.gain.value = this._bgmBaseGain;
 
         this.sfxGain = this.ctx.createGain();
-        this.sfxGain.gain.value = 0.64;
+        this.sfxGain.gain.value = 0.68;
 
         this.bgmGain.connect(comp);
         this.sfxGain.connect(comp);
         comp.connect(this.master);
         this.master.connect(this.ctx.destination);
+
+        if (typeof this.ctx.createAnalyser === 'function') {
+          this._analyser = this.ctx.createAnalyser();
+          this._analyser.fftSize = 256;
+          this._analyserBuf = new Float32Array(this._analyser.fftSize);
+          this.master.connect(this._analyser);
+        }
       }
-      if (this.ctx.state === 'suspended' && !this.muted) {
-        this.ctx.resume().catch(() => {});
-      }
+
       if (!this.started) {
         this.started = true;
         this.startBgm();
       }
+      this._ensureIosPlaybackBridge();
+      this._resumeContextIfNeeded();
       if (this._fireLevel > 0.01 && !this.muted) {
         this._applyFireBed();
       }
@@ -86,8 +203,12 @@ export class BalatroAudio {
   setMuted(flag) {
     this.muted = !!flag;
     if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(this.muted ? 0 : 0.72, this.ctx.currentTime, 0.03);
+      this.master.gain.setTargetAtTime(this.muted ? 0 : 0.78, this.ctx.currentTime, 0.03);
     }
+    if (!this.muted) {
+      this._resumeContextIfNeeded();
+    }
+    this._syncMediaBridge();
     this._applyFireBed();
     return this.muted;
   }
@@ -98,6 +219,38 @@ export class BalatroAudio {
 
   isMuted() {
     return this.muted;
+  }
+
+  getDiagnostics() {
+    let peakLevel = 0;
+    if (this._analyser && this._analyserBuf) {
+      try {
+        this._analyser.getFloatTimeDomainData(this._analyserBuf);
+        for (let i = 0; i < this._analyserBuf.length; i++) {
+          const a = Math.abs(this._analyserBuf[i]);
+          if (a > peakLevel) peakLevel = a;
+        }
+      } catch {
+        // Ignore analyser errors
+      }
+    }
+    let audioSessionType = null;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.audioSession) {
+        audioSessionType = navigator.audioSession.type || null;
+      }
+    } catch {}
+    return {
+      muted: this.muted,
+      started: this.started,
+      ctxState: this.ctx ? this.ctx.state : 'none',
+      bgmRunning: this.bgmTimer !== null,
+      bgmBaseGain: this._bgmBaseGain,
+      hasMediaBridge: !!this._mediaBridge,
+      mediaBridgePaused: this._mediaBridge ? this._mediaBridge.paused : true,
+      audioSessionType,
+      peakLevel: Number(peakLevel.toFixed(5)),
+    };
   }
 
   setBossMode(boss) {
@@ -116,14 +269,19 @@ export class BalatroAudio {
     const melody = [523.25, 0, 440.0, 392.0, 0, 329.63, 349.23, 0, 440.0, 493.88, 0, 392.0];
 
     const playStep = () => {
-      if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
+      if (!this.ctx || this.muted) return;
+      if (this._isSuspendedOrInterrupted()) {
+        this.ctx.resume().catch(() => {});
+        return;
+      }
+      if (this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       const beat = this.stepIndex % 6;
       const bar = Math.floor(this.stepIndex / 6) % chords.length;
       const chord = chords[bar];
       const transpose = this.isBoss ? 1.05946 : 1.0;
 
-      // Soft warm Rhodes pad on beat 0
+      // Warm Rhodes pad tuned for both headphones and phone micro-speakers
       if (beat === 0) {
         chord.forEach((freq, idx) => {
           const osc = this.ctx.createOscillator();
@@ -132,10 +290,10 @@ export class BalatroAudio {
           osc.type = idx === 0 ? 'triangle' : 'sine';
           osc.frequency.setValueAtTime(freq * transpose, now);
           filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(this.isBoss ? 920 : 720, now);
+          filter.frequency.setValueAtTime(this.isBoss ? 1650 : 1350, now);
 
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(idx === 0 ? 0.14 : 0.055, now + 0.06);
+          gain.gain.linearRampToValueAtTime(idx === 0 ? 0.16 : 0.072, now + 0.055);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
 
           osc.connect(filter);
@@ -146,12 +304,13 @@ export class BalatroAudio {
         });
       }
 
-      // Gentle waltz bass pulse on beat 0 & 3
+      // Gentle waltz bass pulse + soft octave-up harmonic so mobile speakers carry the bassline
       if (beat === 0 || beat === 3) {
+        const bassFreq = (beat === 0 ? chord[0] * 0.5 : chord[1] * 0.5) * transpose;
         const bass = this.ctx.createOscillator();
         const bg = this.ctx.createGain();
         bass.type = 'triangle';
-        bass.frequency.setValueAtTime((beat === 0 ? chord[0] * 0.5 : chord[1] * 0.5) * transpose, now);
+        bass.frequency.setValueAtTime(bassFreq, now);
         bg.gain.setValueAtTime(0.0001, now);
         bg.gain.linearRampToValueAtTime(0.16, now + 0.02);
         bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
@@ -159,9 +318,21 @@ export class BalatroAudio {
         bg.connect(this.bgmGain);
         bass.start(now);
         bass.stop(now + 0.45);
+
+        const bassOct = this.ctx.createOscillator();
+        const bog = this.ctx.createGain();
+        bassOct.type = 'triangle';
+        bassOct.frequency.setValueAtTime(bassFreq * 2.0, now);
+        bog.gain.setValueAtTime(0.0001, now);
+        bog.gain.linearRampToValueAtTime(0.07, now + 0.02);
+        bog.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+        bassOct.connect(bog);
+        bog.connect(this.bgmGain);
+        bassOct.start(now);
+        bassOct.stop(now + 0.39);
       }
 
-      // Subtle nostalgic synth bell lead
+      // Clear nostalgic synth bell lead
       const melFreq = melody[this.stepIndex % melody.length];
       if (melFreq > 0) {
         const osc = this.ctx.createOscillator();
@@ -169,18 +340,20 @@ export class BalatroAudio {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(melFreq * transpose, now);
         mg.gain.setValueAtTime(0.0001, now);
-        mg.gain.linearRampToValueAtTime(0.045, now + 0.015);
-        mg.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+        mg.gain.linearRampToValueAtTime(0.085, now + 0.015);
+        mg.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
         osc.connect(mg);
         mg.connect(this.bgmGain);
         osc.start(now);
-        osc.stop(now + 0.5);
+        osc.stop(now + 0.52);
       }
 
       this.stepIndex = (this.stepIndex + 1) % 48;
     };
 
     this.bgmTimer = window.setInterval(playStep, 340);
+    // Fire an immediate beat shortly after gesture unlock so sound responds without delay
+    window.setTimeout(playStep, 20);
   }
 
   stopBgm() {
@@ -235,7 +408,7 @@ export class BalatroAudio {
 
   _canPlay() {
     if (!this.ctx || this.muted) return false;
-    if (this.ctx.state === 'suspended') {
+    if (this._isSuspendedOrInterrupted()) {
       this.ctx.resume().catch(() => {});
     }
     return true;
@@ -686,7 +859,7 @@ export class BalatroAudio {
       this._duckTimer = setTimeout(() => {
         this._duckTimer = null;
         if (!this.ctx || !this.bgmGain) return;
-        this.bgmGain.gain.setTargetAtTime(0.24, this.ctx.currentTime, 0.14);
+        this.bgmGain.gain.setTargetAtTime(this._bgmBaseGain, this.ctx.currentTime, 0.14);
       }, durationMs);
     } catch {
       // Ignore gain scheduling errors

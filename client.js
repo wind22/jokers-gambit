@@ -582,6 +582,7 @@ const el = {
   shopMobileTitle: document.getElementById('shop-mobile-title'),
   shopMobileMoney: document.getElementById('shop-mobile-money'),
   shopMobileRoster: document.getElementById('shop-mobile-roster'),
+  btnShopMobileMute: document.getElementById('btn-shop-mobile-mute'),
   btnShopMobileHands: document.getElementById('btn-shop-mobile-hands'),
   btnShopMobileDeck: document.getElementById('btn-shop-mobile-deck'),
   shopTip: document.getElementById('shop-tip'),
@@ -649,6 +650,7 @@ const el = {
   hoverTooltip: document.getElementById('hover-tooltip'),
   celebrationLayer: document.getElementById('celebration-layer'),
   btnMute: document.getElementById('btn-mute'),
+  btnMuteTitle: document.getElementById('btn-mute-title'),
   btnSpeed: document.getElementById('btn-speed'),
   btnSkin: document.getElementById('btn-skin'),
   btnFullscreen: document.getElementById('btn-fullscreen'),
@@ -4487,12 +4489,73 @@ function toggleSpeedStep() {
   audio.playSpeedToggle(animSpeed);
 }
 
+const MUTE_STORAGE_KEY = 'jg_muted';
+
+function loadSavedMuted() {
+  try {
+    return localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveMutedPref(flag) {
+  try {
+    localStorage.setItem(MUTE_STORAGE_KEY, flag ? '1' : '0');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function syncMuteButtons() {
+  const m = audio.isMuted();
+  const icon = m ? '🔇' : '🔊';
+  if (el.btnMute) {
+    const ic = el.btnMute.querySelector('.mute-icon');
+    const lb = el.btnMute.querySelector('.mute-label');
+    if (ic) ic.textContent = icon;
+    if (lb) lb.textContent = m ? ' 音效: 关' : ' 音效: 开';
+    el.btnMute.classList.toggle('is-muted', m);
+    el.btnMute.setAttribute('aria-pressed', m ? 'true' : 'false');
+  }
+  if (el.btnMuteTitle) {
+    el.btnMuteTitle.textContent = icon;
+    el.btnMuteTitle.classList.toggle('is-muted', m);
+    el.btnMuteTitle.setAttribute('aria-pressed', m ? 'true' : 'false');
+  }
+  if (el.btnShopMobileMute) {
+    el.btnShopMobileMute.textContent = icon;
+    el.btnShopMobileMute.classList.toggle('is-muted', m);
+    el.btnShopMobileMute.setAttribute('aria-pressed', m ? 'true' : 'false');
+  }
+  if (el.mmMute) {
+    el.mmMute.textContent = m ? '🔇 音效: 关' : '🔊 音效: 开';
+    el.mmMute.classList.toggle('is-muted', m);
+    el.mmMute.setAttribute('aria-pressed', m ? 'true' : 'false');
+  }
+}
+
 function toggleMuteAudio() {
   audio.unlock();
   const m = audio.toggleMute();
-  el.btnMute.textContent = m ? '音效: 关' : '音效: 开';
-  if (el.mmMute) el.mmMute.textContent = m ? '🔇 音效: 关' : '🔊 音效: 开';
+  saveMutedPref(m);
+  syncMuteButtons();
 }
+
+// Restore saved mute preference immediately on boot
+audio.setMuted(loadSavedMuted());
+syncMuteButtons();
+
+// Global capture-phase gesture unlock: any first touch/click/key anywhere unlocks WebAudio + iOS speaker bridge
+const handleGlobalAudioUnlock = () => {
+  if (!audio.started || !audio.ctx || audio.ctx.state !== 'running') {
+    audio.unlock();
+  }
+};
+window.addEventListener('touchend', handleGlobalAudioUnlock, { capture: true, passive: true });
+window.addEventListener('pointerup', handleGlobalAudioUnlock, { capture: true, passive: true });
+window.addEventListener('click', handleGlobalAudioUnlock, { capture: true, passive: true });
+window.addEventListener('keydown', handleGlobalAudioUnlock, { capture: true, passive: true });
 
 function returnToTitleMenu() {
   if (isAnimating) return;
@@ -4518,6 +4581,14 @@ function closeMobileMenu() {
 
 el.btnSpeed.addEventListener('click', toggleSpeedStep);
 el.btnMute.addEventListener('click', toggleMuteAudio);
+el.btnMuteTitle?.addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  toggleMuteAudio();
+});
+el.btnShopMobileMute?.addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  toggleMuteAudio();
+});
 
 el.btnMobileMenu?.addEventListener('click', (ev) => {
   ev.stopPropagation();
@@ -4814,6 +4885,9 @@ window.__omGame = {
       handCards: state.hand.map(c => `${c.rank}-${c.suit}`),
       packHandCards: state.pack && Array.isArray(state.pack.hand) ? state.pack.hand.map(c => `${c.rank}-${c.suit}`) : [],
     };
+  },
+  getAudioState() {
+    return audio.getDiagnostics();
   },
   getStats() {
     return {

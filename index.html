@@ -90,11 +90,12 @@
 
         <div class="sidebar-tools">
           <button type="button" class="tool-btn" id="btn-run-info" title="查看牌型等级 (H)">牌型表</button>
-          <button type="button" class="tool-btn" id="btn-speed" title="切换跳分倍速 (F)">倍速 1×</button>
-          <button type="button" class="tool-btn" id="btn-mute" title="开关音效 (M)">音效: 开</button>
-          <button type="button" class="tool-btn" id="btn-collection-hud" title="查看图鉴与历史战绩">图鉴</button>
-          <button type="button" class="tool-btn skin-tool-btn" id="btn-skin" title="随时切换扑克卡面套组 (K)">🎨 卡面</button>
-          <button type="button" class="tool-btn danger-btn" id="btn-new-run" title="返回标题或重开">重开</button>
+          <button type="button" class="tool-btn mobile-menu-btn" id="btn-mobile-menu" title="更多设置与功能" aria-label="菜单">☰ 菜单</button>
+          <button type="button" class="tool-btn desk-only-tool" id="btn-speed" title="切换跳分倍速 (F)">倍速 1×</button>
+          <button type="button" class="tool-btn desk-only-tool" id="btn-mute" title="开关音效 (M)">音效: 开</button>
+          <button type="button" class="tool-btn desk-only-tool" id="btn-collection-hud" title="查看图鉴与历史战绩">图鉴</button>
+          <button type="button" class="tool-btn skin-tool-btn desk-only-tool" id="btn-skin" title="随时切换扑克卡面套组 (K)">🎨 卡面</button>
+          <button type="button" class="tool-btn danger-btn desk-only-tool" id="btn-new-run" title="返回标题或重开">重开</button>
         </div>
       </aside>
 
@@ -134,28 +135,32 @@
           <!-- Luxury Velvet Casino Cashout Overlay inside Center Stage -->
           <div class="stage-modal cashout-modal hidden" id="cashout-panel">
             <div class="cashout-inner-frame" aria-hidden="true"></div>
-            <div class="cashout-hero">
-              <div class="cashout-chip-wrap">
-                <div class="cashout-chip-seal chip-small" id="cashout-chip-seal">♠</div>
-                <span class="cashout-defeated-stamp" id="cashout-stamp">已击败</span>
-              </div>
-              <div class="cashout-hero-copy">
-                <span class="cashout-eyebrow" id="cashout-eyebrow">底注 1 · 盲注通关结算</span>
-                <h2 class="cashout-title" id="cashout-title">小盲注已击败</h2>
-                <div class="cashout-score-strip" id="cashout-score-strip"></div>
+            <div class="cashout-col-left">
+              <div class="cashout-hero">
+                <div class="cashout-chip-wrap">
+                  <div class="cashout-chip-seal chip-small" id="cashout-chip-seal">♠</div>
+                  <span class="cashout-defeated-stamp" id="cashout-stamp">已击败</span>
+                </div>
+                <div class="cashout-hero-copy">
+                  <span class="cashout-eyebrow" id="cashout-eyebrow">底注 1 · 盲注通关结算</span>
+                  <h2 class="cashout-title" id="cashout-title">小盲注已击败</h2>
+                  <div class="cashout-score-strip" id="cashout-score-strip"></div>
+                </div>
               </div>
             </div>
-            <div class="cashout-ledger">
-              <div class="cashout-ledger-head">
-                <span>赏金点钞明细 · PAYOUT RECEIPT</span>
-                <span class="cashout-ledger-tag">逐项计息</span>
+            <div class="cashout-col-right">
+              <div class="cashout-ledger">
+                <div class="cashout-ledger-head">
+                  <span>赏金点钞明细 · PAYOUT RECEIPT</span>
+                  <span class="cashout-ledger-tag">逐项计息</span>
+                </div>
+                <div class="cashout-rows" id="cashout-rows"></div>
               </div>
-              <div class="cashout-rows" id="cashout-rows"></div>
+              <button type="button" class="cashout-cta" id="btn-cashout">
+                <span class="cashout-cta-text">领取赏金 · 前往商店</span>
+                <span class="cashout-cta-amount" id="cashout-cta-amount">+$5</span>
+              </button>
             </div>
-            <button type="button" class="cashout-cta" id="btn-cashout">
-              <span class="cashout-cta-text">领取赏金 · 前往商店</span>
-              <span class="cashout-cta-amount" id="cashout-cta-amount">+$5</span>
-            </button>
           </div>
 
           <!-- Compact 3-Zone Balatro Casino Counter Shop (Desktop Inline / Mobile Fullscreen Modal) -->
@@ -243,9 +248,7 @@
                   <span class="pack-hand-title" id="pack-hand-title">先点选下方目标手牌，再点击上方塔罗牌生效</span>
                   <div class="pack-hand-tools">
                     <div class="reorder-btn-group hidden" id="pack-reorder-group">
-                      <button type="button" class="reorder-mini-btn" id="btn-pack-move-left" title="将选中牌左移一格">◀ 左移</button>
-                      <button type="button" class="reorder-mini-btn swap-btn hidden" id="btn-pack-swap" title="一键互换两张选中牌的左右位置">⇄ 互换</button>
-                      <button type="button" class="reorder-mini-btn" id="btn-pack-move-right" title="将选中牌右移一格">右移 ▶</button>
+                      <button type="button" class="reorder-mini-btn swap-btn" id="btn-pack-swap" title="一键互换两张选中牌的左右位置">⇄ 互换左右</button>
                     </div>
                     <span class="pack-hand-sel" id="pack-hand-sel">已选 0 张</span>
                   </div>
@@ -257,8 +260,10 @@
 
           <!-- Blind Select Panel inside Center Stage -->
           <div class="stage-modal blind-select-modal hidden" id="blind-select-panel">
-            <div class="modal-badge">选择下一个挑战</div>
-            <h2 class="modal-title" id="blind-select-heading">底注 1 盲注路线</h2>
+            <div class="blind-select-head">
+              <span class="modal-badge">选择下一个挑战</span>
+              <h2 class="modal-title" id="blind-select-heading">底注 1 盲注路线</h2>
+            </div>
             <div class="blinds-row" id="blinds-row"></div>
           </div>
         </section>
@@ -266,12 +271,8 @@
         <!-- Bottom Hand & Controls -->
         <section class="hand-area" id="hand-area">
           <div class="hand-reorder-bar hidden" id="hand-reorder-bar">
-            <span class="death-preview-pill hidden" id="hand-death-preview"></span>
-            <div class="reorder-btn-group">
-              <button type="button" class="reorder-mini-btn" id="btn-hand-move-left" title="将选中手牌左移一格">◀ 左移</button>
-              <button type="button" class="reorder-mini-btn swap-btn hidden" id="btn-hand-swap" title="一键互换两张选中牌的左右顺序">⇄ 互换左右</button>
-              <button type="button" class="reorder-mini-btn" id="btn-hand-move-right" title="将选中手牌右移一格">右移 ▶</button>
-            </div>
+            <span class="death-preview-pill" id="hand-death-preview"></span>
+            <button type="button" class="reorder-mini-btn swap-btn" id="btn-hand-swap" title="一键互换两张选中牌的左右顺序">⇄</button>
           </div>
           <div class="hand-cards-row" id="hand-cards-row"></div>
           <div class="controls-bar">
@@ -306,31 +307,37 @@
         <span class="fs-btn-label">全屏</span>
       </button>
       <div class="title-card">
-        <div class="title-joker-fan" id="title-joker-fan"></div>
-        <div class="title-eyebrow">BALATRO-STYLE 8-ANTE ROGUELIKE POKER</div>
-        <h1 class="game-logo">小丑狂牌</h1>
-        <p class="title-subtitle">8 轮底注指数构筑：修牌塔罗、蜡封印章、补充包与优惠券全套联动，迎战 8 大机制 Boss！</p>
-        <div class="stake-selector" id="stake-selector">
-          <button type="button" class="stake-chip active" data-stake="white">白注 · 10万</button>
-          <button type="button" class="stake-chip" data-stake="green">绿注 · 20万</button>
-          <button type="button" class="stake-chip" data-stake="purple">紫注 · 40万</button>
-          <button type="button" class="stake-chip" data-stake="gold">金注 · 地狱</button>
+        <div class="title-col-left">
+          <div class="title-joker-fan" id="title-joker-fan"></div>
+          <div class="title-eyebrow">BALATRO-STYLE 8-ANTE ROGUELIKE POKER</div>
+          <h1 class="game-logo">小丑狂牌</h1>
+          <p class="title-subtitle">8 轮底注指数构筑：修牌塔罗、蜡封印章、补充包与优惠券全套联动，迎战 8 大机制 Boss！</p>
         </div>
-        <div class="stake-desc" id="stake-desc">经典 8 轮底注 (300 → 100,000)，0 小丑 / $4 起步</div>
-        <div class="skin-selector-wrap">
-          <div class="skin-selector-label">🎨 扑克卡面套组</div>
-          <div class="skin-selector" id="skin-selector"></div>
+        <div class="title-col-right">
+          <div class="stake-selector" id="stake-selector">
+            <button type="button" class="stake-chip active" data-stake="white">白注 · 10万</button>
+            <button type="button" class="stake-chip" data-stake="green">绿注 · 20万</button>
+            <button type="button" class="stake-chip" data-stake="purple">紫注 · 40万</button>
+            <button type="button" class="stake-chip" data-stake="gold">金注 · 地狱</button>
+          </div>
+          <div class="stake-desc" id="stake-desc">经典 8 轮底注 (300 → 100,000)，0 小丑 / $4 起步</div>
+          <div class="skin-selector-wrap">
+            <div class="skin-selector-label">🎨 扑克卡面套组</div>
+            <div class="skin-selector" id="skin-selector"></div>
+          </div>
         </div>
-        <div class="title-cta-row">
-          <button type="button" class="continue-cta hidden" id="btn-continue-run">
-            <span class="continue-label">继续上次牌局</span>
-            <span class="continue-meta" id="continue-meta"></span>
-          </button>
-          <button type="button" class="start-cta pulse-cta" id="start">开始新局</button>
-        </div>
-        <div class="title-footer-row">
-          <button type="button" class="tool-btn" id="btn-open-collection">🃏 图鉴 &amp; 历史战绩</button>
-          <span class="title-record-pill" id="title-record-pill">最高单手：0</span>
+        <div class="title-col-actions">
+          <div class="title-cta-row">
+            <button type="button" class="continue-cta hidden" id="btn-continue-run">
+              <span class="continue-label">继续上次牌局</span>
+              <span class="continue-meta" id="continue-meta"></span>
+            </button>
+            <button type="button" class="start-cta pulse-cta" id="start">开始新局</button>
+          </div>
+          <div class="title-footer-row">
+            <button type="button" class="tool-btn" id="btn-open-collection">🃏 图鉴 &amp; 历史战绩</button>
+            <span class="title-record-pill" id="title-record-pill">最高单手：0</span>
+          </div>
         </div>
       </div>
     </div>
@@ -423,6 +430,28 @@
         <button type="button" class="primary-cta ios-fs-ok" id="btn-ok-ios-fs">我知道了</button>
       </div>
     </div>
+
+    <!-- Mobile Utility Menu Drawer (Speed, Mute, Collection, Skin, Fullscreen, Restart) -->
+    <div class="full-overlay mobile-menu-overlay hidden" id="mobile-menu-overlay" role="dialog" aria-modal="true" aria-label="游戏菜单">
+      <div class="mobile-menu-sheet">
+        <div class="mobile-menu-head">
+          <h3>游戏菜单</h3>
+          <button type="button" class="tool-btn" id="btn-close-mobile-menu">关闭</button>
+        </div>
+        <div class="mobile-menu-grid">
+          <button type="button" class="mobile-menu-item" id="mm-speed">⚡ 倍速 1×</button>
+          <button type="button" class="mobile-menu-item" id="mm-mute">🔊 音效: 开</button>
+          <button type="button" class="mobile-menu-item" id="mm-collection">🃏 图鉴与战绩</button>
+          <button type="button" class="mobile-menu-item" id="mm-skin">🎨 卡面套组</button>
+          <button type="button" class="mobile-menu-item fs-trigger" id="mm-fullscreen">⛶ <span class="fs-btn-label">全屏游玩</span></button>
+          <button type="button" class="mobile-menu-item is-danger" id="mm-new-run">↻ 重开新局</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Balatro Spatial Drag-and-Drop Zones & Floating Card Ghost -->
+    <div class="drag-drop-zones hidden" id="drag-drop-zones" aria-hidden="true"></div>
+    <div class="drag-ghost hidden" id="drag-ghost" aria-hidden="true"></div>
 
     <!-- Independent Top-Layer Celebration Overlay (Level-Up & Skip Rewards) -->
     <div class="celebration-layer hidden" id="celebration-layer" aria-live="polite"></div>

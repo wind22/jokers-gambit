@@ -1278,7 +1278,7 @@
   }
 }
 
-@media (max-height: 500px) and (orientation: landscape) {
+@media (max-height: 520px) and (orientation: landscape) {
   .dv-stack-wrap {
     width: 24px;
     height: 32px;
@@ -1289,4 +1289,74 @@
   }
   .dv-count { font-size: 13px; }
   .dv-hint { font-size: 9px; }
+
+  .dv-modal-backdrop {
+    padding: 5px 8px;
+  }
+  .dv-modal {
+    width: min(824px, calc(100vw - 16px));
+    max-height: calc(100dvh - 10px);
+    border-radius: 12px;
+  }
+  .dv-modal-header {
+    padding: 5px 10px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .dv-header-left {
+    gap: 6px;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .dv-title-emblem { width: 22px; height: 22px; font-size: 12px; border-radius: 6px; }
+  .dv-modal-title { font-size: 13.5px; white-space: nowrap; }
+  .dv-modal-title span { display: none; }
+  .dv-stat-pills { gap: 4px; flex-wrap: nowrap; overflow-x: auto; }
+  .dv-stat-pill { font-size: 10px; padding: 2px 6px; white-space: nowrap; }
+  .dv-header-right { gap: 5px; flex-shrink: 0; }
+  .dv-tabs { padding: 2px; }
+  .dv-tab { font-size: 10.5px; padding: 3px 8px; min-height: 26px; }
+  .dv-close-btn { font-size: 10.5px; padding: 3px 8px; min-height: 26px; }
+
+  .dv-modal-body {
+    padding: 6px 10px 7px;
+    gap: 6px;
+  }
+  .dv-summary-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+  .dv-summary-strip::-webkit-scrollbar { display: none; }
+  .dv-suit-chips,
+  .dv-enh-chips,
+  .dv-seal-chips {
+    flex-wrap: nowrap;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .dv-suit-chip { padding: 2px 7px; font-size: 10.5px; border-radius: 7px; }
+  .dv-suit-chip-bar { display: none; }
+  .dv-enh-chip,
+  .dv-seal-chip { font-size: 10px; padding: 2px 6px; white-space: nowrap; }
+
+  .dv-matrix-wrap {
+    padding: 4px 6px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .dv-matrix {
+    grid-template-columns: 42px repeat(13, minmax(36px, 1fr));
+    gap: 3px;
+    min-width: 550px;
+  }
+  .dv-col-head { font-size: 10.5px; padding: 1px 0; }
+  .dv-cell, .dv-row-head { height: 42px; border-radius: 6px; }
+  .dv-cell-rank { font-size: 10px; }
+  .dv-cell-pip { font-size: 15px; }
+  .dv-enh-pip { font-size: 7.5px; padding: 0.5px 3px; }
+  .dv-seal-pip { width: 12px; height: 12px; font-size: 7px; }
+  .dv-legend { display: none; }
 }

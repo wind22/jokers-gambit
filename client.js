@@ -601,9 +601,7 @@ const el = {
   packHandWrap: document.getElementById('pack-hand-wrap'),
   packHandTitle: document.getElementById('pack-hand-title'),
   packReorderGroup: document.getElementById('pack-reorder-group'),
-  btnPackMoveLeft: document.getElementById('btn-pack-move-left'),
   btnPackSwap: document.getElementById('btn-pack-swap'),
-  btnPackMoveRight: document.getElementById('btn-pack-move-right'),
   packHandSel: document.getElementById('pack-hand-sel'),
   packHandRow: document.getElementById('pack-hand-row'),
   btnSkipPack: document.getElementById('btn-skip-pack'),
@@ -613,9 +611,7 @@ const el = {
   handArea: document.getElementById('hand-area'),
   handReorderBar: document.getElementById('hand-reorder-bar'),
   handDeathPreview: document.getElementById('hand-death-preview'),
-  btnHandMoveLeft: document.getElementById('btn-hand-move-left'),
   btnHandSwap: document.getElementById('btn-hand-swap'),
-  btnHandMoveRight: document.getElementById('btn-hand-move-right'),
   handCardsRow: document.getElementById('hand-cards-row'),
   btnPlay: document.getElementById('btn-play'),
   btnDiscard: document.getElementById('btn-discard'),
@@ -657,6 +653,17 @@ const el = {
   btnSkin: document.getElementById('btn-skin'),
   btnFullscreen: document.getElementById('btn-fullscreen'),
   btnFullscreenTitle: document.getElementById('btn-fullscreen-title'),
+  btnMobileMenu: document.getElementById('btn-mobile-menu'),
+  mobileMenuOverlay: document.getElementById('mobile-menu-overlay'),
+  btnCloseMobileMenu: document.getElementById('btn-close-mobile-menu'),
+  mmSpeed: document.getElementById('mm-speed'),
+  mmMute: document.getElementById('mm-mute'),
+  mmCollection: document.getElementById('mm-collection'),
+  mmSkin: document.getElementById('mm-skin'),
+  mmFullscreen: document.getElementById('mm-fullscreen'),
+  mmNewRun: document.getElementById('mm-new-run'),
+  dragDropZones: document.getElementById('drag-drop-zones'),
+  dragGhost: document.getElementById('drag-ghost'),
 };
 
 // ===== Background Canvas, VfxEngine & DeckViewer =====
@@ -1130,6 +1137,9 @@ function applyCardSkin(skinId, { announce = false } = {}) {
     el.btnSkin.textContent = `${def.icon} ${def.short}`;
     el.btnSkin.classList.toggle('skin-themed', activeCardSkin !== 'classic');
   }
+  if (el.mmSkin) {
+    el.mmSkin.textContent = `${def.icon} 卡面: ${def.short}`;
+  }
 
   renderTitleSkinSelector();
   if (!el.skinPopover.classList.contains('hidden')) {
@@ -1377,7 +1387,6 @@ function positionPopover(anchorEl) {
 function showPopoverForJoker(joker, anchorEl) {
   hideHoverTooltip();
   activePopoverKey = `joker:${joker.uid}`;
-  const idx = state.jokers.findIndex(j => j.uid === joker.uid);
   const edText = joker.edition ? `<div style="font-size:11px;color:#fde047;font-weight:800;">版本特效：${EDITION_LABEL[joker.edition]}</div>` : '';
   const extraProgress = joker.id === 'yorick_discard'
     ? `<div style="font-size:11px;color:#d8b4fe;font-weight:800;">当前成长：×${joker.scaleXMult ?? 1} · 弃牌进度 ${joker.discardProgress ?? 0}/23</div>`
@@ -1391,39 +1400,41 @@ function showPopoverForJoker(joker, anchorEl) {
             ? `<div style="font-size:11px;color:#93c5fd;font-weight:800;">当前加成：+${(state.discardsLeft || 0) * 30} 筹码</div>`
             : '';
   el.jokerPopover.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
       <strong style="font-size:15px;color:#fde68a;">${joker.name}</strong>
       <span style="font-size:11px;color:#94a3b8;">${joker.rarity}</span>
     </div>
     ${edText}
     ${extraProgress}
     <div style="font-size:12px;color:#e2e8f0;line-height:1.45;">${formatRichDesc(joker.desc)}</div>
-    <div class="popover-actions">
-      <button type="button" class="tool-btn" id="pop-left" ${idx <= 0 ? 'disabled' : ''}>← 左移</button>
-      <button type="button" class="tool-btn" id="pop-right" ${idx >= state.jokers.length - 1 ? 'disabled' : ''}>右移 →</button>
-      <button type="button" class="tool-btn danger-btn" id="pop-sell">卖 $${joker.sellValue}</button>
+    <div class="popover-minimal-footer">
+      <span class="popover-drag-hint">左右拖拽换位 · 向下拖出出售</span>
+      <button type="button" class="tool-btn danger-btn pop-sell-compact" id="pop-sell">出售 $${joker.sellValue}</button>
     </div>
   `;
   el.jokerPopover.classList.remove('hidden');
   positionPopover(anchorEl);
 
-  document.getElementById('pop-left')?.addEventListener('click', () => {
-    audio.playReorderSnap(-0.15);
-    dispatch({ type: 'moveJoker', uid: joker.uid, dir: -1 });
-    hidePopover();
-  });
-  document.getElementById('pop-right')?.addEventListener('click', () => {
-    audio.playReorderSnap(0.15);
-    dispatch({ type: 'moveJoker', uid: joker.uid, dir: 1 });
-    hidePopover();
-  });
   document.getElementById('pop-sell')?.addEventListener('click', () => {
-    audio.playCoin();
-    const moneyTarget = (window.innerWidth <= 820 && state.screen === 'shop' && el.shopMobileMoney) ? el.shopMobileMoney : el.moneyCard;
-    vfx.coinFlight(anchorEl, moneyTarget, 5);
-    dispatch({ type: 'sellJoker', uid: joker.uid });
+    sellJokerWithFeedback(joker, anchorEl);
     hidePopover();
   });
+}
+
+function sellJokerWithFeedback(joker, anchorEl) {
+  audio.playCoin();
+  const isMobileShop = state.screen === 'shop' && el.shopMobileMoney && el.shopMobileMoney.offsetParent !== null;
+  const moneyTarget = isMobileShop ? el.shopMobileMoney : el.moneyCard;
+  if (anchorEl) vfx.coinFlight(anchorEl, moneyTarget, 5);
+  dispatch({ type: 'sellJoker', uid: joker.uid });
+}
+
+function sellConsumableWithFeedback(item, anchorEl) {
+  audio.playCoin();
+  const isMobileShop = state.screen === 'shop' && el.shopMobileMoney && el.shopMobileMoney.offsetParent !== null;
+  const moneyTarget = isMobileShop ? el.shopMobileMoney : el.moneyCard;
+  if (anchorEl) vfx.coinFlight(anchorEl, moneyTarget, 4);
+  dispatch({ type: 'sellConsumable', uid: item.uid });
 }
 
 function showPopoverForConsumable(item, anchorEl) {
@@ -1454,10 +1465,7 @@ function showPopoverForConsumable(item, anchorEl) {
     hidePopover();
   });
   document.getElementById('pop-sell-cons')?.addEventListener('click', () => {
-    audio.playCoin();
-    const moneyTarget = (window.innerWidth <= 820 && state.screen === 'shop' && el.shopMobileMoney) ? el.shopMobileMoney : el.moneyCard;
-    vfx.coinFlight(anchorEl, moneyTarget, 4);
-    dispatch({ type: 'sellConsumable', uid: item.uid });
+    sellConsumableWithFeedback(item, anchorEl);
     hidePopover();
   });
 }
@@ -1501,14 +1509,320 @@ function triggerConsumableUse(item, anchorEl) {
   }
 }
 
-// ===== Joker Rack with DOM Reconciliation + Drag-and-Drop Reorder =====
-let draggedJokerUid = null;
+// ===== Unified Balatro Spatial Pointer Drag-and-Drop Engine (Mouse & Touch) =====
+let armedShopKey = null;
+let lastSpatialDragEndAt = 0;
+
+function clearArmedShop() {
+  if (!armedShopKey) return;
+  armedShopKey = null;
+  document.querySelectorAll('.is-armed').forEach(n => n.classList.remove('is-armed'));
+}
+
+function setArmedShop(key, elNode) {
+  if (armedShopKey === key) {
+    clearArmedShop();
+    return false;
+  }
+  clearArmedShop();
+  armedShopKey = key;
+  if (elNode) elNode.classList.add('is-armed');
+  audio.playSelect(true);
+  return true;
+}
+
+const spatialDrag = {
+  active: false,
+  promoted: false,
+  scrolling: false,
+  pointerId: null,
+  pointerType: 'mouse',
+  startX: 0,
+  startY: 0,
+  lastX: 0,
+  lastY: 0,
+  offsetX: 0,
+  offsetY: 0,
+  holdTimer: null,
+  held: false,
+  sourceEl: null,
+  scrollContainer: null,
+  spec: null,
+  zones: [],
+  hoveredZoneId: null,
+  reorderTargetIdx: -1,
+};
+
+function clearJokerRackIndicators() {
+  el.jokerRack?.querySelectorAll('.drop-left, .drop-right').forEach(n => n.classList.remove('drop-left', 'drop-right'));
+}
+
+function renderSpatialDropZones(zones) {
+  if (!el.dragDropZones) return;
+  el.dragDropZones.innerHTML = '';
+  for (const z of zones) {
+    const div = document.createElement('div');
+    div.className = `drop-zone ${z.cls || ''}${z.disabled ? ' is-disabled' : ''}`;
+    div.dataset.zoneId = z.id;
+    div.innerHTML = `<span class="dz-icon">${z.icon || ''}</span><span class="dz-label">${z.label}</span>${z.sub ? `<span class="dz-sub">${z.sub}</span>` : ''}`;
+    el.dragDropZones.appendChild(div);
+    z.el = div;
+  }
+  el.dragDropZones.classList.remove('hidden');
+  el.dragDropZones.classList.add('active');
+}
+
+function promoteSpatialDrag(clientX, clientY) {
+  if (!spatialDrag.active || spatialDrag.promoted || !spatialDrag.spec) return;
+  spatialDrag.promoted = true;
+  clearTimeout(spatialDrag.holdTimer);
+  spatialDrag.holdTimer = null;
+  hidePopover();
+  hideHoverTooltip();
+  clearArmedShop();
+
+  const src = spatialDrag.sourceEl;
+  const ghostSrc = spatialDrag.spec.ghostEl || src;
+  const rect = ghostSrc.getBoundingClientRect();
+  spatialDrag.offsetX = rect.width * 0.5;
+  spatialDrag.offsetY = rect.height * 0.5;
+
+  if (el.dragGhost) {
+    el.dragGhost.innerHTML = '';
+    const clone = ghostSrc.cloneNode(true);
+    clone.classList.remove('is-armed', 'dragging', 'is-drag-source', 'drop-left', 'drop-right');
+    clone.style.width = `${Math.round(rect.width)}px`;
+    clone.style.height = `${Math.round(rect.height)}px`;
+    clone.style.margin = '0';
+    clone.style.transform = 'none';
+    el.dragGhost.appendChild(clone);
+    el.dragGhost.style.width = `${Math.round(rect.width)}px`;
+    el.dragGhost.style.height = `${Math.round(rect.height)}px`;
+    el.dragGhost.classList.remove('hidden');
+    updateSpatialGhostPos(clientX, clientY, 0);
+  }
+
+  src.classList.add('is-drag-source');
+  if (spatialDrag.spec.zones && spatialDrag.spec.zones.length > 0) {
+    spatialDrag.zones = spatialDrag.spec.zones.map(z => ({ ...z }));
+    renderSpatialDropZones(spatialDrag.zones);
+  }
+  audio.playSelect(true);
+}
+
+function updateSpatialGhostPos(clientX, clientY, vx = 0) {
+  if (!el.dragGhost || !spatialDrag.promoted) return;
+  const tx = clientX - spatialDrag.offsetX;
+  const ty = clientY - spatialDrag.offsetY;
+  const tilt = Math.max(-14, Math.min(14, vx * 0.45));
+  el.dragGhost.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(1.06) rotate(${tilt.toFixed(1)}deg)`;
+}
+
+function updateSpatialHover(clientX, clientY) {
+  let hitZone = null;
+  for (const z of spatialDrag.zones) {
+    if (!z.el) continue;
+    const r = z.el.getBoundingClientRect();
+    const pad = 12;
+    const inside = clientX >= r.left - pad && clientX <= r.right + pad && clientY >= r.top - pad && clientY <= r.bottom + pad;
+    z.el.classList.toggle('is-over', inside);
+    if (inside) hitZone = z;
+  }
+  spatialDrag.hoveredZoneId = hitZone ? hitZone.id : null;
+
+  // Live horizontal reorder indicator when dragging a Joker inside #joker-rack
+  if (spatialDrag.spec?.kind === 'joker' && spatialDrag.spec.canReorderInRack) {
+    clearJokerRackIndicators();
+    spatialDrag.reorderTargetIdx = -1;
+    if (!hitZone && el.jokerRack) {
+      const rackRect = el.jokerRack.getBoundingClientRect();
+      if (clientY >= rackRect.top - 48 && clientY <= rackRect.bottom + 48) {
+        const cards = Array.from(el.jokerRack.querySelectorAll('.joker-card')).filter(
+          n => Number(n.dataset.jokerUid) !== spatialDrag.spec.uid
+        );
+        if (cards.length > 0) {
+          let insertIdx = cards.length;
+          for (let i = 0; i < cards.length; i++) {
+            const cr = cards[i].getBoundingClientRect();
+            if (clientX < cr.left + cr.width * 0.5) {
+              insertIdx = i;
+              break;
+            }
+          }
+          spatialDrag.reorderTargetIdx = insertIdx;
+          if (insertIdx < cards.length) cards[insertIdx].classList.add('drop-left');
+          else cards[cards.length - 1].classList.add('drop-right');
+        }
+      }
+    }
+  }
+}
+
+function endSpatialDrag(ev, cancelled = false) {
+  if (!spatialDrag.active) return;
+  clearTimeout(spatialDrag.holdTimer);
+  spatialDrag.holdTimer = null;
+
+  const wasPromoted = spatialDrag.promoted;
+  const wasScrolling = spatialDrag.scrolling;
+  const spec = spatialDrag.spec;
+  const src = spatialDrag.sourceEl;
+  const hitId = spatialDrag.hoveredZoneId;
+  const hitZone = hitId ? spatialDrag.zones.find(z => z.id === hitId) : null;
+  const reorderIdx = spatialDrag.reorderTargetIdx;
+
+  spatialDrag.active = false;
+  spatialDrag.promoted = false;
+  spatialDrag.scrolling = false;
+  spatialDrag.pointerId = null;
+  spatialDrag.held = false;
+  spatialDrag.sourceEl = null;
+  spatialDrag.scrollContainer = null;
+  spatialDrag.spec = null;
+  spatialDrag.zones = [];
+  spatialDrag.hoveredZoneId = null;
+  spatialDrag.reorderTargetIdx = -1;
+
+  if (src) src.classList.remove('is-drag-source');
+  clearJokerRackIndicators();
+  if (el.dragGhost) {
+    el.dragGhost.classList.add('hidden');
+    el.dragGhost.innerHTML = '';
+    el.dragGhost.style.transform = '';
+  }
+  if (el.dragDropZones) {
+    el.dragDropZones.classList.remove('active');
+    el.dragDropZones.classList.add('hidden');
+    el.dragDropZones.innerHTML = '';
+  }
+
+  if (wasPromoted) {
+    lastSpatialDragEndAt = performance.now();
+    if (!cancelled && spec) {
+      if (hitZone && !hitZone.disabled && typeof hitZone.onDrop === 'function') {
+        hitZone.onDrop();
+      } else if (hitZone && hitZone.disabled && hitZone.disabledMsg) {
+        vfx.pop(src || el.scoreMachine, hitZone.disabledMsg, 'debuff');
+        audio.playModal(false);
+      } else if (spec.kind === 'joker' && spec.canReorderInRack && reorderIdx >= 0) {
+        const curIdx = state.jokers.findIndex(j => j.uid === spec.uid);
+        if (curIdx >= 0 && curIdx !== reorderIdx) {
+          audio.playReorderSnap(reorderIdx > curIdx ? 0.15 : -0.15);
+          dispatch({ type: 'reorderJoker', uid: spec.uid, toIndex: reorderIdx });
+        }
+      }
+    }
+  } else if (wasScrolling) {
+    lastSpatialDragEndAt = performance.now();
+  } else if (!cancelled && spec && typeof spec.onTap === 'function') {
+    spec.onTap(ev);
+  }
+}
+
+window.addEventListener('touchmove', (ev) => {
+  if (spatialDrag.active && (spatialDrag.promoted || spatialDrag.held || spatialDrag.scrolling)) {
+    if (ev.cancelable) ev.preventDefault();
+  }
+}, { passive: false });
+
+window.addEventListener('pointermove', (ev) => {
+  if (!spatialDrag.active || ev.pointerId !== spatialDrag.pointerId) return;
+  const dx = ev.clientX - spatialDrag.startX;
+  const dy = ev.clientY - spatialDrag.startY;
+  const dist = Math.hypot(dx, dy);
+  const vx = ev.clientX - spatialDrag.lastX;
+  const vy = ev.clientY - spatialDrag.lastY;
+  spatialDrag.lastX = ev.clientX;
+  spatialDrag.lastY = ev.clientY;
+
+  if (spatialDrag.scrolling) {
+    if (spatialDrag.scrollContainer) {
+      spatialDrag.scrollContainer.scrollTop -= vy;
+    }
+    return;
+  }
+
+  if (!spatialDrag.promoted) {
+    const isScrollableTouch = spatialDrag.pointerType === 'touch' && spatialDrag.scrollContainer
+      && spatialDrag.scrollContainer.scrollHeight > spatialDrag.scrollContainer.clientHeight + 6;
+    if (isScrollableTouch) {
+      const sidePull = Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.1;
+      if (spatialDrag.held || sidePull) {
+        promoteSpatialDrag(ev.clientX, ev.clientY);
+      } else if (Math.abs(dy) > 10) {
+        // Quick vertical swipe on scrollable mobile shop: forward smooth scroll without pointercancel
+        clearTimeout(spatialDrag.holdTimer);
+        spatialDrag.holdTimer = null;
+        spatialDrag.scrolling = true;
+        spatialDrag.scrollContainer.scrollTop -= dy;
+        return;
+      }
+    } else if (dist >= 8) {
+      promoteSpatialDrag(ev.clientX, ev.clientY);
+    }
+  }
+
+  if (spatialDrag.promoted) {
+    if (ev.cancelable) ev.preventDefault();
+    updateSpatialGhostPos(ev.clientX, ev.clientY, vx);
+    updateSpatialHover(ev.clientX, ev.clientY);
+  }
+}, { passive: false });
+
+window.addEventListener('pointerup', (ev) => {
+  if (!spatialDrag.active || ev.pointerId !== spatialDrag.pointerId) return;
+  endSpatialDrag(ev, false);
+});
+
+window.addEventListener('pointercancel', (ev) => {
+  if (!spatialDrag.active || ev.pointerId !== spatialDrag.pointerId) return;
+  endSpatialDrag(ev, true);
+});
+
+function attachSpatialDrag(sourceEl, getSpec, { scrollContainer = null } = {}) {
+  sourceEl.addEventListener('pointerdown', (ev) => {
+    if (isAnimating) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    if (ev.target && ev.target.closest('.buy-btn')) return; // let confirm button click directly
+    const spec = getSpec();
+    if (!spec) return;
+
+    spatialDrag.active = true;
+    spatialDrag.promoted = false;
+    spatialDrag.scrolling = false;
+    spatialDrag.pointerId = ev.pointerId;
+    spatialDrag.pointerType = ev.pointerType || 'mouse';
+    spatialDrag.startX = ev.clientX;
+    spatialDrag.startY = ev.clientY;
+    spatialDrag.lastX = ev.clientX;
+    spatialDrag.lastY = ev.clientY;
+    spatialDrag.held = false;
+    spatialDrag.sourceEl = sourceEl;
+    spatialDrag.scrollContainer = scrollContainer;
+    spatialDrag.spec = spec;
+    spatialDrag.zones = [];
+    spatialDrag.hoveredZoneId = null;
+    spatialDrag.reorderTargetIdx = -1;
+
+    if (spatialDrag.pointerType === 'touch' && scrollContainer) {
+      clearTimeout(spatialDrag.holdTimer);
+      spatialDrag.holdTimer = setTimeout(() => {
+        if (spatialDrag.active && !spatialDrag.promoted && !spatialDrag.scrolling && spatialDrag.sourceEl === sourceEl) {
+          spatialDrag.held = true;
+          promoteSpatialDrag(spatialDrag.lastX, spatialDrag.lastY);
+          updateSpatialHover(spatialDrag.lastX, spatialDrag.lastY);
+        }
+      }, 160);
+    }
+  });
+}
+
+// ===== Joker Rack with DOM Reconciliation + Unified Pointer Drag (Reorder + Drop-to-Sell) =====
 const jokerDomMap = new Map();
 
 function buildJokerCardNode(joker) {
   const card = document.createElement('button');
   card.type = 'button';
-  card.draggable = true;
   card.dataset.jokerUid = String(joker.uid);
 
   const artUrl = getJokerArtUrl(joker.art);
@@ -1547,69 +1861,51 @@ function buildJokerCardNode(joker) {
   attachTilt(card, 11);
 
   card.addEventListener('pointerenter', (ev) => {
-    if (ev.pointerType === 'touch') return;
+    if (ev.pointerType === 'touch' || spatialDrag.promoted) return;
     audio.playHover();
     const live = state.jokers.find(j => j.uid === joker.uid);
     if (!live) return;
     const edLine = live.edition ? `<div style="color:#fde047;font-weight:800;">✦ ${EDITION_LABEL[live.edition]}</div>` : '';
-    showHoverTooltip(card, `<strong>${live.name}</strong> ${edLine}<div>${formatRichDesc(live.desc)}</div><div style="color:#94a3b8;font-size:10.5px;">点击换位/出售 · 拖拽直接排序</div>`);
+    showHoverTooltip(card, `<strong>${live.name}</strong> ${edLine}<div>${formatRichDesc(live.desc)}</div><div style="color:#94a3b8;font-size:10.5px;">左右拖拽换位 · 向下拖出出售 $${live.sellValue}</div>`);
   });
 
   card.addEventListener('pointerleave', hideHoverTooltip);
 
+  attachSpatialDrag(card, () => {
+    const live = state.jokers.find(j => j.uid === joker.uid);
+    if (!live) return null;
+    return {
+      kind: 'joker',
+      uid: live.uid,
+      canReorderInRack: true,
+      zones: [
+        {
+          id: 'sell',
+          cls: 'zone-sell',
+          icon: '💰',
+          label: `拖至此处出售 +$${live.sellValue}`,
+          sub: '松手立即变现，拖回上方取消',
+          onDrop: () => sellJokerWithFeedback(live, card),
+        },
+      ],
+      onTap: (ev) => {
+        if (ev) ev.stopPropagation();
+        const cur = state.jokers.find(j => j.uid === joker.uid);
+        if (!cur) return;
+        if (activePopoverKey === `joker:${cur.uid}`) hidePopover();
+        else showPopoverForJoker(cur, card);
+      },
+    };
+  });
+
+  // Keyboard activation fallback
   card.addEventListener('click', (ev) => {
     ev.stopPropagation();
+    if (ev.detail !== 0) return; // pointer tap already handled by attachSpatialDrag
     const live = state.jokers.find(j => j.uid === joker.uid);
     if (!live) return;
     if (activePopoverKey === `joker:${live.uid}`) hidePopover();
     else showPopoverForJoker(live, card);
-  });
-
-  // HTML5 Drag-and-Drop Joker Reordering
-  card.addEventListener('dragstart', (ev) => {
-    if (isAnimating) {
-      ev.preventDefault();
-      return;
-    }
-    draggedJokerUid = joker.uid;
-    card.classList.add('dragging');
-    hidePopover();
-    hideHoverTooltip();
-    if (ev.dataTransfer) {
-      ev.dataTransfer.effectAllowed = 'move';
-      ev.dataTransfer.setData('text/plain', String(joker.uid));
-    }
-  });
-
-  card.addEventListener('dragend', () => {
-    draggedJokerUid = null;
-    card.classList.remove('dragging');
-    el.jokerRack.querySelectorAll('.drop-left, .drop-right').forEach(n => n.classList.remove('drop-left', 'drop-right'));
-  });
-
-  card.addEventListener('dragover', (ev) => {
-    if (draggedJokerUid === null || draggedJokerUid === joker.uid) return;
-    ev.preventDefault();
-    const r = card.getBoundingClientRect();
-    const isLeft = ev.clientX < r.left + r.width * 0.5;
-    card.classList.toggle('drop-left', isLeft);
-    card.classList.toggle('drop-right', !isLeft);
-  });
-
-  card.addEventListener('dragleave', () => {
-    card.classList.remove('drop-left', 'drop-right');
-  });
-
-  card.addEventListener('drop', (ev) => {
-    ev.preventDefault();
-    card.classList.remove('drop-left', 'drop-right');
-    if (draggedJokerUid === null || draggedJokerUid === joker.uid) return;
-    const targetIdx = state.jokers.findIndex(j => j.uid === joker.uid);
-    if (targetIdx >= 0) {
-      audio.playReorderSnap(0);
-      dispatch({ type: 'reorderJoker', uid: draggedJokerUid, toIndex: targetIdx });
-    }
-    draggedJokerUid = null;
   });
 
   return card;
@@ -1688,26 +1984,55 @@ function renderConsumables() {
     attachTilt(card, 11);
 
     card.addEventListener('pointerenter', (ev) => {
-      if (ev.pointerType === 'touch') return;
+      if (ev.pointerType === 'touch' || spatialDrag.promoted) return;
       audio.playHover();
       const statusTxt = check.usable
-        ? '<div style="color:#fde047;font-weight:800;">✨ 点击立即施放 · 右键可出售</div>'
-        : `<div style="color:#fca5a5;">${check.reason || '当前不可使用'} · 点击查看/出售</div>`;
+        ? '<div style="color:#fde047;font-weight:800;">✨ 向下拖至牌桌施放 · 右键/拖右下出售</div>'
+        : `<div style="color:#fca5a5;">${check.reason || '当前不可使用'} · 拖至右下出售 $${item.sellValue}</div>`;
       showHoverTooltip(card, `<strong>${item.name}</strong><div>${formatRichDesc(item.desc)}</div>${statusTxt}`);
     });
     card.addEventListener('pointerleave', hideHoverTooltip);
 
+    attachSpatialDrag(card, () => {
+      const live = (state.consumables || []).find(c => c.uid === item.uid);
+      if (!live) return null;
+      const curCheck = canUseConsumable(state, live.uid);
+      return {
+        kind: 'consumable',
+        uid: live.uid,
+        zones: [
+          {
+            id: 'use',
+            cls: 'zone-use',
+            icon: curCheck.usable ? '✨' : '🚫',
+            label: curCheck.usable ? '松手施放' : (curCheck.reason || '暂不可用'),
+            sub: curCheck.usable ? live.name.split('·')[0].trim() : '先满足条件再施放',
+            disabled: !curCheck.usable,
+            disabledMsg: curCheck.reason || '当前不可使用',
+            onDrop: () => triggerConsumableUse(live, card),
+          },
+          {
+            id: 'sell',
+            cls: 'zone-sell-corner',
+            icon: '💰',
+            label: `出售 +$${live.sellValue}`,
+            onDrop: () => sellConsumableWithFeedback(live, card),
+          },
+        ],
+        onTap: (ev) => {
+          if (ev) ev.stopPropagation();
+          if (isAnimating) return;
+          if (activePopoverKey === `cons:${live.uid}`) hidePopover();
+          else showPopoverForConsumable(live, card);
+        },
+      };
+    });
+
     card.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      if (isAnimating) return;
-      if (check.usable) {
-        hideHoverTooltip();
-        hidePopover();
-        triggerConsumableUse(item, card);
-      } else {
-        if (activePopoverKey === `cons:${item.uid}`) hidePopover();
-        else showPopoverForConsumable(item, card);
-      }
+      if (ev.detail !== 0 || isAnimating) return;
+      if (activePopoverKey === `cons:${item.uid}`) hidePopover();
+      else showPopoverForConsumable(item, card);
     });
 
     card.addEventListener('contextmenu', (ev) => {
@@ -1859,28 +2184,17 @@ function renderHand(customCards = null) {
   el.btnSortSuit.classList.toggle('active', state.sortMode === 'suit');
   el.btnClearSel.classList.toggle('hidden', selCount === 0 || isAnimating);
 
-  // Selected-Card Reorder Bar & Live Death Direction Preview
-  const showReorder = interactive && !isAnimating && selCount > 0 && state.hand.length > 1;
-  el.handReorderBar.classList.toggle('hidden', !showReorder);
-  if (showReorder) {
-    const selIndices = state.hand
-      .map((c, idx) => (state.selectedUids.includes(c.uid) ? idx : -1))
-      .filter(idx => idx >= 0);
-    const minIdx = selIndices.length ? Math.min(...selIndices) : 0;
-    const maxIdx = selIndices.length ? Math.max(...selIndices) : state.hand.length - 1;
-    el.btnHandMoveLeft.disabled = minIdx <= 0;
-    el.btnHandMoveRight.disabled = maxIdx >= state.hand.length - 1;
-    el.btnHandSwap.classList.toggle('hidden', selCount !== 2);
-
-    const hasDeathInSlot = (state.consumables || []).some(c => c.tarotId === 'death');
-    if (hasDeathInSlot && selCount === 2 && selIndices.length === 2) {
-      const leftCard = state.hand[selIndices[0]];
-      const rightCard = state.hand[selIndices[1]];
-      el.handDeathPreview.textContent = `💀 死神：左 [${formatCardShort(leftCard)}] → 变右 [${formatCardShort(rightCard)}]`;
-      el.handDeathPreview.classList.remove('hidden');
-    } else {
-      el.handDeathPreview.classList.add('hidden');
-    }
+  // Minimalist Hand Area: ONLY show Death left->right preview & swap pill when holding Death + 2 cards selected
+  const hasDeathInSlot = (state.consumables || []).some(c => c.tarotId === 'death');
+  const selIndices = state.hand
+    .map((c, idx) => (state.selectedUids.includes(c.uid) ? idx : -1))
+    .filter(idx => idx >= 0);
+  const showDeathBar = interactive && !isAnimating && hasDeathInSlot && selCount === 2 && selIndices.length === 2;
+  el.handReorderBar.classList.toggle('hidden', !showDeathBar);
+  if (showDeathBar) {
+    const leftCard = state.hand[selIndices[0]];
+    const rightCard = state.hand[selIndices[1]];
+    el.handDeathPreview.textContent = `💀 死神：左 [${formatCardShort(leftCard)}] → 变右 [${formatCardShort(rightCard)}]`;
   }
 }
 
@@ -1994,9 +2308,35 @@ function renderMobileShopRoster(container, { jokersOnly = false } = {}) {
 
     chip.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      if (isAnimating) return;
+      if (ev.detail !== 0 || isAnimating) return;
       if (activePopoverKey === `joker:${joker.uid}`) hidePopover();
       else showPopoverForJoker(joker, chip);
+    });
+
+    attachSpatialDrag(chip, () => {
+      const live = state.jokers.find(j => j.uid === joker.uid);
+      if (!live) return null;
+      return {
+        kind: 'joker',
+        uid: live.uid,
+        canReorderInRack: false,
+        zones: [
+          {
+            id: 'sell',
+            cls: 'zone-sell',
+            icon: '💰',
+            label: `拖至此处出售 +$${live.sellValue}`,
+            sub: '松手立即腾出小丑槽',
+            onDrop: () => sellJokerWithFeedback(live, chip),
+          },
+        ],
+        onTap: (ev) => {
+          if (ev) ev.stopPropagation();
+          if (isAnimating) return;
+          if (activePopoverKey === `joker:${live.uid}`) hidePopover();
+          else showPopoverForJoker(live, chip);
+        },
+      };
     });
 
     container.appendChild(chip);
@@ -2023,9 +2363,43 @@ function renderMobileShopRoster(container, { jokersOnly = false } = {}) {
 
     chip.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      if (isAnimating) return;
+      if (ev.detail !== 0 || isAnimating) return;
       if (activePopoverKey === `cons:${item.uid}`) hidePopover();
       else showPopoverForConsumable(item, chip);
+    });
+
+    attachSpatialDrag(chip, () => {
+      const live = (state.consumables || []).find(c => c.uid === item.uid);
+      if (!live) return null;
+      const curCheck = canUseConsumable(state, live.uid);
+      return {
+        kind: 'consumable',
+        uid: live.uid,
+        zones: [
+          {
+            id: 'use',
+            cls: 'zone-use',
+            icon: curCheck.usable ? '✨' : '🚫',
+            label: curCheck.usable ? '松手施放' : (curCheck.reason || '暂不可用'),
+            disabled: !curCheck.usable,
+            disabledMsg: curCheck.reason || '当前不可使用',
+            onDrop: () => triggerConsumableUse(live, chip),
+          },
+          {
+            id: 'sell',
+            cls: 'zone-sell-corner',
+            icon: '💰',
+            label: `出售 +$${live.sellValue}`,
+            onDrop: () => sellConsumableWithFeedback(live, chip),
+          },
+        ],
+        onTap: (ev) => {
+          if (ev) ev.stopPropagation();
+          if (isAnimating) return;
+          if (activePopoverKey === `cons:${live.uid}`) hidePopover();
+          else showPopoverForConsumable(live, chip);
+        },
+      };
     });
 
     container.appendChild(chip);
@@ -2056,25 +2430,35 @@ function renderShop() {
     el.btnReroll.classList.remove('is-free-reroll');
   }
 
-  // Zone 1: Single Cards Shelf
+  // Zone 1: Single Cards Shelf (Authentic Balatro: Buttonless + Spatial Drag-to-Buy + 2-Tap Confirm)
   el.shopGrid.innerHTML = '';
   const maxJokers = state.maxJokers || 5;
   const maxCons = state.maxConsumables || 2;
+  const shopScrollEl = document.getElementById('shop-scroll-body');
 
   for (const item of state.shopItems || []) {
+    const slotKey = `item:${item.uid}`;
     const slot = document.createElement('div');
-    slot.className = 'shop-slot' + (item.sold ? ' sold' : '');
+    slot.className = 'shop-slot' + (item.sold ? ' sold' : '') + (armedShopKey === slotKey && !item.sold ? ' is-armed' : '');
+    slot.dataset.shopUid = String(item.uid);
 
     const isFoolShop = item.itemType === 'tarot' && item.kind === 'fool';
     const hasLastConsumable = !!(state.lastUsedConsumable && (state.lastUsedConsumable.itemType === 'planet' || (state.lastUsedConsumable.itemType === 'tarot' && state.lastUsedConsumable.tarotId !== 'fool')));
-    const goesToConsSlot = (item.itemType === 'tarot' && (item.minTargets || 0) > 0) || (isFoolShop && !hasLastConsumable);
+    const wheelNeedsSlot =
+      item.itemType === 'tarot' &&
+      item.tarotId === 'wheel_of_fortune' &&
+      !state.jokers.some(j => !j.edition) &&
+      (state.consumables || []).length < maxCons;
+    const goesToConsSlot = (item.itemType === 'tarot' && (item.minTargets || 0) > 0) || (isFoolShop && !hasLastConsumable) || wheelNeedsSlot;
+    const isInstantUse = !goesToConsSlot && (item.itemType === 'planet' || item.itemType === 'tarot');
     const fullJokers = item.itemType === 'joker' && state.jokers.length >= maxJokers;
     const fullCons = (goesToConsSlot || isFoolShop) && (state.consumables || []).length >= maxCons;
     const canAfford = state.money >= item.cost && !item.sold && !fullJokers && !fullCons;
+    const disabledReason = fullJokers ? '小丑槽已满' : fullCons ? '消耗槽已满' : state.money < item.cost ? '金币不足' : '';
 
     const priceTag = document.createElement('div');
     priceTag.className = 'shop-price-tag';
-    priceTag.textContent = `$${item.cost}`;
+    priceTag.textContent = item.sold ? '已售' : `$${item.cost}`;
     slot.appendChild(priceTag);
 
     const face = renderShopCardFace(item);
@@ -2089,53 +2473,89 @@ function renderShop() {
         : fullCons
           ? '消耗槽满'
           : goesToConsSlot
-            ? `入槽 $${item.cost}`
+            ? `买并入槽 $${item.cost}`
             : isFoolShop && hasLastConsumable
-              ? `复制 $${item.cost}`
-              : `购买 $${item.cost}`;
+              ? `买并复制 $${item.cost}`
+              : isInstantUse
+                ? `买并使用 $${item.cost}`
+                : `购买 $${item.cost}`;
 
     meta.innerHTML = `
       <div class="shop-item-desc">${formatRichDesc(item.desc)}</div>
-      <button type="button" class="buy-btn" ${canAfford ? '' : 'disabled'}>${buyText}</button>
+      <button type="button" class="buy-btn shop-confirm-btn" ${canAfford ? '' : 'disabled'}>${buyText}</button>
     `;
     slot.appendChild(meta);
 
-    if (!item.sold) {
-      slot.addEventListener('pointerenter', (ev) => {
-        if (ev.pointerType === 'touch') return;
-        const foolHint = isFoolShop
-          ? `<div style="color:#f9a8d4;font-weight:800;">${hasLastConsumable ? `上次使用：${state.lastUsedConsumable.name}` : '尚无历史记录，购买后先入槽待用'}</div>`
-          : '';
-        showHoverTooltip(slot, `<strong>${item.name}</strong><div>${formatRichDesc(item.desc)}</div>${foolHint}`);
-      });
-      slot.addEventListener('pointerleave', hideHoverTooltip);
-    }
-
-    meta.querySelector('.buy-btn')?.addEventListener('click', () => {
-      if (!canAfford) return;
+    const performBuyShopItem = () => {
+      if (!canAfford) {
+        if (disabledReason) vfx.pop(slot, disabledReason, 'debuff');
+        return;
+      }
+      clearArmedShop();
       hideHoverTooltip();
       audio.playCoin();
       const r = slot.getBoundingClientRect();
       vfx.burst(r.left + r.width / 2, r.top + r.height / 2, item.accent || '#fbbf24', 18);
-      const wheelNeedsSlot =
-        item.itemType === 'tarot' &&
-        item.tarotId === 'wheel_of_fortune' &&
-        !state.jokers.some(j => !j.edition) &&
-        (state.consumables || []).length < maxCons;
       const foolNeedsSlot = isFoolShop && !hasLastConsumable;
       dispatch({ type: 'buyShop', uid: item.uid, mode: (wheelNeedsSlot || foolNeedsSlot) ? 'slot' : undefined });
+    };
+
+    if (!item.sold) {
+      slot.addEventListener('pointerenter', (ev) => {
+        if (ev.pointerType === 'touch' || spatialDrag.promoted) return;
+        const foolHint = isFoolShop
+          ? `<div style="color:#f9a8d4;font-weight:800;">${hasLastConsumable ? `上次使用：${state.lastUsedConsumable.name}` : '尚无历史记录，购买后先入槽待用'}</div>`
+          : '';
+        const dragHint = `<div style="color:#94a3b8;font-size:10.5px;">向上拖拽${isInstantUse ? '买并使用' : '立即购买'} · 轻点两次确认</div>`;
+        showHoverTooltip(slot, `<strong>${item.name}</strong><div>${formatRichDesc(item.desc)}</div>${foolHint}${dragHint}`);
+      });
+      slot.addEventListener('pointerleave', hideHoverTooltip);
+
+      attachSpatialDrag(slot, () => {
+        if (item.sold) return null;
+        return {
+          kind: 'shop_item',
+          uid: item.uid,
+          ghostEl: face,
+          zones: [
+            {
+              id: 'buy',
+              cls: isInstantUse ? 'zone-use' : 'zone-buy-top',
+              icon: canAfford ? (isInstantUse ? '✨' : '🛒') : '🚫',
+              label: canAfford
+                ? (isInstantUse ? `买并使用 ($${item.cost})` : goesToConsSlot ? `拖入买并入槽 ($${item.cost})` : `拖入购买 ($${item.cost})`)
+                : `${disabledReason} ($${item.cost})`,
+              sub: canAfford ? item.name.split('·')[0].trim() : '放回取消',
+              disabled: !canAfford,
+              disabledMsg: disabledReason || '暂不可购买',
+              onDrop: performBuyShopItem,
+            },
+          ],
+          onTap: (ev) => {
+            if (ev) ev.stopPropagation();
+            if (isAnimating) return;
+            setArmedShop(slotKey, slot);
+          },
+        };
+      }, { scrollContainer: shopScrollEl });
+    }
+
+    meta.querySelector('.buy-btn')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      performBuyShopItem();
     });
 
     el.shopGrid.appendChild(slot);
   }
 
-  // Zone 2: Persistent Ante Voucher
+  // Zone 2: Persistent Ante Voucher (Spatial Drag-to-Buy + 2-Tap Confirm)
   el.shopVoucherSlot.innerHTML = '';
   const v = state.shopVoucher;
   if (v) {
+    const vKey = 'voucher';
     const canBuyV = !v.sold && state.money >= v.cost;
     const vCard = document.createElement('div');
-    vCard.className = 'voucher-card' + (v.sold ? ' sold' : '');
+    vCard.className = 'voucher-card' + (v.sold ? ' sold' : '') + (armedShopKey === vKey && !v.sold ? ' is-armed' : '');
     vCard.innerHTML = `
       <div class="voucher-ticket-icon">${v.icon || '🎟️'}</div>
       <div class="voucher-body">
@@ -2144,37 +2564,79 @@ function renderShop() {
           <span class="rarity-pill r-voucher">$${v.cost}</span>
         </div>
         <div class="voucher-desc">${formatRichDesc(v.desc)}</div>
-        <button type="button" class="buy-btn" ${canBuyV ? '' : 'disabled'}>
+        <button type="button" class="buy-btn shop-confirm-btn" ${canBuyV ? '' : 'disabled'}>
           ${v.sold ? '本底注已领' : `购买优惠券 $${v.cost}`}
         </button>
       </div>
     `;
-    if (!v.sold) {
-      vCard.addEventListener('pointerenter', (ev) => {
-        if (ev.pointerType === 'touch') return;
-        showHoverTooltip(vCard, `<strong>🎟️ ${v.name}</strong><div>${formatRichDesc(v.desc)}</div><div style="color:#fde047;">本局永久生效</div>`);
-      });
-      vCard.addEventListener('pointerleave', hideHoverTooltip);
-    }
-    vCard.querySelector('.buy-btn')?.addEventListener('click', () => {
-      if (!canBuyV) return;
+
+    const performBuyVoucher = () => {
+      if (!canBuyV) {
+        if (!v.sold) vfx.pop(vCard, '金币不足', 'debuff');
+        return;
+      }
+      clearArmedShop();
       hideHoverTooltip();
       audio.playVoucherBuy();
       const r = vCard.getBoundingClientRect();
       vfx.burst(r.left + r.width / 2, r.top + r.height / 2, '#fde047', 26, { ring: true });
       dispatch({ type: 'buyVoucher' });
+    };
+
+    if (!v.sold) {
+      vCard.addEventListener('pointerenter', (ev) => {
+        if (ev.pointerType === 'touch' || spatialDrag.promoted) return;
+        showHoverTooltip(vCard, `<strong>🎟️ ${v.name}</strong><div>${formatRichDesc(v.desc)}</div><div style="color:#fde047;">本局永久生效 · 拖拽或轻点两次购买</div>`);
+      });
+      vCard.addEventListener('pointerleave', hideHoverTooltip);
+
+      attachSpatialDrag(vCard, () => {
+        if (v.sold) return null;
+        return {
+          kind: 'shop_voucher',
+          ghostEl: vCard.querySelector('.voucher-ticket-icon') || vCard,
+          zones: [
+            {
+              id: 'buy_voucher',
+              cls: 'zone-buy-top',
+              icon: canBuyV ? '🎟️' : '🚫',
+              label: canBuyV ? `拖入购买优惠券 ($${v.cost})` : `金币不足 ($${v.cost})`,
+              sub: v.name,
+              disabled: !canBuyV,
+              disabledMsg: '金币不足',
+              onDrop: performBuyVoucher,
+            },
+          ],
+          onTap: (ev) => {
+            if (ev) ev.stopPropagation();
+            if (isAnimating) return;
+            setArmedShop(vKey, vCard);
+          },
+        };
+      }, { scrollContainer: shopScrollEl });
+    }
+    vCard.querySelector('.buy-btn')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      performBuyVoucher();
     });
     el.shopVoucherSlot.appendChild(vCard);
   } else {
     el.shopVoucherSlot.innerHTML = `<div style="margin:auto;font-size:12px;color:#94a3b8;font-weight:800;">全部优惠券已集齐!</div>`;
   }
 
-  // Zone 3: Booster Packs
+  // Zone 3: Booster Packs (Spatial Drag-to-Open + 2-Tap Confirm)
   el.shopPacksRow.innerHTML = '';
   for (const pk of state.shopPacks || []) {
+    const pkKey = `pack:${pk.uid}`;
     const canBuyPk = !pk.sold && state.money >= pk.cost;
     const pkCard = document.createElement('div');
-    pkCard.className = 'pack-shop-card' + (pk.sold ? ' sold' : '');
+    pkCard.className = 'pack-shop-card' + (pk.sold ? ' sold' : '') + (armedShopKey === pkKey && !pk.sold ? ' is-armed' : '');
+    pkCard.dataset.packUid = String(pk.uid);
+
+    const pricePill = document.createElement('span');
+    pricePill.className = 'pack-price-badge';
+    pricePill.textContent = pk.sold ? '已开' : `$${pk.cost}`;
+    pkCard.appendChild(pricePill);
 
     const thumb = document.createElement('div');
     thumb.className = 'pack-cover-thumb';
@@ -2198,27 +2660,62 @@ function renderShop() {
         <span class="rarity-pill r-pack${tierCls}">${pk.size}选${pk.choose}</span>
       </div>
       <div class="pack-desc">${pk.desc}</div>
-      <button type="button" class="buy-btn" ${canBuyPk ? '' : 'disabled'}>
+      <button type="button" class="buy-btn shop-confirm-btn" ${canBuyPk ? '' : 'disabled'}>
         ${pk.sold ? '已开启' : `开启 $${pk.cost}`}
       </button>
     `;
     pkCard.appendChild(info);
 
-    if (!pk.sold) {
-      pkCard.addEventListener('pointerenter', (ev) => {
-        if (ev.pointerType === 'touch') return;
-        showHoverTooltip(pkCard, `<strong>${pk.icon} ${pk.name}</strong><div>${pk.desc}</div>`);
-      });
-      pkCard.addEventListener('pointerleave', hideHoverTooltip);
-    }
-
-    info.querySelector('.buy-btn')?.addEventListener('click', () => {
-      if (!canBuyPk) return;
+    const performBuyPack = () => {
+      if (!canBuyPk) {
+        if (!pk.sold) vfx.pop(pkCard, '金币不足', 'debuff');
+        return;
+      }
+      clearArmedShop();
       hideHoverTooltip();
       audio.playPackOpen();
       const r = pkCard.getBoundingClientRect();
       vfx.packRevealBurst(r.left + r.width / 2, r.top + r.height / 2, pk.accent || '#38bdf8');
       dispatch({ type: 'buyPack', uid: pk.uid });
+    };
+
+    if (!pk.sold) {
+      pkCard.addEventListener('pointerenter', (ev) => {
+        if (ev.pointerType === 'touch' || spatialDrag.promoted) return;
+        showHoverTooltip(pkCard, `<strong>${pk.icon} ${pk.name}</strong><div>${pk.desc}</div><div style="color:#94a3b8;font-size:10.5px;">拖至中央松手拆包 · 轻点两次开启</div>`);
+      });
+      pkCard.addEventListener('pointerleave', hideHoverTooltip);
+
+      attachSpatialDrag(pkCard, () => {
+        if (pk.sold) return null;
+        return {
+          kind: 'shop_pack',
+          uid: pk.uid,
+          ghostEl: thumb,
+          zones: [
+            {
+              id: 'open_pack',
+              cls: 'zone-use',
+              icon: canBuyPk ? '📦' : '🚫',
+              label: canBuyPk ? `松手拆包 ($${pk.cost})` : `金币不足 ($${pk.cost})`,
+              sub: `${pk.name} (${pk.size}选${pk.choose})`,
+              disabled: !canBuyPk,
+              disabledMsg: '金币不足',
+              onDrop: performBuyPack,
+            },
+          ],
+          onTap: (ev) => {
+            if (ev) ev.stopPropagation();
+            if (isAnimating) return;
+            setArmedShop(pkKey, pkCard);
+          },
+        };
+      }, { scrollContainer: shopScrollEl });
+    }
+
+    info.querySelector('.buy-btn')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      performBuyPack();
     });
 
     el.shopPacksRow.appendChild(pkCard);
@@ -2371,13 +2868,8 @@ function renderPackOverlay() {
     const selIndices = pack.hand
       .map((c, idx) => (state.selectedUids.includes(c.uid) ? idx : -1))
       .filter(idx => idx >= 0);
-    const showPackReorder = selIndices.length > 0 && pack.hand.length > 1;
-    el.packReorderGroup.classList.toggle('hidden', !showPackReorder);
-    if (showPackReorder) {
-      el.btnPackMoveLeft.disabled = Math.min(...selIndices) <= 0;
-      el.btnPackMoveRight.disabled = Math.max(...selIndices) >= pack.hand.length - 1;
-      el.btnPackSwap.classList.toggle('hidden', selIndices.length !== 2);
-    }
+    const showPackSwap = hasDeath && selIndices.length === 2;
+    el.packReorderGroup.classList.toggle('hidden', !showPackSwap);
 
     el.packHandRow.innerHTML = '';
     pack.hand.forEach((card) => {
@@ -2582,12 +3074,16 @@ function renderCenterStage() {
   el.packPanel.classList.toggle('hidden', state.screen !== 'pack');
   el.blindSelectPanel.classList.toggle('hidden', state.screen !== 'blind_select');
 
-  const mobileModalActive = (state.screen === 'shop' || state.screen === 'pack') && !state.result;
+  const mobileModalActive = (state.screen === 'shop' || state.screen === 'pack' || state.screen === 'blind_select' || state.screen === 'cashout') && !state.result;
   if (el.mobileStageBackdrop) {
     el.mobileStageBackdrop.classList.toggle('hidden', !mobileModalActive);
   }
   if (el.gameRoot) {
     el.gameRoot.classList.toggle('mobile-modal-open', mobileModalActive);
+  }
+
+  if (state.screen !== 'shop') {
+    clearArmedShop();
   }
 
   if (state.screen !== 'cashout') {
@@ -2639,20 +3135,21 @@ function renderCenterStage() {
       const card = document.createElement('div');
       const isCur = d.idx === state.blindIndex;
       const isPast = d.idx < state.blindIndex;
+      const isUpcoming = d.idx > state.blindIndex;
       const tag = state.skipTag;
-      card.className = 'blind-choice' + (isCur ? ' current' : '') + (isPast ? ' cleared' : '');
+      card.className = 'blind-choice' + (isCur ? ' current' : '') + (isPast ? ' cleared' : '') + (isUpcoming ? ' is-upcoming' : '');
       card.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong style="font-size:17px;color:${d.idx === 2 ? '#fca5a5' : '#fde68a'}">${d.title}</strong>
-          <span style="font-size:12px;color:#fbbf24;font-weight:800;">${d.reward > 0 ? `赏金 $${d.reward}` : '无赏金'}</span>
+        <div class="bc-head">
+          <strong class="bc-title" style="color:${d.idx === 2 ? '#fca5a5' : '#fde68a'}">${d.title}</strong>
+          <span class="bc-reward">${d.reward > 0 ? `赏金 $${d.reward}` : '无赏金'}</span>
         </div>
-        <div style="font-size:24px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;">目标 ${formatNum(d.target)}</div>
-        <div style="font-size:12px;color:#cbd5e1;line-height:1.4;flex:1;">${d.desc}</div>
+        <div class="bc-target">目标 ${formatNum(d.target)}</div>
+        <div class="bc-desc">${d.desc}</div>
         ${isCur && (state.tempHandSizeBonus || 0) > 0 ? `<div class="skip-tag-preview">🤹 <strong>杂耍生效</strong>：本回合手牌上限临时 <strong>+${state.tempHandSizeBonus}</strong></div>` : ''}
         ${isCur && (state.pendingFreeRerolls || 0) > 0 ? `<div class="skip-tag-preview">🎲 <strong>免费刷新已存</strong>：下次进店免费刷新 <strong>×${state.pendingFreeRerolls}</strong></div>` : ''}
         ${d.idx === 2 && (state.pendingInvestmentBonus || 0) > 0 ? `<div class="skip-tag-preview">💰 <strong>投资标签待兑现</strong>：击败此 Boss 结算额外 <strong>+$${formatNum(state.pendingInvestmentBonus)}</strong></div>` : ''}
         ${isCur && d.idx < 2 && tag ? `<div class="skip-tag-preview">${tag.icon} <strong>${tag.name}</strong>：${tag.desc}</div>` : ''}
-        ${isCur ? `<button type="button" class="primary-cta" id="btn-enter-blind">迎战此盲注</button>` : `<div style="font-size:12px;color:#94a3b8;font-weight:800;">${isPast ? '已通过' : '等待解锁'}</div>`}
+        ${isCur ? `<button type="button" class="primary-cta" id="btn-enter-blind">迎战此盲注</button>` : `<div class="bc-status">${isPast ? '已通过' : '等待解锁'}</div>`}
         ${isCur && d.idx < 2 && tag ? `<button type="button" class="skip-btn" id="btn-skip-blind">跳过获取 ${tag.icon} ${tag.name}</button>` : ''}
       `;
       el.blindsRow.appendChild(card);
@@ -3806,6 +4303,10 @@ function dispatch(action) {
 function syncSpeedButton() {
   el.btnSpeed.textContent = `倍速 ${animSpeed}×`;
   el.btnSpeed.classList.toggle('active-fast', animSpeed > 1);
+  if (el.mmSpeed) {
+    el.mmSpeed.textContent = `⚡ 倍速 ${animSpeed}×`;
+    el.mmSpeed.classList.toggle('is-active', animSpeed > 1);
+  }
 }
 
 // ===== Event Wiring =====
@@ -3903,11 +4404,7 @@ function handleSwapSelected() {
   dispatch({ type: 'swapHandCards' });
 }
 
-el.btnHandMoveLeft?.addEventListener('click', () => handleShiftSelected(-1));
-el.btnHandMoveRight?.addEventListener('click', () => handleShiftSelected(1));
 el.btnHandSwap?.addEventListener('click', handleSwapSelected);
-el.btnPackMoveLeft?.addEventListener('click', () => handleShiftSelected(-1));
-el.btnPackMoveRight?.addEventListener('click', () => handleShiftSelected(1));
 el.btnPackSwap?.addEventListener('click', handleSwapSelected);
 
 document.getElementById('btn-cashout').addEventListener('click', () => {
@@ -3922,11 +4419,13 @@ document.getElementById('btn-cashout').addEventListener('click', () => {
 });
 
 el.btnReroll.addEventListener('click', () => {
+  clearArmedShop();
   audio.playDeal();
   dispatch({ type: 'reroll' });
 });
 
 document.getElementById('btn-next-round').addEventListener('click', () => {
+  clearArmedShop();
   audio.playSelect(true);
   dispatch({ type: 'leaveShop' });
 });
@@ -3980,19 +4479,78 @@ el.collectionTabs.addEventListener('click', (ev) => {
   renderCollectionModal();
 });
 
-el.btnSpeed.addEventListener('click', () => {
+function toggleSpeedStep() {
   speedIdx = (speedIdx + 1) % SPEED_STEPS.length;
   animSpeed = SPEED_STEPS[speedIdx];
   tuningConfig.animSpeed = animSpeed;
   syncSpeedButton();
   audio.playSpeedToggle(animSpeed);
-});
+}
 
-el.btnMute.addEventListener('click', () => {
+function toggleMuteAudio() {
   audio.unlock();
   const m = audio.toggleMute();
   el.btnMute.textContent = m ? '音效: 关' : '音效: 开';
+  if (el.mmMute) el.mmMute.textContent = m ? '🔇 音效: 关' : '🔊 音效: 开';
+}
+
+function returnToTitleMenu() {
+  if (isAnimating) return;
+  closeMobileMenu();
+  audio.playDeal();
+  hasStarted = false;
+  refreshTitleStatus();
+  el.titleOverlay.classList.remove('hidden');
+}
+
+function openMobileMenu() {
+  if (!el.mobileMenuOverlay) return;
+  hidePopover();
+  hideSkinPopover();
+  audio.playModal(true);
+  el.mobileMenuOverlay.classList.remove('hidden');
+}
+
+function closeMobileMenu() {
+  if (!el.mobileMenuOverlay || el.mobileMenuOverlay.classList.contains('hidden')) return;
+  el.mobileMenuOverlay.classList.add('hidden');
+}
+
+el.btnSpeed.addEventListener('click', toggleSpeedStep);
+el.btnMute.addEventListener('click', toggleMuteAudio);
+
+el.btnMobileMenu?.addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  openMobileMenu();
 });
+el.btnCloseMobileMenu?.addEventListener('click', () => {
+  audio.playModal(false);
+  closeMobileMenu();
+});
+el.mobileMenuOverlay?.addEventListener('click', (ev) => {
+  if (ev.target === el.mobileMenuOverlay) {
+    audio.playModal(false);
+    closeMobileMenu();
+  }
+});
+el.mmSpeed?.addEventListener('click', toggleSpeedStep);
+el.mmMute?.addEventListener('click', toggleMuteAudio);
+el.mmCollection?.addEventListener('click', () => {
+  closeMobileMenu();
+  openCollection();
+});
+el.mmSkin?.addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  closeMobileMenu();
+  audio.unlock();
+  toggleSkinPopover();
+});
+el.mmFullscreen?.addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  closeMobileMenu();
+  handleFullscreenToggle();
+});
+el.mmNewRun?.addEventListener('click', returnToTitleMenu);
 
 // ===== Smart Fullscreen Controller & iOS PWA True-Fullscreen Guide =====
 function isStandalonePwa() {
@@ -4024,12 +4582,12 @@ function supportsNativeFullscreen() {
 function syncFullscreenButtons() {
   const standalone = isStandalonePwa();
   const inFs = !!getFullscreenEl();
-  const triggers = [el.btnFullscreen, el.btnFullscreenTitle].filter(Boolean);
+  const triggers = [el.btnFullscreen, el.btnFullscreenTitle, el.mmFullscreen].filter(Boolean);
   for (const btn of triggers) {
     btn.classList.toggle('hidden', standalone);
     btn.classList.toggle('is-fs', inFs);
     const lbl = btn.querySelector('.fs-btn-label');
-    if (lbl) lbl.textContent = inFs ? '退出' : '全屏';
+    if (lbl) lbl.textContent = inFs ? '退出全屏' : (btn === el.mmFullscreen ? '全屏游玩' : '全屏');
     btn.setAttribute('aria-pressed', inFs ? 'true' : 'false');
   }
 }
@@ -4097,13 +4655,7 @@ el.btnSkin.addEventListener('click', (ev) => {
   toggleSkinPopover();
 });
 
-document.getElementById('btn-new-run').addEventListener('click', () => {
-  if (isAnimating) return;
-  audio.playDeal();
-  hasStarted = false;
-  refreshTitleStatus();
-  el.titleOverlay.classList.remove('hidden');
-});
+document.getElementById('btn-new-run').addEventListener('click', returnToTitleMenu);
 
 document.getElementById('btn-restart-end').addEventListener('click', () => {
   audio.playDeal();
@@ -4130,11 +4682,15 @@ el.btnEndless.addEventListener('click', () => {
 });
 
 document.addEventListener('click', (ev) => {
+  if (performance.now() - lastSpatialDragEndAt < 260) return;
   if (activePopoverKey !== null && !el.jokerPopover.contains(ev.target)) {
     hidePopover();
   }
-  if (!el.skinPopover.classList.contains('hidden') && !el.skinPopover.contains(ev.target) && ev.target !== el.btnSkin) {
+  if (!el.skinPopover.classList.contains('hidden') && !el.skinPopover.contains(ev.target) && ev.target !== el.btnSkin && ev.target !== el.mmSkin) {
     hideSkinPopover();
+  }
+  if (armedShopKey !== null && !ev.target.closest('.shop-slot, .voucher-card, .pack-shop-card')) {
+    clearArmedShop();
   }
 });
 
@@ -4153,7 +4709,9 @@ window.addEventListener('keydown', (ev) => {
   }
   if (ev.key === 'Escape') {
     if (dismissActiveCelebration()) return;
+    closeMobileMenu();
     closeIosFsGuide();
+    clearArmedShop();
     el.infoOverlay.classList.add('hidden');
     el.collectionOverlay.classList.add('hidden');
     hidePopover();

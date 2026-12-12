@@ -22,7 +22,7 @@
   outline: 2px solid var(--ivory);
   outline-offset: 2px;
 }
-.stage-modal :is(.primary-cta, .next-round-btn, .cashout-cta) {
+.stage-modal :is(.next-round-btn, .cashout-cta) {
   color: #fff9e5;
   background: linear-gradient(#e46348, #ba3a2b);
   border: 1px solid #f7926f;
@@ -38,7 +38,7 @@
 .stage-modal :is(.reroll-btn, .skip-btn, .shop-mobile-chip-btn):hover:not(:disabled) {
   background: #215654;
 }
-.stage-modal :is(.pack-scroll-body, .cashout-ledger, .blinds-row) {
+.stage-modal :is(.pack-scroll-body, .cashout-ledger) {
   min-height: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
@@ -147,7 +147,7 @@
 }
 .pack-hand-head { color: var(--coin); }
 
-/* Cashout receipt and route planning */
+/* Cashout receipt */
 .cashout-modal { border-width: 2px; }
 .cashout-ledger {
   background: #041b1ac7;
@@ -163,35 +163,9 @@
 .cashout-cta { flex-shrink: 0; }
 .cashout-cta-amount { background: #651e1499; color: var(--ivory); }
 .cashout-hero { flex-shrink: 0; }
-.blind-choice {
-  border: 1px solid var(--seam);
-  background: var(--inset);
-}
-.blind-choice.cleared { opacity: .65; }
-.blind-choice.current {
-  border-color: var(--coin);
-  background: linear-gradient(165deg, #33523e, #102b24);
-  box-shadow: inset 0 0 0 2px #ffe7a725;
-}
-.blind-choice:last-child:not(.cleared) {
-  border-color: #e67962;
-  background: linear-gradient(145deg, #47272a, #211e1c);
-}
-.blind-choice .bc-desc { color: #e5eee9; }
-.blind-choice .bc-status { color: var(--muted); }
-.bc-target span { font-size: 12px; color: var(--muted); }
-.bc-target { line-height: 1.25; overflow-wrap: anywhere; }
-.blind-select-head {
-  flex-shrink: 0;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-.blind-choice .primary-cta { padding-inline: 6px; }
 
 @media (min-width: 821px) and (min-height: 521px) {
   .stage-modal { padding: 15px; }
-  .blinds-row { padding-bottom: 3px; }
 }
 @media (min-width: 821px) and (max-width: 1090px) and (min-height: 521px) {
   .pack-choice-card { padding: 6px; }
@@ -238,21 +212,6 @@
   .cashout-line:has(.cashout-planet-pills) { flex-wrap: wrap; }
   .cashout-planet-pills { margin-left: auto; }
   .cashout-cta { min-height: 50px; }
-  .blind-select-head { padding: 3px; }
-  .blinds-row { gap: 12px; }
-  .blind-choice.current { padding: 16px; gap: 12px; }
-  .blind-choice.is-upcoming {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    opacity: 1;
-    padding: 12px;
-  }
-  .blind-choice.is-upcoming .bc-status { display: none; }
-  .blind-choice.is-upcoming:last-child .bc-desc {
-    display: block;
-    grid-column: 1 / -1;
-  }
-  .blind-choice .bc-desc, .skip-tag-preview { font-size: 13px; }
   .pack-modal.has-pack-hand .pack-choices-row {
     flex-shrink: 1;
     min-height: 0;
@@ -264,8 +223,6 @@
 }
 @media (max-height: 520px) and (orientation: portrait) {
   .cashout-rows { gap: 10px; }
-  .blind-choice.current { padding: 10px; gap: 6px; }
-  .blinds-row { gap: 7px; }
   .pack-hand-row .playing-card { height: 68px; max-width: 50px; }
   .pack-modal.has-pack-hand .pack-choice-card .shop-card-face {
     width: 55px;
@@ -285,7 +242,6 @@
   .cashout-ledger { padding: 9px; }
   .cashout-line { font-size: 13px; }
   .cashout-rows { gap: 7px; }
-  .blind-choice .bc-desc { display: block; }
 }
 
 /* A two-tier counter. Size the goods to the tray so no purchase needs scrolling. */

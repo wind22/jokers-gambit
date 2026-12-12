@@ -7,7 +7,6 @@ import {
   cardChipValue,
   rankLabel,
   getBlindTarget,
-  getBlindReward,
   getBossForAnte,
   getStakeDef,
   getHandPreview,
@@ -23,6 +22,7 @@ import {
   SEAL_DEFS,
   VOUCHER_CATALOG,
 } from './logic.js';
+import { previewBlind, renderBlindSelect } from './blinds.js';
 import { renderVoucherArt } from './shop-art.js';
 import { BalatroAudio } from './audio.js';
 import { VfxEngine, formatNum } from './vfx.js';
@@ -515,7 +515,7 @@ let skipScoring = false;
 let activePopoverKey = null;
 const SPEED_STEPS = [1, 2, 4];
 const SPEED_STORAGE_KEY = 'jg_score_speed';
-let animSpeed = 2;
+let animSpeed = 1;
 let speedChosen = false;
 try {
   const savedSpeed = Number(localStorage.getItem(SPEED_STORAGE_KEY));
@@ -549,7 +549,7 @@ fetch('./tuning.json')
       for (const [k, v] of Object.entries(data.params)) {
         if (v && Number.isFinite(v.value)) tuningConfig[k] = v.value;
       }
-      if (!speedChosen) animSpeed = tuningConfig.animSpeed || 2;
+      if (!speedChosen && tuningConfig.animSpeed > 0) animSpeed = tuningConfig.animSpeed;
       tuningConfig.animSpeed = animSpeed;
       syncSpeedButton();
     }
@@ -629,8 +629,8 @@ const el = {
   packHandRow: document.getElementById('pack-hand-row'),
   btnSkipPack: document.getElementById('btn-skip-pack'),
   blindSelectPanel: document.getElementById('blind-select-panel'),
-  blindSelectHeading: document.getElementById('blind-select-heading'),
-  blindsRow: document.getElementById('blinds-row'),
+  enterBlind: document.getElementById('btn-enter-blind'),
+  skipBlind: document.getElementById('btn-skip-blind'),
   handArea: document.getElementById('hand-area'),
   handReorderBar: document.getElementById('hand-reorder-bar'),
   handDeathPreview: document.getElementById('hand-death-preview'),
@@ -2086,32 +2086,35 @@ function renderConsumables() {
 function renderSidebar(preview) {
   const isBoss = state.blindIndex === 2;
   const stakeDef = getStakeDef(state.stake);
-  el.blindTag.textContent = `底注 ${state.ante} · ${state.blindName}`;
+  const choosing = state.screen === 'blind_select';
+  const blind = choosing ? previewBlind(state, state.blindIndex) : state;
+  el.blindTag.textContent = `底注 ${state.ante} · ${blind.blindName}`;
   el.blindTag.classList.toggle('boss', isBoss);
   el.blindEmblem.classList.toggle('boss', isBoss);
   el.blindEmblem.textContent = isBoss ? '💀' : state.blindIndex === 1 ? '♦' : '♠';
   el.stakePillHud.textContent = stakeDef.short;
   el.stakePillHud.style.color = stakeDef.color;
-  el.blindReward.textContent = state.blindReward > 0 ? `奖励 $${state.blindReward}` : '无基础赏金';
-  el.targetScore.textContent = formatNum(state.blindTarget);
+  el.blindReward.textContent = blind.blindReward > 0 ? `奖励 $${blind.blindReward}` : '无基础赏金';
+  el.targetScore.textContent = formatNum(blind.blindTarget);
 
-  if (state.boss) {
-    el.bossBanner.textContent = `Boss 效果：${state.boss.desc}`;
+  if (blind.boss) {
+    el.bossBanner.textContent = `Boss 效果：${blind.boss.desc}`;
     el.bossBanner.classList.remove('hidden');
   } else {
     el.bossBanner.classList.add('hidden');
   }
 
   if (!isAnimating) {
-    el.roundScore.textContent = formatNum(state.roundScore);
-    const pct = Math.min(100, (state.roundScore / Math.max(1, state.blindTarget)) * 100);
+    const score = choosing ? 0 : state.roundScore;
+    el.roundScore.textContent = formatNum(score);
+    const pct = Math.min(100, (score / Math.max(1, blind.blindTarget)) * 100);
     el.progressFill.style.width = `${pct.toFixed(1)}%`;
-    const projected = Math.min(100, pct + (preview?.projectedScore || 0) / Math.max(1, state.blindTarget) * 100);
+    const projected = Math.min(100, pct + (preview?.projectedScore || 0) / Math.max(1, blind.blindTarget) * 100);
     el.progressFill.parentElement.style.setProperty('--projected', `${projected}%`);
   }
 
-  el.handsLeft.textContent = String(state.handsLeft);
-  el.discardsLeft.textContent = String(state.discardsLeft);
+  el.handsLeft.textContent = String(choosing ? state.startingHands : state.handsLeft);
+  el.discardsLeft.textContent = String(choosing ? state.startingDiscards : state.discardsLeft);
   el.moneyVal.textContent = `$${state.money}`;
   el.anteVal.textContent = state.endless ? `${state.ante} ∞` : `${state.ante}/${state.maxAnte}`;
 
@@ -2131,11 +2134,9 @@ function renderSidebar(preview) {
         : `已选 ${state.selectedUids.length}/5 · 计分 ${scoringCount} 张`;
       el.handTotalBanner.classList.remove('hidden');
     } else {
-      el.previewHandName.textContent =
-        state.screen === 'blind' ? '选择手牌'
-          : state.screen === 'shop' ? '小丑商店'
-            : state.screen === 'pack' ? '补充包'
-              : '盲注结算';
+      el.previewHandName.textContent = {
+        blind_select: '准备迎战', blind: '选择手牌', shop: '小丑商店', pack: '补充包',
+      }[state.screen] || '盲注结算';
       el.previewHandLevel.textContent = 'Lv.-';
       el.chipsVal.textContent = '0';
       el.multVal.textContent = '0';
@@ -2895,6 +2896,11 @@ function renderCoinPips(amount) {
   return html;
 }
 
+function lastHandRecap(breakdown) {
+  if (breakdown.invalidPsychic) return '上一手未满 5 张 · 0 分';
+  return `上一手 · ${breakdown.evalResult.name} ${formatNum(breakdown.chips)} × ${formatNum(breakdown.mult)} → ${formatNum(breakdown.handScore)}`;
+}
+
 function renderCashoutPanel() {
   const c = state.cashoutInfo;
   if (!c) return;
@@ -2919,6 +2925,12 @@ function renderCashoutPanel() {
     ? `<span class="cashout-overkill-pill">🔥 超额 +${overkillPct}%</span>`
     : `<span class="cashout-overkill-pill">✓ 达成目标</span>`;
   el.cashoutScoreStrip.innerHTML = `<span>实得 <strong>${formatNum(scored)}</strong> / 目标 ${formatNum(target)}</span>${overkillPill}`;
+  if (state.lastBreakdown) {
+    const recap = document.createElement('span');
+    recap.className = 'cashout-recap';
+    recap.textContent = lastHandRecap(state.lastBreakdown);
+    el.cashoutScoreStrip.appendChild(recap);
+  }
 
   const rows = [];
   const blindSub = c.blindReward === 0
@@ -2981,7 +2993,11 @@ function renderCashoutPanel() {
   const cashoutKey = `${state.ante}:${state.blindIndex}:${state.blindsCleared}:${c.totalEarn}`;
   const isFreshOpen = lastCashoutRenderKey !== cashoutKey;
   lastCashoutRenderKey = cashoutKey;
-  if (isFreshOpen) el.cashoutPanel.querySelector('.cashout-toggle').checked = false;
+  const toggle = el.cashoutPanel.querySelector('.cashout-toggle');
+  const compact = toggle.offsetParent !== null;
+  const beat = (compact ? 570 : 230) / animSpeed;
+  el.cashoutRows.style.setProperty('--receipt-beat', beat + 'ms');
+  if (isFreshOpen) toggle.checked = false;
 
   let html = '';
   rows.forEach((row, idx) => {
@@ -3055,14 +3071,24 @@ function renderCashoutPanel() {
   document.getElementById('cashout-balance').textContent = `余额 $${formatNum(state.money)} → $${formatNum(state.money + c.totalEarn)}`;
   el.cashoutCtaAmount.textContent = `$${c.totalEarn}`;
 
-  if (isFreshOpen && !prefersReducedMotion()) {
-    rows.forEach((row, idx) => {
-      if (row.amount > 0) {
-        setTimeout(() => {
-          if (state.screen === 'cashout') audio.playCashoutLineTick(idx);
-        }, 80 + idx * 95);
-      }
+  if (isFreshOpen) {
+    // The phone receipt is collapsed. Announce one reward per tick while leaving
+    // the full total, balance and claim action available from the first frame.
+    const label = el.cashoutPanel.querySelector('.cashout-label b');
+    label.textContent = '';
+    if (prefersReducedMotion()) return;
+    const lines = compact ? rows.filter(row => row.amount > 0) : rows;
+    lines.forEach((row, idx) => {
+      if (!row.amount) return;
+      setTimeout(() => {
+        if (state.screen !== 'cashout' || state.cashoutInfo !== c) return;
+        audio.playCashoutLineTick(idx);
+        if (compact) label.textContent = `${row.label} +$${row.amount}`;
+      }, 80 + idx * beat);
     });
+    if (compact) setTimeout(() => {
+      if (state.cashoutInfo === c) label.textContent = '';
+    }, 80 + lines.length * beat);
   }
 }
 
@@ -3084,6 +3110,8 @@ function renderForecast(preview) {
     if (!preview.valid) detail = '通灵盲注需要打出 5 张牌';
     if (preview.wipesMoney) detail += ' · 金币清零';
     else if (preview.projectedMoney) detail += ` · +$${preview.projectedMoney}`;
+  } else if (state.lastBreakdown) {
+    detail = lastHandRecap(state.lastBreakdown);
   }
   let forecast = el.playedCardsRow.querySelector('.forecast');
   if (!forecast) {
@@ -3142,49 +3170,7 @@ function renderCenterStage(preview) {
     renderPackOverlay(openingPack);
   }
 
-  if (state.screen === 'blind_select') {
-    const stakeDef = getStakeDef(state.stake);
-    el.blindSelectHeading.textContent = `底注 ${state.ante}/${state.maxAnte} · ${stakeDef.name}`;
-    el.blindsRow.innerHTML = '';
-    const boss = getBossForAnte(state.ante, state);
-    const defs = [
-      { idx: 0, title: '小盲注', target: getBlindTarget(state.ante, 0, null, state.stake, state.anteScale), reward: getBlindReward(0, state.stake), desc: '1 倍底注 · 跳过可换取标签' },
-      { idx: 1, title: '大盲注', target: getBlindTarget(state.ante, 1, null, state.stake, state.anteScale), reward: getBlindReward(1, state.stake), desc: '1.5 倍底注 · 跳过可换取标签' },
-      { idx: 2, title: boss.name, target: getBlindTarget(state.ante, 2, boss, state.stake, state.anteScale), reward: getBlindReward(2, state.stake), desc: boss.desc },
-    ];
-
-    for (const d of defs) {
-      const card = document.createElement('div');
-      const isCur = d.idx === state.blindIndex;
-      const isPast = d.idx < state.blindIndex;
-      const isUpcoming = d.idx > state.blindIndex;
-      const tag = state.skipTag;
-      card.className = 'blind-choice' + (isCur ? ' current' : '') + (isPast ? ' cleared' : '') + (isUpcoming ? ' is-upcoming' : '');
-      card.innerHTML = `
-        <div class="bc-head">
-          <strong class="bc-title" style="color:${d.idx === 2 ? '#fca5a5' : '#fde68a'}">${d.title}</strong>
-          <span class="bc-reward">${d.reward > 0 ? `赏金 $${d.reward}` : '无赏金'}</span>
-        </div>
-        <div class="bc-target"><span>目标</span> ${formatNum(d.target)}</div>
-        <div class="bc-desc">${d.desc}</div>
-        ${isCur && (state.tempHandSizeBonus || 0) > 0 ? `<div class="skip-tag-preview">🤹 <strong>杂耍生效</strong>：本回合手牌上限临时 <strong>+${state.tempHandSizeBonus}</strong></div>` : ''}
-        ${isCur && (state.pendingFreeRerolls || 0) > 0 ? `<div class="skip-tag-preview">🎲 <strong>免费刷新已存</strong>：下次进店免费刷新 <strong>×${state.pendingFreeRerolls}</strong></div>` : ''}
-        ${d.idx === 2 && (state.pendingInvestmentBonus || 0) > 0 ? `<div class="skip-tag-preview">💰 <strong>投资标签待兑现</strong>：击败此 Boss 结算额外 <strong>+$${formatNum(state.pendingInvestmentBonus)}</strong></div>` : ''}
-        ${isCur && d.idx < 2 && tag ? `<div class="skip-tag-preview">${tag.icon} <strong>${tag.name}</strong>：${tag.desc}</div>` : ''}
-        ${isCur ? `<button type="button" class="primary-cta" id="btn-enter-blind">迎战${d.title}</button>` : `<div class="bc-status">${isPast ? '已通过' : '等待解锁'}</div>`}
-        ${isCur && d.idx < 2 && tag ? `<button type="button" class="skip-btn" id="btn-skip-blind">跳过 · 获得${tag.name}</button>` : ''}
-      `;
-      el.blindsRow.appendChild(card);
-    }
-
-    document.getElementById('btn-enter-blind')?.addEventListener('click', () => {
-      audio.playDeal();
-      dispatch({ type: 'enterBlind' });
-    });
-    document.getElementById('btn-skip-blind')?.addEventListener('click', () => {
-      dispatch({ type: 'skipBlind' });
-    });
-  }
+  if (state.screen === 'blind_select') renderBlindSelect(el.blindSelectPanel, state);
 }
 
 // ===== End Overlay, Hand Ranks Table & Collection Modal =====
@@ -4086,9 +4072,9 @@ function renderAll() {
 }
 
 // ===== Scoring Choreography with Proportional Feedback, Retriggers & Fast-Forward =====
-async function sleepStep(ms) {
+async function sleepStep(ms, speed = animSpeed) {
   if (skipScoring || prefersReducedMotion()) return;
-  const dur = Math.max(18, Math.round(ms / animSpeed));
+  const dur = Math.max(18, Math.round(ms / speed));
   return new Promise(resolve => {
     const start = performance.now();
     const tick = () => {
@@ -4146,12 +4132,15 @@ async function playHandAnimated() {
   });
 
   audio.playPlayLaunch(playedSnapshot.length);
-  await sleepStep(140);
+  await sleepStep(205);
 
   let stepIdx = 0;
   let runningMoney = prevMoney;
 
+  // Let ordinary hands breathe. Long retrigger chains gradually pick up tempo.
+  let beat = 0;
   for (const step of bd.steps) {
+    const tempo = animSpeed * (1 + Math.min(1, Math.max(0, beat++ - 7) * .1));
     if (step.kind === 'base') {
       el.previewHandName.textContent = step.handName;
       el.previewHandLevel.textContent = `Lv.${step.level}`;
@@ -4160,7 +4149,7 @@ async function playHandAnimated() {
       el.handTotalBanner.textContent = bd.invalidPsychic ? '通灵盲注：未出满 5 张牌，得分 0！' : `${bd.evalResult.name} 连锁计分中...`;
       el.handTotalBanner.classList.toggle('warn', !!bd.invalidPsychic);
       el.handTotalBanner.classList.remove('hidden');
-      await sleepStep(130);
+      await sleepStep(270);
     } else if (step.kind === 'retrigger') {
       const cardNode = step.cardUid ? (cardElMap.get(step.cardUid) || el.handCardsRow.querySelector(`[data-uid="${step.cardUid}"]`)) : null;
       const jokerNode = step.jokerUid ? el.jokerRack.querySelector(`[data-joker-uid="${step.jokerUid}"]`) : null;
@@ -4171,8 +4160,8 @@ async function playHandAnimated() {
         if (jokerNode) jokerNode.classList.add('retriggering');
         audio.playRetrigger(stepIdx++);
         vfx.retriggerHalo(anchor, step.source === 'red_seal' ? '#f43f5e' : '#c084fc');
-        vfx.pop(anchor, step.deltaText || '再次触发!', 'retrigger', { speedMult: animSpeed });
-        await sleepStep(155);
+        vfx.pop(anchor, step.deltaText || '再次触发!', 'retrigger', { speedMult: tempo });
+        await sleepStep(270, tempo);
         if (cardNode) cardNode.classList.remove('retriggering');
         if (jokerNode) jokerNode.classList.remove('retriggering');
       }
@@ -4183,9 +4172,9 @@ async function playHandAnimated() {
       if (!skipScoring) {
         if (cardNode) cardNode.classList.add('scoring');
         audio.playSealGold();
-        vfx.pop(cardNode || el.moneyCard, step.deltaText || '+$3 金封', 'gold', { speedMult: animSpeed });
+        vfx.pop(cardNode || el.moneyCard, step.deltaText || '+$3 金封', 'gold', { speedMult: tempo });
         if (cardNode) vfx.coinFlight(cardNode, el.moneyCard, 5);
-        await sleepStep(150);
+        await sleepStep(240, tempo);
         if (cardNode) cardNode.classList.remove('scoring');
       }
     } else if (step.kind === 'card_chips' || step.kind === 'card_enhance' || step.kind === 'card_debuff') {
@@ -4204,28 +4193,28 @@ async function playHandAnimated() {
         if (step.tone === 'chips') {
           audio.playChipStep(stepIdx++);
           vfx.pulseBox(el.chipsBox, 'chips');
-          vfx.pop(cardNode, step.deltaText, 'chips', { speedMult: animSpeed });
+          vfx.pop(cardNode, step.deltaText, 'chips', { speedMult: tempo });
         } else if (step.tone === 'mult') {
           audio.playMultStep(stepIdx++);
           vfx.pulseBox(el.multBox, 'mult');
-          vfx.pop(cardNode, step.deltaText, 'mult', { speedMult: animSpeed });
+          vfx.pop(cardNode, step.deltaText, 'mult', { speedMult: tempo });
         } else if (step.tone === 'xmult') {
           audio.playXMult(stepIdx++, step.xMult || 2);
           vfx.pulseBox(el.multBox, 'xmult');
-          vfx.pop(cardNode, step.deltaText, 'xmult', { speedMult: animSpeed });
+          vfx.pop(cardNode, step.deltaText, 'xmult', { speedMult: tempo });
           vfx.shake('medium');
-          await vfx.hitstop(Math.round(45 / animSpeed));
+          await vfx.hitstop(Math.round(65 / tempo));
         } else if (step.tone === 'money' || (step.deltaMoney || 0) > 0) {
           runningMoney += (step.deltaMoney || 20);
           el.moneyVal.textContent = `$${runningMoney}`;
           audio.playSealGold();
-          vfx.pop(cardNode || el.moneyCard, step.deltaText || `幸运 +$${step.deltaMoney || 20}!`, 'gold', { speedMult: animSpeed });
+          vfx.pop(cardNode || el.moneyCard, step.deltaText || `幸运 +$${step.deltaMoney || 20}!`, 'gold', { speedMult: tempo });
           if (cardNode) vfx.coinFlight(cardNode, el.moneyCard, 7);
           vfx.shake('light');
         } else {
-          vfx.pop(cardNode, step.deltaText, 'debuff', { speedMult: animSpeed });
+          vfx.pop(cardNode, step.deltaText, 'debuff', { speedMult: tempo });
         }
-        await sleepStep(165);
+        await sleepStep(step.kind === 'card_chips' ? 235 : 285, tempo);
         if (cardNode) cardNode.classList.remove('scoring');
       }
     } else if (step.kind === 'joker' || step.kind === 'style') {
@@ -4234,6 +4223,8 @@ async function playHandAnimated() {
       el.multVal.textContent = formatNum(step.mult);
 
       if (!skipScoring) {
+        const source = jokerNode?.querySelector('.joker-name')?.textContent;
+        const label = source ? `${source} ${step.deltaText}` : step.deltaText;
         if (jokerNode) jokerNode.classList.add('triggering');
         const fireLv = Math.min(1, (step.chips * step.mult) / Math.max(1, state.blindTarget));
         if (fireLv >= 0.45) {
@@ -4244,23 +4235,23 @@ async function playHandAnimated() {
         if (step.tone === 'chips') {
           audio.playChipStep(stepIdx++);
           vfx.pulseBox(el.chipsBox, 'chips');
-          vfx.pop(jokerNode, step.deltaText, 'chips', { speedMult: animSpeed });
         } else if (step.tone === 'mult') {
           audio.playMultStep(stepIdx++);
           vfx.pulseBox(el.multBox, 'mult');
-          vfx.pop(jokerNode, step.deltaText, 'mult', { speedMult: animSpeed });
         } else {
           audio.playXMult(stepIdx++, step.xMult || 2);
           vfx.pulseBox(el.multBox, 'xmult');
-          vfx.pop(jokerNode, step.deltaText, 'xmult', { speedMult: animSpeed });
+        }
+        vfx.pop(jokerNode, label, step.tone, { speedMult: tempo });
+        if (step.tone === 'xmult') {
           vfx.shake('medium');
-          await vfx.hitstop(Math.round(55 / animSpeed));
+          await vfx.hitstop(Math.round(75 / tempo));
         }
         if (jokerNode) {
           const jr = jokerNode.getBoundingClientRect();
           vfx.burst(jr.left + jr.width / 2, jr.top + jr.height / 2, step.tone === 'chips' ? '#38bdf8' : '#fbbf24', 12);
         }
-        await sleepStep(190);
+        await sleepStep(step.tone === 'xmult' ? 365 : 320, tempo);
         if (jokerNode) jokerNode.classList.remove('triggering');
       }
     } else if (step.kind === 'hand_steel') {
@@ -4270,8 +4261,8 @@ async function playHandAnimated() {
         if (heldNode) heldNode.classList.add('scoring');
         audio.playXMult(stepIdx++, 1.5);
         vfx.pulseBox(el.multBox, 'xmult');
-        vfx.pop(heldNode || el.multBox, step.deltaText, 'xmult', { speedMult: animSpeed });
-        await sleepStep(165);
+        vfx.pop(heldNode || el.multBox, step.deltaText, 'xmult', { speedMult: tempo });
+        await sleepStep(305, tempo);
         if (heldNode) heldNode.classList.remove('scoring');
       }
     } else if (step.kind === 'total') {
@@ -4286,6 +4277,8 @@ async function playHandAnimated() {
         audio.playGlassShatter();
       }
 
+      // Separate the last modifier from the final sum, especially on small screens.
+      await sleepStep(140);
       const overkill = step.handScore >= state.blindTarget;
       const big = step.handScore >= state.blindTarget * 0.55;
       el.handTotalBanner.textContent = `本手得分 +${formatNum(step.handScore)}！`;
@@ -4298,9 +4291,12 @@ async function playHandAnimated() {
       audio.playScoreSlam(big, overkill);
       if (!skipScoring) {
         vfx.shake(overkill ? 'heavy' : big ? 'medium' : 'light');
-        vfx.scoreImpact(el.playedCardsRow, step.handScore, state.blindTarget, newRoundScore >= state.blindTarget, animSpeed);
-        await vfx.rollNumber(el.roundScore, prevRoundScore, newRoundScore, Math.round(340 / animSpeed), (p) => audio.playOdometerTick(p));
-        await sleepStep(160);
+        const cleared = newRoundScore >= state.blindTarget;
+        const roll = 530;
+        const hold = cleared ? 620 : 440;
+        vfx.scoreImpact(el.playedCardsRow, bd, state.blindTarget, cleared, animSpeed, roll + hold);
+        await vfx.rollNumber(el.roundScore, prevRoundScore, newRoundScore, Math.round(roll / animSpeed), (p) => audio.playOdometerTick(p));
+        await sleepStep(hold);
       } else {
         el.roundScore.textContent = formatNum(newRoundScore);
       }
@@ -4398,6 +4394,12 @@ for (const button of [el.btnPlay, el.btnDiscard, el.btnClearSel, el.btnSortRank,
     if (!isAnimating) button.click();
   }, { passive: false });
 }
+
+el.enterBlind.addEventListener('click', () => {
+  audio.playDeal();
+  dispatch({ type: 'enterBlind' });
+});
+el.skipBlind.addEventListener('click', () => dispatch({ type: 'skipBlind' }));
 
 el.btnPlay.addEventListener('click', () => {
   audio.unlock();
@@ -4877,7 +4879,7 @@ window.addEventListener('keydown', (ev) => {
   if (isAnimating) {
     if (ev.key === ' ' || ev.key === 'Enter') {
       ev.preventDefault();
-      requestSkipScoring();
+      if (!ev.repeat) requestSkipScoring();
     }
     return;
   }

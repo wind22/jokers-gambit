@@ -189,7 +189,7 @@
   display: grid;
   gap: clamp(12px, 2dvh, 22px);
 }
-#title-overlay .lacquer {
+#title-overlay .lacquer, .blind-poster .lacquer {
   --cut: 12px;
   --shape: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
   position: relative;

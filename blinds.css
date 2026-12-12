@@ -1,0 +1,272 @@
+/* The poster occupies the free table space, or the safe viewport on phones. */
+.blind-select {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  --display: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  --gold: #ffcf7c;
+  --bronze: #d8a054;
+  --ivory: #fff0cc;
+}
+@media (max-width: 820px), (max-height: 520px) {
+  .blind-select {
+    position: fixed;
+    z-index: 34;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: #031b18;
+  }
+}
+.blind-poster {
+  --frame: clamp(7px, 2.5cqmin, 14px);
+  --unit: min(1cqh, .55cqw, 6.4px);
+  width: min(100cqw, 245cqh, 1060px);
+  height: min(100cqh, 80cqw, 690px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 43% 57%;
+  align-items: stretch;
+  overflow: hidden;
+  color: var(--ivory);
+  background:
+    repeating-linear-gradient(46deg, #f1e1c303 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at 69% 37%, #104039, #041e1c 60%, #00100f);
+  box-shadow: 0 10px 40px #01120e80;
+}
+.blind-select[data-blind="2"] .blind-poster {
+  background: radial-gradient(ellipse at 68% 38%, #501d22, #230f17 63%, #130b0d);
+}
+.blind-art { position: relative; min-height: 0; }
+.blind-portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  mask-image: linear-gradient(90deg, black 80%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, black 80%, transparent);
+}
+[data-blind="0"] .blind-portrait { object-position: center 34%; }
+[data-blind="2"] .blind-portrait { object-position: center 43%; }
+.blind-art::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: linear-gradient(transparent 54%, #020e0c33 65%, #03110ee6 85%, #02100ff5);
+  mask-image: linear-gradient(90deg, black 83%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, black 83%, transparent);
+}
+
+/* Route chips sit on the portrait, leaving the other side free for the decision. */
+#blinds-row {
+  position: absolute;
+  z-index: 1;
+  inset: auto 7% 7% 8%;
+  display: flex;
+  justify-content: space-around;
+  list-style: none;
+  color: #ffdfa0;
+  font: bold clamp(12px, 3.6 * var(--unit), 20px)/1.1 Georgia, serif;
+  text-shadow: 0 1px 4px #000;
+}
+#blinds-row li {
+  --chip: #0e547c;
+  --disc: clamp(26px, 9 * var(--unit), 48px);
+  position: relative;
+  width: 33.33%;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: .4em;
+}
+#blinds-row li:nth-child(2) { --chip: #97450f; }
+#blinds-row li:last-child { --chip: #8f1824; }
+#blinds-row li:not(:last-child)::after {
+  position: absolute;
+  content: "";
+  height: 1px;
+  background: #f3c373b8;
+  top: calc(var(--disc) / 2);
+  left: calc(50% + var(--disc) * .7);
+  right: calc(-50% + var(--disc) * .7);
+}
+#blinds-row svg {
+  width: var(--disc);
+  height: var(--disc);
+  filter: drop-shadow(0 1px 2px black);
+}
+#blinds-row [aria-current] { color: #fff3c4; }
+#blinds-row [aria-current] svg {
+  transform: scale(1.2);
+  filter: drop-shadow(0 0 5px #ffad3c);
+}
+#blinds-row li:has(~ [aria-current]) { color: #a8d0bf; --chip: #153e35; }
+#blinds-row [aria-current] ~ li { color: #dbc096; }
+
+.blind-offer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: clamp(5px, 2.55 * var(--unit), 18px);
+  padding: calc(var(--frame) + 5px) 10% calc(var(--frame) + 5px) 2%;
+  text-shadow: 0 2px 3px #041008cc;
+  font-size: clamp(13px, 4.15 * var(--unit), 20px);
+}
+.blind-ante {
+  display: flex;
+  align-items: center;
+  gap: .8em;
+  font: bold .95em/1.3 var(--display);
+  letter-spacing: .12em;
+  color: var(--gold);
+}
+.blind-ante::before, .blind-ante::after {
+  content: "";
+  height: 8px;
+  width: 3em;
+  background: var(--bronze);
+  clip-path: polygon(0 50%, 82% 41%, 90% 0, 100% 50%, 90% 100%, 82% 59%);
+}
+.blind-ante::after { transform: scaleX(-1); }
+#blind-select-heading {
+  font: 400 clamp(32px, 15 * var(--unit), 84px)/1 "Ma Shan Zheng", var(--display);
+  letter-spacing: .06em;
+  text-shadow: .025em .045em #9f240d, 0 4px 8px #001412;
+}
+.blind-terms, .blind-terms span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65em;
+  font-weight: 700;
+}
+.blind-terms { gap: 0; width: 100%; color: #f1ddbe; }
+.blind-terms span + span {
+  margin-left: 1.4em;
+  padding-left: 1.4em;
+  border-left: 1px solid #d7aa606b;
+}
+.blind-terms strong {
+  font: bold 2.35em/1 Georgia, "Times New Roman", serif;
+  color: #fff4d9;
+}
+.blind-terms .blind-payout { color: var(--gold); font-size: 1.95em; }
+.blind-bonuses { color: #ffdc95; font-weight: 600; line-height: 1.25; }
+.blind-bonuses:empty { display: none; }
+.blind-warning {
+  font-size: .92em;
+  line-height: 1.45;
+  text-wrap: balance;
+  color: #c2d3c6;
+  order: 1;
+}
+.blind-warning strong { color: #ffab95; padding-right: .75em; }
+[data-blind="2"] .blind-warning {
+  order: 0;
+  font-size: 1.06em;
+  color: #ffc7b2;
+}
+.blind-warning strong:empty { display: none; }
+.blind-offer button {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .15s, filter .15s;
+}
+.blind-offer button:active { transform: translateY(2px) scale(.985); }
+.blind-offer button:focus-visible { filter: drop-shadow(0 0 6px #ffe9b5); }
+@media (hover: hover) {
+  .blind-offer button:hover { filter: brightness(1.2); }
+}
+.blind-poster .lacquer {
+  --cut: 10px;
+  width: 88%;
+  height: clamp(44px, 15.8 * var(--unit), 80px);
+  font-size: clamp(19px, 6.5 * var(--unit), 32px);
+  margin-top: .18em;
+  padding-bottom: 3px;
+}
+#btn-skip-blind:not([hidden]) {
+  width: 88%;
+  min-height: clamp(44px, 12 * var(--unit), 58px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .72em;
+  border: 1px solid #d6a76499;
+  box-shadow: inset 0 0 0 3px #061c18, inset 0 0 0 4px #bb91432e;
+  border-radius: 6px;
+  color: #f2dfb9;
+  background: #082a26;
+  font-family: inherit;
+  font-size: 1em;
+  line-height: 1.3;
+  font-weight: 600;
+}
+#btn-skip-blind b { font-size: 1.12em; color: var(--gold); }
+#btn-skip-blind svg { width: 1em; fill: none; stroke: var(--bronze); stroke-width: 2; }
+@container (max-aspect-ratio: 11/10) {
+  .blind-poster {
+    --unit: min(.85cqh, 1.45cqw, 6.4px);
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+    width: min(100cqw, 76cqh);
+    height: min(100cqh, 232cqw, 1080px);
+  }
+  .blind-portrait {
+    mask-image: linear-gradient(black 65%, transparent);
+    -webkit-mask-image: linear-gradient(black 65%, transparent);
+  }
+  .blind-art::after {
+    background: linear-gradient(transparent 50%, #041e1ca8 82%, transparent);
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  #blinds-row {
+    inset: auto 12% 4%;
+    font-size: clamp(13px, 2.1cqh, 18px);
+  }
+  #blinds-row li { --disc: clamp(27px, 5.2cqh, 50px); }
+  .blind-offer {
+    padding: 1.5cqh 7% max(4cqh, 21px);
+    font-size: clamp(13px, 3.8cqw, 19px);
+    gap: clamp(5px, 1.7cqh, 18px);
+  }
+  #blind-select-heading { font-size: clamp(34px, 7.8cqh, 78px); }
+  .blind-poster .lacquer {
+    height: clamp(46px, 8cqh, 74px);
+    font-size: clamp(20px, 3.2cqh, 28px);
+  }
+  .blind-poster .lacquer, #btn-skip-blind:not([hidden]) { width: 96%; }
+}
+@container (max-height: 330px) or (max-width: 600px) {
+  .blind-offer { gap: clamp(4px, 1.8cqh, 12px); }
+  .blind-terms span + span { margin-left: .85em; padding-left: .85em; }
+  .blind-terms strong { font-size: 2em; }
+  .blind-terms .blind-payout { font-size: 1.7em; }
+  .blind-warning, .blind-bonuses { font-size: 12px; }
+}
+@container (max-width: 600px) and (min-aspect-ratio: 11/10) {
+  #blinds-row { inset-inline: 12% 6%; bottom: 9%; font-size: 12px; }
+}
+@container (max-height: 650px) and (max-aspect-ratio: 11/10) {
+  [data-blind="0"] .blind-portrait { object-position: center 45%; }
+  [data-blind="1"] .blind-portrait { object-position: center 34%; }
+}
+@container (max-height: 290px) and (orientation: landscape) {
+  .blind-offer { gap: 4px; padding-block: 12px; }
+  .blind-terms strong { font-size: 1.75em; }
+  .blind-poster .lacquer { margin-top: 0; }
+  #blind-select-heading { font-size: 32px; }
+  .blind-warning, .blind-bonuses { font-size: 11px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .blind-poster { animation: poster-in .3s ease-out both; }
+  @keyframes poster-in {
+    from { opacity: 0; transform: translateY(7px); }
+  }
+}

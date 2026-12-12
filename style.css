@@ -2184,7 +2184,7 @@ html, body {
   font-size: 13.5px;
   font-weight: 800;
   color: #f1f5f9;
-  animation: receiptRowIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--row-i, 0) * 95ms) both;
+  animation: receiptRowIn .28s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--row-i, 0) * var(--receipt-beat, 230ms)) both;
 }
 
 @keyframes receiptRowIn {
@@ -2418,53 +2418,6 @@ html, body {
   padding: 5px 10px;
   font-size: 11.5px;
   flex-shrink: 0;
-}
-
-/* Blind Select Clean Classes */
-.blind-select-head {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.bc-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-}
-
-.bc-title {
-  font-size: 17px;
-  font-weight: 900;
-}
-
-.bc-reward {
-  font-size: 12px;
-  color: #fbbf24;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.bc-target {
-  font-size: 24px;
-  font-weight: 900;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.bc-desc {
-  font-size: 12px;
-  color: #cbd5e1;
-  line-height: 1.4;
-  flex: 1;
-}
-
-.bc-status {
-  font-size: 12px;
-  color: #94a3b8;
-  font-weight: 800;
 }
 
 /* ===== Unified Balatro Spatial Drag-and-Drop Zones & Floating Card Ghost ===== */
@@ -3065,7 +3018,7 @@ html, body {
   transform: translate3d(0, -11px, 0) scale(1.04);
 }
 
-/* ===== CTA Buttons & Blind Select ===== */
+/* ===== CTA Buttons ===== */
 .primary-cta, .start-cta {
   border: 2px solid #fde68a;
   background: linear-gradient(180deg, #f59e0b, #d97706);
@@ -3087,40 +3040,6 @@ html, body {
 .primary-cta:hover, .start-cta:hover {
   transform: translateY(-2px);
   filter: brightness(1.06);
-}
-
-.blinds-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.blind-choice {
-  border-radius: 14px;
-  padding: 13px;
-  background: rgba(255, 255, 255, 0.045);
-  border: 2px solid rgba(255, 255, 255, 0.12);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.blind-choice.current {
-  border-color: #fbbf24;
-  background: rgba(251, 191, 36, 0.11);
-  box-shadow: 0 0 24px rgba(251, 191, 36, 0.24);
-}
-
-.blind-choice.cleared { opacity: 0.45; }
-
-.skip-tag-preview {
-  font-size: 11px;
-  color: #fde68a;
-  background: rgba(251, 191, 36, 0.12);
-  border: 1px solid rgba(251, 191, 36, 0.34);
-  border-radius: 8px;
-  padding: 5px 8px;
-  line-height: 1.35;
 }
 
 .skip-btn {
@@ -4328,10 +4247,9 @@ html, body {
   }
   .smr-sub { font-size: 9px; font-weight: 800; color: #fde68a; white-space: nowrap; }
 
-  /* Unified Fullscreen Fixed Modals for All 4 Non-Play Stages */
+  /* Fullscreen shop, pack and cashout modals */
   .shop-modal,
   .pack-modal,
-  .blind-select-modal,
   .cashout-modal {
     position: fixed;
     top: max(8px, env(safe-area-inset-top));
@@ -4595,62 +4513,9 @@ html, body {
   /* Portrait Fullscreen Modal Width Cap */
   .shop-modal,
   .pack-modal,
-  .blind-select-modal,
   .cashout-modal {
     max-width: 520px;
   }
-
-  /* Portrait Fullscreen Blind Select Modal: Collapsed Non-Current Pills + Expanded Active Blind */
-  .blind-select-modal {
-    display: flex;
-    flex-direction: column;
-    padding: 12px 12px 14px;
-    gap: 10px;
-  }
-  .blind-select-head {
-    flex-shrink: 0;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .blind-select-head .modal-title { font-size: 16px; }
-  .blinds-row {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  .blind-choice { padding: 12px; gap: 7px; }
-  .blind-choice.cleared,
-  .blind-choice.is-upcoming {
-    padding: 8px 11px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    opacity: 0.65;
-  }
-  .blind-choice.cleared .bc-desc,
-  .blind-choice.is-upcoming .bc-desc,
-  .blind-choice.cleared .bc-reward,
-  .blind-choice.is-upcoming .bc-reward {
-    display: none;
-  }
-  .blind-choice.cleared .bc-target,
-  .blind-choice.is-upcoming .bc-target {
-    font-size: 13px;
-    color: #cbd5e1;
-  }
-  .blind-choice.cleared .bc-title,
-  .blind-choice.is-upcoming .bc-title {
-    font-size: 13.5px;
-  }
-  .blind-choice.current .primary-cta,
-  .blind-choice.current .skip-btn { min-height: 46px; font-size: 14.5px; }
 
   /* Portrait Fullscreen Cashout Modal: Scrollable Ledger + Sticky Bottom CTA */
   .cashout-modal {
@@ -4862,40 +4727,6 @@ html, body {
   .sort-btn { padding: 4px 7px; font-size: 11px; min-height: 26px; }
   .deck-pill.dv-deck-widget { padding: 2px 7px; gap: 5px; min-height: 34px; border-radius: 9px; }
 
-  /* Landscape Fullscreen Blind Select Modal: Compact 3-Column Side-by-Side */
-  .blind-select-modal {
-    max-width: min(820px, calc(100vw - 16px));
-    display: flex;
-    flex-direction: column;
-    padding: 8px 12px 10px;
-    gap: 7px;
-  }
-  .blind-select-head {
-    flex-shrink: 0;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .blind-select-head .modal-badge { font-size: 10px; padding: 2px 8px; }
-  .blind-select-head .modal-title { font-size: 15px; }
-  .blinds-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-  }
-  .blind-choice { padding: 8px 9px; gap: 4px; border-radius: 11px; }
-  .bc-title { font-size: 13.5px; }
-  .bc-reward { font-size: 10.5px; }
-  .bc-target { font-size: 18px; }
-  .bc-desc { font-size: 10.5px; line-height: 1.25; }
-  .skip-tag-preview { font-size: 10px; padding: 3px 6px; line-height: 1.22; }
-  .blind-choice .primary-cta { padding: 7px 10px; font-size: 12.5px; min-height: 34px; border-radius: 9px; }
-  .blind-choice .skip-btn { padding: 5px 8px; font-size: 11px; min-height: 30px; }
-
   /* Landscape Fullscreen Cashout Modal: 2-Column Split (Left Hero | Right Receipt + Sticky CTA) */
   .cashout-modal {
     max-width: min(780px, calc(100vw - 16px));
@@ -5037,9 +4868,4 @@ html, body {
   .pack-hand-row .playing-card { height: 64px; }
   .shop-card-face { width: 58px; height: 78px; }
   .reroll-btn, .next-round-btn { min-height: 34px; font-size: 12px; }
-  .blind-choice { padding: 6px 8px; gap: 3px; }
-  .bc-target { font-size: 15px; }
-  .bc-desc { display: none; }
-  .blind-choice .primary-cta { min-height: 30px; padding: 5px 8px; font-size: 11.5px; }
-  .blind-choice .skip-btn { min-height: 26px; padding: 3px 6px; font-size: 10px; }
 }

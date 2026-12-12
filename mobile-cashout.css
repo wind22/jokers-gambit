@@ -1,4 +1,8 @@
-.cashout-toggle { display: none; }
+.cashout-toggle, .cashout-label b { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cashout-line { animation: none; }
+}
+.cashout-recap { flex-basis: 100%; font-size: 13px; color: #fae0af; font-weight: 600; }
 @media (min-width: 821px) and (min-height: 521px) {
   .cashout-cta-amount::before { content: "+"; }
 }
@@ -59,7 +63,8 @@
     -webkit-text-fill-color: currentColor;
     filter: none;
   }
-  .cashout-score-strip { color: var(--muted); font-size: 14px; }
+  .cashout-score-strip { justify-content: flex-start; color: var(--muted); font-size: 14px; gap: 3px; }
+  .cashout-recap { font-size: 12px; }
   .cashout-score-strip strong { color: var(--ivory); }
   #cashout-panel .cashout-ledger {
     flex: 0 1 auto;
@@ -104,6 +109,11 @@
     transform: rotate(45deg);
   }
   .cashout-toggle:checked + span::after { transform: translateY(3px) rotate(-135deg); }
+  .cashout-toggle:not(:checked) + .cashout-label:has(b:not(:empty)) span { display: none; }
+  .cashout-toggle:not(:checked) + .cashout-label b:not(:empty) {
+    display: inline;
+    color: var(--ivory);
+  }
   .cashout-ledger-tag { background: none; border: 0; padding: 0; font-size: 13px; }
   .cashout-ledger-head:has(.cashout-toggle:not(:checked)) + .cashout-rows { display: none; }
   .cashout-rows {

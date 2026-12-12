@@ -140,11 +140,12 @@ function injectVfxStyles() {
     .vfx-total {
       --rim: #98e8de;
       --ink: #123e46;
-      display: flex;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: center;
-      gap: 0.45em;
-      padding: 0.18em 0.55em 0.22em;
-      font-size: clamp(24px, 5vmin, 44px);
+      gap: .08em .48em;
+      padding: 0.34em 0.55em 0.25em;
+      font-size: clamp(26px, 5.5vmin, 46px);
       letter-spacing: -0.03em;
       background: linear-gradient(120deg, #ffffff0d 42%, #ffffff1a 42% 48%, transparent 48%), var(--ink);
       border-radius: 0.3em;
@@ -152,11 +153,23 @@ function injectVfxStyles() {
     }
     .vfx-total::before, .vfx-total::after {
       content: '';
+      grid-row: 2;
       width: 0.21em;
       height: 0.21em;
       background: var(--rim);
       transform: rotate(45deg);
     }
+    .vfx-total::after { grid-column: 3; }
+    .vfx-formula {
+      grid-column: 1 / -1;
+      font-size: clamp(14px, 2.3vmin, 21px);
+      color: #fff5de;
+      line-height: 1.3;
+      letter-spacing: 0;
+    }
+    .vfx-formula b:first-child { color: #8ff0ff; }
+    .vfx-formula b:last-child { color: #ffad97; }
+    .vfx-total.cleared .vfx-formula b:last-child { color: #ffcfb2; }
     .vfx-total.cleared {
       --rim: #ffe498;
       --ink: #812d22;
@@ -601,7 +614,9 @@ export class VfxEngine {
     if (isStep && this.reducedMotion) return null;
     const rect = anchorElOrRect?.getBoundingClientRect?.() ?? anchorElOrRect;
     const x = rect ? rect.left + (rect.width || 0) / 2 : window.innerWidth / 2;
-    const y = rect ? rect.top - 25 : window.innerHeight * 0.42;
+    // The Joker rack touches the top edge in landscape. Label the card below its face.
+    let y = rect ? rect.top - 25 : window.innerHeight * 0.42;
+    if (isStep && rect && rect.top < 46) y = rect.top + rect.height + 19;
     if (isStep && rect && speed <= 2) {
       if (tone === 'chips') this._scoreTrail(rect, this.chipsBoxEl, tone, speed);
       if (tone === 'mult' || tone === 'xmult') this._scoreTrail(rect, this.multBoxEl, tone, speed);
@@ -610,14 +625,15 @@ export class VfxEngine {
     badge.className = `vfx-pop-badge tone-${TONE_GLOW[tone] ? tone : 'chips'}`;
     badge.textContent = String(text);
     if (opts.fontSize) badge.style.fontSize = `${opts.fontSize}px`;
-    const duration = Math.max(220, (opts.duration ?? (isStep ? 510 : 920)) / speed);
+    const duration = Math.max(220, (opts.duration ?? (isStep ? 660 : 920)) / speed);
     this._showBadge(badge, x + (opts.offsetX || 0), y + (opts.offsetY || 0), duration, opts.margin ?? 16);
 
     return badge;
   }
 
-  scoreImpact(row, points, target, cleared, speedMult = 1) {
-    if (this._destroyed || !this.popLayerEl || this.reducedMotion || points <= 0 || !row) return;
+  scoreImpact(row, breakdown, target, cleared, speedMult, duration) {
+    if (this._destroyed || !this.popLayerEl || this.reducedMotion || !row) return;
+    const { handScore: points, chips, mult, evalResult, invalidPsychic } = breakdown;
     const speed = clamp(Number(speedMult) || 1, 0.5, 4);
     const rect = row.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
@@ -626,9 +642,20 @@ export class VfxEngine {
     const color = cleared ? '#ffd269' : '#70ece4';
     const badge = document.createElement('div');
     badge.className = cleared ? 'vfx-total cleared' : 'vfx-total';
-    badge.textContent = `+${formatNum(points)}`;
-    this._showBadge(badge, centerX, centerY, Math.max(160, 480 / speed), 12, true);
-    if (!this.fxCtx) return;
+    const formula = document.createElement('span');
+    formula.className = 'vfx-formula';
+    if (invalidPsychic) {
+      formula.textContent = '未出满 5 张，不计分';
+    } else {
+      const chipCount = document.createElement('b');
+      const multiplier = document.createElement('b');
+      chipCount.textContent = formatNum(chips);
+      multiplier.textContent = formatNum(mult);
+      formula.append(evalResult.name + ' · ', chipCount, ' × ', multiplier);
+    }
+    badge.append(formula, `+${formatNum(points)}`);
+    this._showBadge(badge, centerX, centerY, duration / speed, 12, true);
+    if (!this.fxCtx || points <= 0) return;
 
     // A pair of outward fans keeps the total legible. A gold ring marks crossing the target.
     const { left: x, top: y, halfW: offset } = this._badges.get(badge);
@@ -1035,7 +1062,7 @@ export class VfxEngine {
   }
 
   /**
-   * Smoothly roll a numeric readout with ease-out quintic via requestAnimationFrame.
+   * Smoothly roll a numeric readout via requestAnimationFrame.
    * Cancels any prior roll on the same element.
    * Accepts either (el, from, to, durationMs, { onTick, format }) or (el, from, to, durationMs, onTick).
    */
@@ -1076,8 +1103,7 @@ export class VfxEngine {
       const tick = (now) => {
         if (this._destroyed || this._activeRolls.get(el) !== state) return;
         const raw = clamp((now - startTime) / dur, 0, 1);
-        // Ease-out quintic: rapid surge then silky deceleration
-        const eased = 1 - Math.pow(1 - raw, 5);
+        const eased = 1 - Math.pow(1 - raw, 3);
         const current = startVal + (endVal - startVal) * eased;
         el.textContent = format(raw >= 1 ? endVal : Math.round(current));
 

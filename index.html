@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="./shop.css" />
   <link rel="stylesheet" href="./mobile-cashout.css" />
   <link rel="stylesheet" href="./masquerade.css" />
+  <link rel="stylesheet" href="./blinds.css" />
   <link rel="preload" href="./assets/ma-shan-zheng.woff" as="font" type="font/woff" crossorigin />
 </head>
 <body>
@@ -96,7 +97,7 @@
         <div class="sidebar-tools">
           <button type="button" class="tool-btn" id="btn-run-info" title="查看牌型等级 (H)">牌型表</button>
           <button type="button" class="tool-btn mobile-menu-btn" id="btn-mobile-menu" title="更多设置与功能" aria-label="菜单">☰ 菜单</button>
-          <button type="button" class="tool-btn desk-only-tool" id="btn-speed" title="切换跳分倍速 (F)">倍速 2×</button>
+          <button type="button" class="tool-btn desk-only-tool" id="btn-speed" title="切换跳分倍速 (F)">倍速 1×</button>
           <button type="button" class="tool-btn mute-tool-btn" id="btn-mute" title="开关声音 (M)" aria-label="开关声音"><span class="mute-icon">🔊</span><span class="mute-label"> 音效: 开</span></button>
           <button type="button" class="tool-btn desk-only-tool" id="btn-collection-hud" title="查看图鉴与历史战绩">图鉴</button>
           <button type="button" class="tool-btn skin-tool-btn desk-only-tool" id="btn-skin" title="随时切换扑克卡面套组 (K)">🎨 卡面</button>
@@ -131,7 +132,7 @@
           <!-- Active Scoring Stage -->
           <div class="play-zone" id="play-zone">
             <div class="played-cards-row" id="played-cards-row"></div>
-            <button type="button" class="skip-anim-pill hidden" id="skip-anim-pill">点击或按 Space 快进跳分 ⏭</button>
+            <button type="button" class="skip-anim-pill hidden" id="skip-anim-pill" title="快进计分动画（空格键）">快进动画 »</button>
             <div class="floating-pop-layer" id="floating-pop-layer"></div>
           </div>
 
@@ -155,7 +156,7 @@
               <div class="cashout-ledger">
                 <div class="cashout-ledger-head">
                   <input type="checkbox" class="cashout-toggle" aria-label="显示赏金明细" aria-controls="cashout-rows" />
-                  <span>赏金明细</span>
+                  <span class="cashout-label"><span>赏金明细</span><b aria-hidden="true"></b></span>
                   <span class="cashout-ledger-tag" id="cashout-balance"></span>
                 </div>
                 <div class="cashout-rows" id="cashout-rows"></div>
@@ -232,13 +233,31 @@
           </div>
 
           <!-- Blind Select Panel inside Center Stage -->
-          <div class="stage-modal blind-select-modal hidden" id="blind-select-panel">
-            <div class="blind-select-head">
-              <span class="modal-badge">选择下一个挑战</span>
-              <h2 class="modal-title" id="blind-select-heading">底注 1 盲注路线</h2>
+          <section class="blind-select hidden" id="blind-select-panel" aria-labelledby="blind-select-heading">
+            <div class="blind-poster">
+              <div class="blind-art">
+                <img alt="" class="blind-portrait" draggable="false" />
+                <ol id="blinds-row" aria-label="本轮路线"></ol>
+              </div>
+              <div class="blind-offer">
+                <div class="blind-ante"></div>
+                <h2 id="blind-select-heading"></h2>
+                <div class="blind-terms">
+                  <span>目标 <strong class="blind-goal"></strong></span>
+                  <span>赏金 <strong class="blind-payout"></strong></span>
+                </div>
+                <div class="blind-bonuses"></div>
+                <p class="blind-warning"></p>
+                <button type="button" class="lacquer" id="btn-enter-blind"><span>迎战</span></button>
+                <button type="button" id="btn-skip-blind">
+                  <b>跳过</b>
+                  <svg viewBox="0 0 18 14" aria-hidden="true"><path d="m2 2 6 5-6 5m8-10 6 5-6 5"/></svg>
+                  <span></span>
+                </button>
+              </div>
+              <div class="poster-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
             </div>
-            <div class="blinds-row" id="blinds-row"></div>
-          </div>
+          </section>
         </section>
 
         <!-- Bottom Hand & Controls -->
@@ -464,7 +483,7 @@
           <button type="button" class="tool-btn" id="btn-close-mobile-menu">关闭</button>
         </div>
         <div class="mobile-menu-grid">
-          <button type="button" class="mobile-menu-item" id="mm-speed">⚡ 倍速 2×</button>
+          <button type="button" class="mobile-menu-item" id="mm-speed">⚡ 倍速 1×</button>
           <button type="button" class="mobile-menu-item" id="mm-mute">🔊 音效: 开</button>
           <button type="button" class="mobile-menu-item" id="mm-collection">🃏 图鉴与战绩</button>
           <button type="button" class="mobile-menu-item" id="mm-skin">🎨 卡面套组</button>

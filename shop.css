@@ -1,0 +1,491 @@
+/* Between rounds, keep controls outside the scrolling shelf and ledger. */
+.stage-modal {
+  --trim: #c89e57;
+  --coin: #ffdb8c;
+  --ivory: #fff4d6;
+  --felt: #103c39;
+  --inset: #092826;
+  --seam: #487069;
+  --muted: #b7d2ca;
+  color: var(--ivory);
+  min-height: 0;
+  border: 1px solid var(--trim);
+  border-radius: 17px;
+  background: radial-gradient(ellipse at top, #17504b, transparent 85%), #082825;
+  box-shadow: 0 16px 42px #001413ba, inset 0 0 0 3px #061d1b, inset 0 0 0 4px #ebc47638;
+}
+.stage-modal button {
+  font-family: inherit;
+  touch-action: manipulation;
+}
+.stage-modal button:focus-visible {
+  outline: 2px solid var(--ivory);
+  outline-offset: 2px;
+}
+.stage-modal :is(.primary-cta, .next-round-btn, .cashout-cta) {
+  color: #fff9e5;
+  background: linear-gradient(#e46348, #ba3a2b);
+  border: 1px solid #f7926f;
+  box-shadow: 0 3px #722b20, inset 0 1px #ffbe915e;
+  text-shadow: 0 1px 2px #7019088c;
+}
+.stage-modal :is(.reroll-btn, .skip-btn, .shop-mobile-chip-btn) {
+  border: 1px solid var(--seam);
+  color: var(--ivory);
+  background: var(--felt);
+  box-shadow: 0 2px #061f1d;
+}
+.stage-modal :is(.reroll-btn, .skip-btn, .shop-mobile-chip-btn):hover:not(:disabled) {
+  background: #215654;
+}
+.stage-modal :is(.shop-scroll-body, .pack-scroll-body, .cashout-ledger, .blinds-row) {
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #69978b transparent;
+}
+.shop-scroll-body,
+.pack-scroll-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 5px 3px;
+}
+.shop-section,
+.shop-bottom-row {
+  flex: none;
+}
+
+/* Shop header, inventory and balance preview */
+.shop-marquee {
+  flex-shrink: 0;
+  border-color: #d1b17565;
+  padding-bottom: 10px;
+}
+.shop-brand { gap: 5px 14px; }
+.shop-neon-sign {
+  background: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.neon-cn { font-size: 18px; color: var(--ivory); }
+.shop-tip {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.shop-modal:has(.is-armed) .shop-tip { color: var(--coin); }
+.shop-mobile-top,
+.pack-header,
+.pack-mobile-roster {
+  background: transparent;
+  border-color: #d1b17565;
+}
+.shop-mobile-money {
+  background: var(--coin);
+  border: 0;
+  color: #3e2d16;
+  box-shadow: none;
+}
+.shop-mobile-roster .smr-item,
+.shop-mobile-roster {
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+}
+.shop-mobile-roster .smr-item { background: #092624; }
+.smr-empty-hint { color: var(--muted); }
+.shop-zone-head .tray-label {
+  font-size: 13px;
+  color: var(--coin);
+}
+.shop-zone-head .tray-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+.shop-grid,
+.shop-packs-row,
+.shop-voucher-slot {
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 10px;
+}
+.shop-grid { container-type: inline-size; }
+.shop-slot,
+.pack-shop-card,
+.voucher-card,
+.pack-choice-card {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--seam);
+  border-radius: 12px;
+  background: var(--inset);
+  box-shadow: inset 0 1px 0 #ffffff0f;
+  touch-action: pan-y;
+}
+.shop-slot {
+  max-width: none;
+  flex: 1 1 0;
+  gap: 8px;
+}
+.shop-slot .shop-card-face { flex-shrink: 0; }
+.voucher-card {
+  border-style: dashed;
+  border-color: var(--trim);
+  background: linear-gradient(112deg, #3a3221, var(--inset));
+}
+.voucher-ticket-icon {
+  font-size: 24px;
+  background: #443723;
+  border-color: var(--trim);
+  box-shadow: none;
+}
+.shop-modal :is(.shop-slot, .pack-shop-card, .voucher-card).is-armed {
+  background: #254839;
+  border-color: var(--coin) !important;
+  box-shadow: inset 0 0 0 1px var(--trim) !important;
+  transform: none;
+}
+.shop-slot.is-armed .shop-card-face {
+  box-shadow: 0 4px 14px #06161288;
+}
+.shop-modal .sold,
+.pack-choice-card.sold { opacity: .6; cursor: default; }
+.stage-modal .shop-svg-emblem {
+  position: absolute;
+  inset: 0;
+  width: 58%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.stage-modal .shop-card-face { padding: 6px; }
+.stage-modal .shop-card-meta {
+  border: 0;
+  padding: 0;
+  background: none;
+  flex: 1;
+  gap: 7px;
+}
+.pack-info,
+.voucher-body { align-self: stretch; gap: 6px; }
+.pack-name,
+.voucher-name { color: var(--ivory); white-space: normal; }
+.stage-modal :is(.shop-item-desc, .pack-desc, .voucher-desc) {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  color: #e1eee9;
+  font-size: 12px;
+  line-height: 1.45;
+  min-height: 0;
+  text-wrap: pretty;
+}
+.shop-card-meta .shop-item-desc { margin: auto; }
+.stage-modal .buy-btn {
+  display: block;
+  padding: 4px;
+  min-height: 36px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+  border: 1px solid #f7d483;
+  background: linear-gradient(#ffe3a2, #e4b05b);
+  color: #30220f;
+  box-shadow: 0 2px #886438;
+  margin-top: auto;
+}
+.shop-modal .shop-confirm-btn {
+  animation: none;
+  border-color: #b5965b;
+  color: var(--coin);
+  background: #1b392d;
+  box-shadow: none;
+}
+.shop-modal .is-armed .shop-confirm-btn {
+  color: #31220d;
+  background: var(--coin);
+}
+.shop-modal .is-armed .shop-confirm { font-weight: 900; }
+.stage-modal .buy-btn:disabled {
+  border-color: transparent;
+  color: #adc2bb;
+  background: #203d39;
+  box-shadow: none;
+}
+.shop-confirm,
+.is-armed .shop-select { display: none; }
+.is-armed .shop-confirm { display: inline; }
+
+@container (min-width: 575px) {
+  .shop-slot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+  .shop-card-meta {
+    height: 100%;
+    justify-content: center;
+  }
+  .shop-slot .shop-item-desc {
+    width: 100%;
+    font-size: 14px;
+    text-align: left;
+  }
+}
+
+/* Booster choices stay in place as the player selects and reorders a hand. */
+.pack-picks-badge,
+.stage-modal .modal-badge {
+  border: 1px solid #dab77960;
+  border-radius: 7px;
+  background: #0a2926;
+  color: var(--coin);
+  align-self: center;
+}
+.pack-header .skip-btn { min-height: 36px; }
+.pack-choice-card { gap: 8px; }
+.pack-choice-card :is(.shop-card-face, .pack-std-card-wrap) { flex: none; }
+.pack-hand-wrap {
+  border-color: var(--seam);
+  background: var(--inset);
+}
+.pack-hand-row .playing-card {
+  min-width: 0;
+  flex-shrink: 1;
+  container-type: inline-size;
+}
+.pack-hand-row .playing-card .card-corner {
+  width: 14px;
+  min-width: 0;
+  line-height: .96;
+  font-family: Georgia, "Times New Roman", serif;
+}
+.pack-hand-head { color: var(--coin); }
+
+/* Cashout receipt and route planning */
+.cashout-modal { border-width: 2px; }
+.cashout-ledger {
+  background: #041b1ac7;
+  border-color: #d1b17565;
+  padding: 14px;
+}
+.cashout-ledger-head { font-size: 13px; color: var(--ivory); }
+.cashout-ledger-tag { font-size: 12px; color: var(--coin); }
+.cashout-rows { gap: 12px; }
+.cashout-row-sub { font-size: 12px; color: var(--muted); }
+.cashout-line { font-size: 14px; }
+.cashout-row-val { font-variant-numeric: tabular-nums; }
+.cashout-cta { flex-shrink: 0; }
+.cashout-cta-amount { background: #651e1499; color: var(--ivory); }
+.cashout-hero { flex-shrink: 0; }
+.blind-choice {
+  border: 1px solid var(--seam);
+  background: var(--inset);
+}
+.blind-choice.cleared { opacity: .65; }
+.blind-choice.current {
+  border-color: var(--coin);
+  background: linear-gradient(165deg, #33523e, #102b24);
+  box-shadow: inset 0 0 0 2px #ffe7a725;
+}
+.blind-choice:last-child:not(.cleared) {
+  border-color: #e67962;
+  background: linear-gradient(145deg, #47272a, #211e1c);
+}
+.blind-choice .bc-desc { color: #e5eee9; }
+.blind-choice .bc-status { color: var(--muted); }
+.bc-target span { font-size: 12px; color: var(--muted); }
+.bc-target { line-height: 1.25; overflow-wrap: anywhere; }
+.blind-select-head {
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.blind-choice .primary-cta { padding-inline: 6px; }
+
+@media (min-width: 821px) and (min-height: 521px) {
+  .stage-modal { padding: 15px; }
+  .shop-modal { gap: 6px; }
+  .shop-bottom-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .shop-modal .pack-shop-card {
+    grid-template-columns: clamp(40px, 5vw, 68px) minmax(0, 1fr);
+  }
+  .pack-cover-thumb { width: 100%; height: auto; aspect-ratio: .75; }
+  .shop-modal .voucher-name-row { flex-wrap: wrap; gap: 3px; }
+  .shop-modal .voucher-card { grid-template-columns: 45px minmax(0, 1fr); }
+  .voucher-ticket-icon { width: 45px; }
+  .blinds-row { padding-bottom: 3px; }
+}
+@media (min-width: 821px) and (max-width: 1090px) and (min-height: 521px) {
+  .shop-bottom-row { grid-template-columns: 1fr; }
+  .voucher-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 140px;
+    align-items: center;
+  }
+  .voucher-body .buy-btn { grid-area: 1 / 2 / 3 / 3; margin: auto; }
+  .shop-modal .voucher-ticket-icon { height: 44px; }
+  .pack-choice-card { padding: 6px; }
+  .pack-header .pack-badge { display: none; }
+  .pack-modal.has-pack-hand .pack-choice-card .shop-card-face { height: 84px; width: 68px; }
+  .pack-modal.has-pack-hand .pack-choice-card .shop-card-meta { padding: 0; }
+  .pack-hand-row .playing-card { height: 76px; max-width: 56px; }
+}
+@media (max-width: 820px), (max-height: 520px) {
+  .stage-modal {
+    --v-inset: max(8px, env(safe-area-inset-top));
+    --bottom-inset: max(8px, env(safe-area-inset-bottom));
+    max-height: calc(100dvh - var(--v-inset) - var(--bottom-inset));
+    height: fit-content;
+    margin: auto;
+  }
+  .shop-modal {
+    padding: 0;
+    overflow: hidden;
+  }
+  .shop-mobile-top { padding: 7px 10px; }
+  .shop-mobile-chip-btn { min-height: 36px; }
+  .shop-brand {
+    display: block;
+    text-align: center;
+  }
+  .shop-neon-sign { display: none; }
+  .shop-marquee {
+    gap: 7px;
+    padding: 7px 10px 11px;
+    background: var(--inset);
+  }
+  .shop-scroll-body,
+  .pack-scroll-body { padding: 8px 10px; }
+  .pack-modal { padding: 0; }
+  .pack-title { font-size: 15px; }
+  .pack-header { padding: 9px; }
+  .pack-header-right { gap: 5px; }
+  .pack-picks-badge { padding: 4px; }
+  .pack-choice-card { padding: 7px; }
+  .pack-hand-head { font-size: 12px; }
+  .shop-card-face .shop-card-title-bar { font-size: 11px; }
+  .stage-modal .buy-btn { min-height: 42px; }
+}
+@media (max-width: 820px) and (min-height: 521px), (max-height: 520px) and (orientation: portrait) {
+  .stage-modal :is(.shop-slot, .pack-shop-card, .pack-choice-card) { padding: 8px; }
+  .voucher-card {
+    grid-template-columns: 43px minmax(0, 1fr);
+    padding: 7px;
+  }
+  .voucher-ticket-icon { width: 43px; height: 56px; }
+  .voucher-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 100px;
+    align-items: center;
+    gap: 2px 8px;
+  }
+  .voucher-body .buy-btn {
+    grid-area: 1 / 2 / 3 / 3;
+    margin: auto;
+  }
+  .shop-grid, .shop-packs-row { gap: 8px; }
+  .shop-modal .pack-info { flex: 1; }
+  .shop-modal .pack-name { font-size: 13px; }
+  .shop-mobile-roster .smr-item { min-height: 40px; }
+  .cashout-hero { padding: 7px 2px; }
+  .cashout-hero-copy { gap: 6px; }
+  .cashout-score-strip { font-size: 13px; }
+  .cashout-ledger { padding: 16px 12px; }
+  .cashout-rows { gap: 18px; }
+  .cashout-line { font-size: 15px; }
+  .cashout-row-icon { width: 28px; height: 28px; }
+  .cashout-row-label { white-space: normal; }
+  .cashout-line:has(.cashout-planet-pills) { flex-wrap: wrap; }
+  .cashout-planet-pills { margin-left: auto; }
+  .cashout-cta { min-height: 50px; }
+  .blind-select-head { padding: 3px; }
+  .blinds-row { gap: 12px; }
+  .blind-choice.current { padding: 16px; gap: 12px; }
+  .blind-choice.is-upcoming {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    opacity: 1;
+    padding: 12px;
+  }
+  .blind-choice.is-upcoming .bc-status { display: none; }
+  .blind-choice.is-upcoming:last-child .bc-desc {
+    display: block;
+    grid-column: 1 / -1;
+  }
+  .blind-choice .bc-desc, .skip-tag-preview { font-size: 13px; }
+  .pack-modal.has-pack-hand .pack-choices-row {
+    flex-shrink: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #69978b transparent;
+  }
+}
+@media (max-height: 520px) and (orientation: portrait) {
+  .cashout-rows { gap: 10px; }
+  .blind-choice.current { padding: 10px; gap: 6px; }
+  .blinds-row { gap: 7px; }
+  .pack-hand-row .playing-card { height: 68px; max-width: 50px; }
+  .pack-modal.has-pack-hand .pack-choice-card .shop-card-face {
+    width: 55px;
+    height: 72px;
+    padding: 4px;
+  }
+  .pack-modal.has-pack-hand .pack-choice-card .shop-card-meta { padding: 0; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .shop-scroll-body {
+    display: grid;
+    gap: 8px;
+    padding: 7px 9px;
+  }
+  .shop-mobile-top { padding: 5px 9px; }
+  .shop-mobile-chip-btn { min-height: 32px; }
+  .shop-grid { display: grid; grid-template-columns: 1fr 1fr; }
+  .shop-slot { padding: 6px; gap: 5px; }
+  .shop-marquee {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 9px 9px;
+  }
+  .shop-tip { font-size: 12px; }
+  .shop-actions-top { width: 48%; }
+  .shop-bottom-row { gap: 7px; }
+  .stage-modal :is(.shop-item-desc, .pack-desc, .voucher-desc) { font-size: 11px; }
+  .stage-modal .buy-btn { min-height: 34px; font-size: 12px; }
+  .voucher-body {
+    display: grid;
+    grid-template-columns: auto 104px;
+  }
+  .voucher-body .buy-btn { grid-area: 1 / 2 / 3 / 3; }
+  .shop-modal .voucher-card { padding: 6px; }
+  .shop-voucher-zone .shop-zone-head { display: none; }
+  .pack-shop-card {
+    padding: 6px;
+    gap: 4px;
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .pack-shop-card .pack-cover-thumb { width: 36px; height: 48px; }
+  .pack-shop-card .voucher-name-row { flex-wrap: wrap; gap: 3px; }
+  .pack-shop-card .pack-info { gap: 3px; }
+  .pack-modal .pack-choice-card { padding: 5px; gap: 4px; }
+  .pack-header { padding: 5px 9px; }
+  .pack-scroll-body { gap: 6px; padding: 5px 8px 8px; }
+  .pack-header .skip-btn { min-height: 32px; }
+  .cashout-ledger { padding: 9px; }
+  .cashout-line { font-size: 13px; }
+  .cashout-rows { gap: 7px; }
+  .blind-choice .bc-desc { display: block; }
+}
+@media (max-height: 520px) and (max-width: 700px) and (orientation: landscape) {
+  .shop-scroll-body { grid-template-columns: 1fr; }
+  .shop-grid { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
+  .shop-slot { max-width: none; }
+}

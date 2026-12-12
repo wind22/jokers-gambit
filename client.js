@@ -9,6 +9,10 @@ import {
   getBlindReward,
   getBossForAnte,
   getStakeDef,
+  getHandPreview,
+  isCardDebuffed,
+  getPlayStyle,
+  getInterest,
   getUnlockedHandDefs,
   canUseConsumable,
   serializeRunState,
@@ -20,13 +24,28 @@ import {
 } from './logic.js';
 import { BalatroAudio } from './audio.js';
 import { VfxEngine, formatNum } from './vfx.js';
-import { DeckViewer } from './deck-viewer.js';
+import { initLobby, recordDailyScore } from './lobby.js';
+import { DeckViewer, SKIN_FACE_ART } from './deck-viewer.js';
 
 const SAVE_STORAGE_KEY = 'jokers_gambit_save_v2';
+const DAILY_STORAGE_KEY = 'jokers_gambit_daily_v1';
 const PROFILE_STORAGE_KEY = 'jokers_gambit_profile_v1';
 const CARD_SKIN_STORAGE_KEY = 'jokers_gambit_card_skin_v1';
 
 const CARD_SKINS = [
+  {
+    id: 'court',
+    name: '月夜宫廷',
+    short: '宫廷',
+    sub: '鎏金木刻',
+    icon: '♦',
+    accent: '#e7ac52',
+    glow: 'rgba(231, 172, 82, 0.32)',
+    desc: '狐面、渡鸦、白猫与狮王',
+    back: './assets/card-back.webp',
+    preview: './assets/court-0.webp',
+    faceArt: SKIN_FACE_ART.court,
+  },
   {
     id: 'classic',
     name: '经典扑克',
@@ -51,12 +70,7 @@ const CARD_SKINS = [
     desc: '骑士/玫瑰皇后/胡萝卜国王/星光王牌侏儒兔 · 暖金田园牌背',
     back: './assets/skin-bunny-back.webp',
     preview: './assets/skin-bunny-emblem.webp',
-    faceArt: {
-      11: './assets/skin-bunny-j.webp',
-      12: './assets/skin-bunny-q.webp',
-      13: './assets/skin-bunny-k.webp',
-      14: './assets/skin-bunny-a.webp',
-    },
+    faceArt: SKIN_FACE_ART.dwarf_bunny,
   },
   {
     id: 'ragdoll_cat',
@@ -69,12 +83,7 @@ const CARD_SKINS = [
     desc: '剑士王子/月光女皇/皇家国王/星月王牌布偶猫 · 蓝宝石丝绒牌背',
     back: './assets/skin-ragdoll-back.webp',
     preview: './assets/skin-ragdoll-emblem.webp',
-    faceArt: {
-      11: './assets/skin-ragdoll-j.webp',
-      12: './assets/skin-ragdoll-q.webp',
-      13: './assets/skin-ragdoll-k.webp',
-      14: './assets/skin-ragdoll-a.webp',
-    },
+    faceArt: SKIN_FACE_ART.ragdoll_cat,
   },
 ];
 
@@ -83,10 +92,11 @@ const CARD_SKIN_MAP = Object.fromEntries(CARD_SKINS.map(s => [s.id, s]));
 function loadSavedCardSkin() {
   try {
     const id = localStorage.getItem(CARD_SKIN_STORAGE_KEY);
-    return id && CARD_SKIN_MAP[id] ? id : 'classic';
+    if (Object.hasOwn(CARD_SKIN_MAP, id)) return id;
   } catch {
-    return 'classic';
+    // Use the default deck when storage is unavailable.
   }
+  return 'court';
 }
 
 let activeCardSkin = loadSavedCardSkin();
@@ -432,15 +442,15 @@ function saveRunToStorage(st) {
   if (!hasStarted || !st || st.result) return;
   try {
     const payload = serializeRunState(st);
-    localStorage.setItem(SAVE_STORAGE_KEY, payload);
+    localStorage.setItem(st.dailyDate ? DAILY_STORAGE_KEY : SAVE_STORAGE_KEY, payload);
   } catch {
     // Ignore storage errors
   }
 }
 
-function loadSavedRun() {
+function loadSavedRun(daily = false) {
   try {
-    const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+    const raw = localStorage.getItem(daily ? DAILY_STORAGE_KEY : SAVE_STORAGE_KEY);
     if (!raw) return null;
     const restored = deserializeRunState(raw);
     if (!restored || restored.result) return null;
@@ -452,7 +462,7 @@ function loadSavedRun() {
 
 function clearSavedRun() {
   try {
-    localStorage.removeItem(SAVE_STORAGE_KEY);
+    localStorage.removeItem(state.dailyDate ? DAILY_STORAGE_KEY : SAVE_STORAGE_KEY);
   } catch {
     // Ignore
   }
@@ -496,15 +506,24 @@ function copySeedToClipboard(code, btnEl) {
 
 // ===== Core State & Engine Instances =====
 const audio = new BalatroAudio();
-let selectedStake = 'white';
-let state = setup({ tick: 0, now: 0 }, ['player-1'], { stake: selectedStake, seed: generateRandomSeed() });
+let state = setup({ tick: 0, now: 0 }, ['player-1'], { seed: generateRandomSeed() });
 let hasStarted = false;
 let isAnimating = false;
 let skipScoring = false;
 let activePopoverKey = null;
-let animSpeed = 1.0;
 const SPEED_STEPS = [1, 2, 4];
-let speedIdx = 0;
+const SPEED_STORAGE_KEY = 'jg_score_speed';
+let animSpeed = 2;
+let speedChosen = false;
+try {
+  const savedSpeed = Number(localStorage.getItem(SPEED_STORAGE_KEY));
+  if (SPEED_STEPS.includes(savedSpeed)) {
+    animSpeed = savedSpeed;
+    speedChosen = true;
+  }
+} catch {
+  // Use the default speed when storage is blocked.
+}
 let activeCollectionTab = 'jokers';
 let lastProcessedEventId = 0;
 let lastCashoutRenderKey = '';
@@ -518,7 +537,7 @@ let tuningConfig = {
   startingHands: 4,
   startingDiscards: 3,
   anteScale: 1.0,
-  animSpeed: 1.0,
+  animSpeed,
 };
 
 fetch('./tuning.json')
@@ -528,7 +547,8 @@ fetch('./tuning.json')
       for (const [k, v] of Object.entries(data.params)) {
         if (v && Number.isFinite(v.value)) tuningConfig[k] = v.value;
       }
-      animSpeed = tuningConfig.animSpeed || 1.0;
+      if (!speedChosen) animSpeed = tuningConfig.animSpeed || 2;
+      tuningConfig.animSpeed = animSpeed;
       syncSpeedButton();
     }
   })
@@ -621,9 +641,6 @@ const el = {
   btnClearSel: document.getElementById('btn-clear-sel'),
   deckPill: document.getElementById('deck-pill'),
   titleOverlay: document.getElementById('title-overlay'),
-  titleJokerFan: document.getElementById('title-joker-fan'),
-  stakeSelector: document.getElementById('stake-selector'),
-  stakeDesc: document.getElementById('stake-desc'),
   skinSelector: document.getElementById('skin-selector'),
   btnContinueRun: document.getElementById('btn-continue-run'),
   continueMeta: document.getElementById('continue-meta'),
@@ -718,6 +735,10 @@ function renderBgLoop(ts) {
   lastFrameTs = ts;
   fpsEstimate = fpsEstimate * 0.92 + (1 / dt) * 0.08;
 
+  if (!hasStarted) {
+    requestAnimationFrame(renderBgLoop);
+    return;
+  }
   bgCtx.clearRect(0, 0, viewW, viewH);
   if (backdropImg && backdropImg.complete && backdropImg.naturalWidth > 0) {
     const imgRatio = backdropImg.naturalWidth / backdropImg.naturalHeight;
@@ -846,8 +867,9 @@ function hideHoverTooltip() {
 const dragSelect = {
   active: false,
   kind: 'batch_select', // 'batch_select' | 'selected_pending' | 'reorder'
-  mode: 'select',
-  visited: new Set(),
+  lastX: 0,
+  lastY: 0,
+  bounds: [],
   pointerId: null,
   containerEl: null,
   screenScope: 'blind',
@@ -905,18 +927,25 @@ function computeReorderDropIndex(container, clientX, clientY, dragUid) {
   return others.length;
 }
 
-function applyCardDragTarget(uid) {
-  if (!Number.isFinite(uid) || dragSelect.visited.has(uid)) return;
-  dragSelect.visited.add(uid);
-  const isSelected = state.selectedUids.includes(uid);
-
-  if (dragSelect.mode === 'select' && !isSelected && state.selectedUids.length < 5) {
-    dispatch({ type: 'toggleCard', uid });
-    audio.playSelect(true, state.selectedUids.length);
-  } else if (dragSelect.mode === 'deselect' && isSelected) {
-    dispatch({ type: 'toggleCard', uid });
-    audio.playSelect(false, state.selectedUids.length);
+// Sample across the full swipe between events. A quick touch can cross several cards in one frame.
+function selectAlongSwipe(x, y) {
+  const dx = x - dragSelect.lastX;
+  const dy = y - dragSelect.lastY;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 12));
+  const selected = new Set(state.selectedUids);
+  for (let i = 1; i <= steps && selected.size < 5; i++) {
+    const px = dragSelect.lastX + dx * i / steps;
+    const py = dragSelect.lastY + dy * i / steps;
+    const card = dragSelect.bounds.find(({ rect }) =>
+      px >= rect.left && px <= rect.right && py >= rect.top && py <= rect.bottom
+    );
+    if (card) selected.add(card.uid);
   }
+  dragSelect.lastX = x;
+  dragSelect.lastY = y;
+  if (selected.size === state.selectedUids.length) return;
+  dispatch({ type: 'setSelection', uids: [...selected] });
+  audio.playSelect(true, selected.size);
 }
 
 function startCardPointerSession(ev, containerEl, screenScope) {
@@ -926,8 +955,10 @@ function startCardPointerSession(ev, containerEl, screenScope) {
   const activeHand = getActiveHandList();
 
   dragSelect.active = true;
-  dragSelect.visited.clear();
+  dragSelect.lastX = ev.clientX;
+  dragSelect.lastY = ev.clientY;
   dragSelect.pointerId = ev.pointerId;
+  if (ev.isTrusted) containerEl.setPointerCapture(ev.pointerId);
   dragSelect.containerEl = containerEl;
   dragSelect.screenScope = screenScope;
   dragSelect.startX = ev.clientX;
@@ -950,15 +981,14 @@ function startCardPointerSession(ev, containerEl, screenScope) {
       dragSelect.dragEl = cardBtn;
       return;
     }
-
-    // Unselected card in main hand: preserve instant Balatro batch-select swipe!
-    dragSelect.kind = 'batch_select';
-    dragSelect.mode = 'select';
-    applyCardDragTarget(uid);
-  } else {
-    dragSelect.kind = 'batch_select';
-    dragSelect.mode = 'select';
   }
+
+  dragSelect.kind = 'batch_select';
+  dragSelect.bounds = Array.from(containerEl.querySelectorAll('.playing-card'), node => ({
+    uid: Number(node.dataset.uid),
+    rect: node.getBoundingClientRect(),
+  }));
+  selectAlongSwipe(ev.clientX, ev.clientY);
 }
 
 el.handCardsRow.addEventListener('pointerdown', (ev) => startCardPointerSession(ev, el.handCardsRow, 'blind'));
@@ -994,12 +1024,7 @@ window.addEventListener('pointermove', (ev) => {
     return;
   }
 
-  // Batch-select sweep on unselected cards in main hand
-  const hit = document.elementFromPoint(ev.clientX, ev.clientY);
-  const cardBtn = hit && hit.closest ? hit.closest('.playing-card') : null;
-  if (cardBtn && dragSelect.containerEl && dragSelect.containerEl.contains(cardBtn) && cardBtn.dataset.uid) {
-    applyCardDragTarget(Number(cardBtn.dataset.uid));
-  }
+  selectAlongSwipe(ev.clientX, ev.clientY);
 });
 
 function endDragSelect(cancelled = false) {
@@ -1012,7 +1037,7 @@ function endDragSelect(cancelled = false) {
   const containerEl = dragSelect.containerEl;
 
   dragSelect.active = false;
-  dragSelect.visited.clear();
+  dragSelect.bounds = [];
   dragSelect.pointerId = null;
   dragSelect.dragEl = null;
   dragSelect.containerEl = null;
@@ -1040,8 +1065,13 @@ function endDragSelect(cancelled = false) {
     audio.playSelect(!wasSelected, state.selectedUids.length);
   }
 }
-window.addEventListener('pointerup', () => endDragSelect(false));
-window.addEventListener('pointercancel', () => endDragSelect(true));
+window.addEventListener('pointerup', ev => {
+  if (ev.pointerId === dragSelect.pointerId) endDragSelect();
+});
+window.addEventListener('pointercancel', ev => {
+  if (ev.pointerId === dragSelect.pointerId) endDragSelect(true);
+});
+window.addEventListener('blur', () => endDragSelect(true));
 
 el.handArea.addEventListener('contextmenu', (ev) => {
   if (state.screen === 'blind' && !isAnimating && state.selectedUids.length > 0) {
@@ -1061,35 +1091,12 @@ el.playZone.addEventListener('contextmenu', (ev) => {
   }
 });
 
-// ===== Title Screen Fan & Continue Save Check =====
-function renderTitleFan() {
-  const arts = [
-    { url: getJokerArtUrl('cosmic'), fallback: '🪐' },
-    { url: getJokerArtUrl('classic'), fallback: '🃏' },
-    { url: getJokerArtUrl('flame'), fallback: '🔥' },
-  ];
-  el.titleJokerFan.innerHTML = '';
-  for (const a of arts) {
-    const div = document.createElement('div');
-    div.className = 'fan-card';
-    const fb = document.createElement('span');
-    fb.textContent = a.fallback;
-    div.appendChild(fb);
-    if (a.url) {
-      const img = createProgressiveImg(a.url, '', '', fb);
-      div.appendChild(img);
-    }
-    el.titleJokerFan.appendChild(div);
-  }
-}
-
 function refreshTitleStatus() {
-  el.titleRecordPill.textContent = `最高单手：${formatNum(profile.bestHandScore)} · 通关 ${profile.totalWins} 次`;
+  el.titleRecordPill.textContent = `最佳单手  ${formatNum(profile.bestHandScore)}`;
   const saved = loadSavedRun();
   if (saved) {
     const sDef = getStakeDef(saved.stake);
-    const seedTag = saved.seedCode ? ` · #${saved.seedCode}` : '';
-    el.continueMeta.textContent = `${sDef.short} · 底注 ${saved.ante}/${saved.maxAnte} · $${saved.money}${seedTag}`;
+    el.continueMeta.textContent = `${getPlayStyle(saved.playStyle).name} · ${sDef.short} · 底注 ${saved.ante}/${saved.maxAnte}`;
     el.btnContinueRun.classList.remove('hidden');
   } else {
     el.btnContinueRun.classList.add('hidden');
@@ -1166,7 +1173,7 @@ function applyCardSkin(skinId, { announce = false } = {}) {
     vfx.pop(el.btnSkin || el.handCardsRow, `${def.icon} 已切换：${def.name}`, 'gold');
   }
 
-  renderHand();
+  renderHand(null, state.screen === 'blind' && state.selectedUids.length ? getHandPreview(state) : null);
   if (state.screen === 'pack') renderPackOverlay();
   deckViewer.update(state);
 }
@@ -1179,6 +1186,7 @@ function renderTitleSkinSelector() {
     btn.type = 'button';
     btn.className = 'skin-chip' + (s.id === activeCardSkin ? ' active' : '');
     btn.dataset.skinId = s.id;
+    btn.setAttribute('aria-pressed', String(activeCardSkin === s.id));
     btn.style.setProperty('--skin-accent', s.accent);
     btn.style.setProperty('--skin-glow', s.glow);
 
@@ -1290,6 +1298,24 @@ function getCardVisualSig(card, keyIndex, isDebuffed) {
   return `${activeCardSkin}|${card.rank}|${card.suit}|${card.enhancement || ''}|${card.seal || ''}|${isDebuffed ? 1 : 0}|${keyIndex}`;
 }
 
+// Traditional pip rows. A center pip between the outer rows distinguishes 7/8 and 9/10.
+function renderCourtPips(rank, symbol) {
+  const positions = [];
+  if (rank <= 3) {
+    positions.push([50, 22], [50, 78]);
+  } else {
+    const rows = rank < 6 ? [17, 83] : rank < 9 ? [17, 50, 83] : [14, 38, 62, 86];
+    for (const y of rows) positions.push([34, y], [66, y]);
+  }
+  if ([3, 5, 9].includes(rank)) positions.push([50, 50]);
+  if (rank === 7 || rank === 8) positions.push([50, 33]);
+  if (rank === 8) positions.push([50, 67]);
+  if (rank === 10) positions.push([50, 26], [50, 74]);
+  return positions.map(([x, y]) =>
+    `<i style="left:${x}%;top:${y}%;rotate:${y > 50 ? 180 : 0}deg">${symbol}</i>`
+  ).join('');
+}
+
 function populatePlayingCardContent(btn, card, keyIndex = -1) {
   const r = rankLabel(card.rank);
   const sym = SUIT_SYMBOL[card.suit];
@@ -1307,6 +1333,7 @@ function populatePlayingCardContent(btn, card, keyIndex = -1) {
     ${wmHtml}
     <div class="card-corner"><span class="card-rank">${r}</span><span class="card-suit-sm">${sym}</span></div>
     <div class="card-center-pip">${sym}</div>
+    ${activeCardSkin === 'court' && !faceArtUrl ? `<div class="court-pips" aria-hidden="true">${renderCourtPips(card.rank, sym)}</div>` : ''}
     ${enhHtml}
     ${sealHtml}
     ${kbdHtml}
@@ -1347,11 +1374,7 @@ function buildPlayingCardEl(card, keyIndex = -1, interactive = true) {
 }
 
 function syncPlayingCardEl(btn, card, keyIndex = -1, interactive = true) {
-  const isFace = card.rank === 11 || card.rank === 12 || card.rank === 13;
-  const isDebuffed = !!(state.boss && (
-    (state.boss.id === 'the_club' && card.suit === 'clubs') ||
-    (state.boss.id === 'the_plant' && isFace)
-  ));
+  const isDebuffed = isCardDebuffed(state, card);
   const selected = interactive && state.selectedUids.includes(card.uid);
 
   const classes = ['playing-card', 'tilt-card', `suit-${card.suit}`];
@@ -1519,6 +1542,7 @@ function clearArmedShop() {
   if (!armedShopKey) return;
   armedShopKey = null;
   document.querySelectorAll('.is-armed').forEach(n => n.classList.remove('is-armed'));
+  updateShopTip();
 }
 
 function setArmedShop(key, elNode) {
@@ -1536,19 +1560,16 @@ function setArmedShop(key, elNode) {
 const spatialDrag = {
   active: false,
   promoted: false,
-  scrolling: false,
   pointerId: null,
   pointerType: 'mouse',
   startX: 0,
   startY: 0,
   lastX: 0,
-  lastY: 0,
   offsetX: 0,
   offsetY: 0,
   holdTimer: null,
   held: false,
   sourceEl: null,
-  scrollContainer: null,
   spec: null,
   zones: [],
   hoveredZoneId: null,
@@ -1666,7 +1687,6 @@ function endSpatialDrag(ev, cancelled = false) {
   spatialDrag.holdTimer = null;
 
   const wasPromoted = spatialDrag.promoted;
-  const wasScrolling = spatialDrag.scrolling;
   const spec = spatialDrag.spec;
   const src = spatialDrag.sourceEl;
   const hitId = spatialDrag.hoveredZoneId;
@@ -1675,11 +1695,9 @@ function endSpatialDrag(ev, cancelled = false) {
 
   spatialDrag.active = false;
   spatialDrag.promoted = false;
-  spatialDrag.scrolling = false;
   spatialDrag.pointerId = null;
   spatialDrag.held = false;
   spatialDrag.sourceEl = null;
-  spatialDrag.scrollContainer = null;
   spatialDrag.spec = null;
   spatialDrag.zones = [];
   spatialDrag.hoveredZoneId = null;
@@ -1714,15 +1732,13 @@ function endSpatialDrag(ev, cancelled = false) {
         }
       }
     }
-  } else if (wasScrolling) {
-    lastSpatialDragEndAt = performance.now();
   } else if (!cancelled && spec && typeof spec.onTap === 'function') {
     spec.onTap(ev);
   }
 }
 
 window.addEventListener('touchmove', (ev) => {
-  if (spatialDrag.active && (spatialDrag.promoted || spatialDrag.held || spatialDrag.scrolling)) {
+  if (spatialDrag.active && (spatialDrag.promoted || spatialDrag.held)) {
     if (ev.cancelable) ev.preventDefault();
   }
 }, { passive: false });
@@ -1733,30 +1749,16 @@ window.addEventListener('pointermove', (ev) => {
   const dy = ev.clientY - spatialDrag.startY;
   const dist = Math.hypot(dx, dy);
   const vx = ev.clientX - spatialDrag.lastX;
-  const vy = ev.clientY - spatialDrag.lastY;
   spatialDrag.lastX = ev.clientX;
-  spatialDrag.lastY = ev.clientY;
-
-  if (spatialDrag.scrolling) {
-    if (spatialDrag.scrollContainer) {
-      spatialDrag.scrollContainer.scrollTop -= vy;
-    }
-    return;
-  }
 
   if (!spatialDrag.promoted) {
-    const isScrollableTouch = spatialDrag.pointerType === 'touch' && spatialDrag.scrollContainer
-      && spatialDrag.scrollContainer.scrollHeight > spatialDrag.scrollContainer.clientHeight + 6;
-    if (isScrollableTouch) {
+    if (spatialDrag.pointerType === 'touch' && spatialDrag.spec.kind.startsWith('shop_')) {
+      // Let the browser pan the shelf. A stationary long press never purchases an item.
       const sidePull = Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.1;
-      if (spatialDrag.held || sidePull) {
+      if ((spatialDrag.held && dist >= 14) || sidePull) {
         promoteSpatialDrag(ev.clientX, ev.clientY);
-      } else if (Math.abs(dy) > 10) {
-        // Quick vertical swipe on scrollable mobile shop: forward smooth scroll without pointercancel
-        clearTimeout(spatialDrag.holdTimer);
-        spatialDrag.holdTimer = null;
-        spatialDrag.scrolling = true;
-        spatialDrag.scrollContainer.scrollTop -= dy;
+      } else if (!spatialDrag.held && Math.abs(dy) > 10) {
+        endSpatialDrag(ev, true);
         return;
       }
     } else if (dist >= 8) {
@@ -1781,9 +1783,9 @@ window.addEventListener('pointercancel', (ev) => {
   endSpatialDrag(ev, true);
 });
 
-function attachSpatialDrag(sourceEl, getSpec, { scrollContainer = null } = {}) {
+function attachSpatialDrag(sourceEl, getSpec) {
   sourceEl.addEventListener('pointerdown', (ev) => {
-    if (isAnimating) return;
+    if (isAnimating || spatialDrag.active) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     if (ev.target && ev.target.closest('.buy-btn')) return; // let confirm button click directly
     const spec = getSpec();
@@ -1791,30 +1793,23 @@ function attachSpatialDrag(sourceEl, getSpec, { scrollContainer = null } = {}) {
 
     spatialDrag.active = true;
     spatialDrag.promoted = false;
-    spatialDrag.scrolling = false;
     spatialDrag.pointerId = ev.pointerId;
     spatialDrag.pointerType = ev.pointerType || 'mouse';
     spatialDrag.startX = ev.clientX;
     spatialDrag.startY = ev.clientY;
     spatialDrag.lastX = ev.clientX;
-    spatialDrag.lastY = ev.clientY;
     spatialDrag.held = false;
     spatialDrag.sourceEl = sourceEl;
-    spatialDrag.scrollContainer = scrollContainer;
     spatialDrag.spec = spec;
     spatialDrag.zones = [];
     spatialDrag.hoveredZoneId = null;
     spatialDrag.reorderTargetIdx = -1;
 
-    if (spatialDrag.pointerType === 'touch' && scrollContainer) {
+    if (spatialDrag.pointerType === 'touch' && spec.kind.startsWith('shop_')) {
       clearTimeout(spatialDrag.holdTimer);
       spatialDrag.holdTimer = setTimeout(() => {
-        if (spatialDrag.active && !spatialDrag.promoted && !spatialDrag.scrolling && spatialDrag.sourceEl === sourceEl) {
-          spatialDrag.held = true;
-          promoteSpatialDrag(spatialDrag.lastX, spatialDrag.lastY);
-          updateSpatialHover(spatialDrag.lastX, spatialDrag.lastY);
-        }
-      }, 160);
+        spatialDrag.held = true;
+      }, 300);
     }
   });
 }
@@ -2061,7 +2056,7 @@ function renderConsumables() {
 }
 
 // ===== Sidebar Render =====
-function renderSidebar() {
+function renderSidebar(preview) {
   const isBoss = state.blindIndex === 2;
   const stakeDef = getStakeDef(state.stake);
   el.blindTag.textContent = `底注 ${state.ante} · ${state.blindName}`;
@@ -2084,6 +2079,8 @@ function renderSidebar() {
     el.roundScore.textContent = formatNum(state.roundScore);
     const pct = Math.min(100, (state.roundScore / Math.max(1, state.blindTarget)) * 100);
     el.progressFill.style.width = `${pct.toFixed(1)}%`;
+    const projected = Math.min(100, pct + (preview?.projectedScore || 0) / Math.max(1, state.blindTarget) * 100);
+    el.progressFill.parentElement.style.setProperty('--projected', `${projected}%`);
   }
 
   el.handsLeft.textContent = String(state.handsLeft);
@@ -2095,25 +2092,17 @@ function renderSidebar() {
     vfx.setFire(0);
     audio.setFireIntensity(0);
     el.handTotalBanner.classList.remove('warn');
-    const selected = state.hand.filter(c => state.selectedUids.includes(c.uid));
-    if (selected.length > 0 && state.screen === 'blind') {
-      const hasSplash = state.jokers.some(j => j.id === 'splash_joker' && !j.disabled);
-      const ev = evaluatePokerHand(selected, state.handLevels, hasSplash);
-      const isFlint = state.boss && state.boss.id === 'the_flint';
-      const showChips = isFlint ? Math.max(1, Math.floor(ev.baseChips / 2)) : ev.baseChips;
-      const showMult = isFlint ? Math.max(1, Math.floor(ev.baseMult / 2)) : ev.baseMult;
-      el.previewHandName.textContent = ev.name;
-      el.previewHandLevel.textContent = `Lv.${ev.level}`;
-      el.chipsVal.textContent = formatNum(showChips);
-      el.multVal.textContent = formatNum(showMult);
-      if (state.boss && state.boss.id === 'the_psychic' && selected.length !== 5) {
-        el.handTotalBanner.textContent = `通灵盲注：必须选满 5 张 (${selected.length}/5)`;
-        el.handTotalBanner.classList.add('warn');
-        el.handTotalBanner.classList.remove('hidden');
-      } else {
-        el.handTotalBanner.textContent = `已选 ${selected.length}/5 · 基础 ${formatNum(showChips * showMult)}`;
-        el.handTotalBanner.classList.remove('hidden');
-      }
+    if (preview) {
+      el.previewHandName.textContent = preview.handNameZh;
+      el.previewHandLevel.textContent = `Lv.${preview.level}`;
+      el.chipsVal.textContent = formatNum(preview.projectedChips);
+      el.multVal.textContent = formatNum(preview.projectedMult);
+      const scoringCount = state.hand.filter(card => preview.scoringUids.includes(card.uid) && !isCardDebuffed(state, card)).length;
+      el.handTotalBanner.classList.toggle('warn', !preview.valid || preview.wipesMoney);
+      el.handTotalBanner.textContent = preview.wipesMoney ? '公牛将清空金币'
+        : !preview.valid ? '未满 5 张不计分'
+        : `已选 ${state.selectedUids.length}/5 · 计分 ${scoringCount} 张`;
+      el.handTotalBanner.classList.remove('hidden');
     } else {
       el.previewHandName.textContent =
         state.screen === 'blind' ? '选择手牌'
@@ -2132,7 +2121,7 @@ function renderSidebar() {
 // ===== Hand Render with DOM Reconciliation + Curved Fan Arc =====
 const handDomMap = new Map();
 
-function renderHand(customCards = null) {
+function renderHand(customCards = null, preview = null) {
   const inBlind = (state.screen === 'blind' && !state.result) || customCards !== null;
   el.handArea.classList.toggle('hidden', !inBlind);
   if (!inBlind) return;
@@ -2176,6 +2165,10 @@ function renderHand(customCards = null) {
     node.style.setProperty('--fan-rot', `${rot.toFixed(2)}deg`);
     node.style.setProperty('--fan-y', `${arcY.toFixed(1)}px`);
 
+    const counts = preview?.valid && preview.scoringUids.includes(card.uid) && !isCardDebuffed(state, card);
+    node.classList.toggle('will-score', !!counts);
+    node.setAttribute('aria-pressed', String(node.classList.contains('selected')));
+    node.setAttribute('aria-label', formatCardShort(card) + (counts ? '，计分' : ''));
     el.handCardsRow.appendChild(node);
   });
 
@@ -2252,7 +2245,7 @@ function renderShopCardFace(item) {
 
   const titleBar = document.createElement('div');
   titleBar.className = 'shop-card-title-bar';
-  titleBar.textContent = cleanName;
+  titleBar.textContent = cleanName.split('·')[0].trim();
   face.appendChild(titleBar);
 
   attachTilt(face, 10);
@@ -2278,7 +2271,7 @@ function renderMobileShopRoster(container, { jokersOnly = false } = {}) {
   if (jokers.length === 0 && consumables.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'smr-empty-hint';
-    empty.textContent = jokersOnly ? '暂无持有小丑' : '购入后点此可随时换位或出售腾槽';
+    empty.textContent = jokersOnly ? '暂无持有小丑' : '轻点商品查看购买后的余额和利息';
     container.appendChild(empty);
     return;
   }
@@ -2408,13 +2401,66 @@ function renderMobileShopRoster(container, { jokersOnly = false } = {}) {
   }
 }
 
+function describeShopCard(item) {
+  if (item.itemType === 'planet' && !item.picked && !item.sold) {
+    const hand = HAND_DEFS.find(def => def.id === item.handId);
+    if (hand) {
+      const level = Number(state.handLevels[item.handId]) || 1;
+      return formatRichDesc(`${hand.name} Lv.${level} → ${level + 1}<br>+${hand.levelChips} 筹码 / +${hand.levelMult} 倍率`);
+    }
+  }
+  if (item.kind === 'fool' && state.lastUsedConsumable?.name) {
+    const lastName = state.lastUsedConsumable.name.split('·')[0].trim().replaceAll('<', '&lt;');
+    return `复制上次使用的「${lastName}」`;
+  }
+  return formatRichDesc(item.desc);
+}
+
+function updateShopTip(action) {
+  const interest = getInterest(state);
+  if (action) {
+    // Run the purchase on a copy so instant-use cards and interest upgrades count too.
+    const preview = JSON.parse(JSON.stringify(state));
+    applyAction(preview, state.selfId, action, { tick: state.tick });
+    el.shopTip.textContent = `购买后余额 $${formatNum(preview.money)} · 预计利息 $${interest} → $${getInterest(preview)}`;
+  } else {
+    el.shopTip.textContent = `当前余额 $${formatNum(state.money)} · 预计利息 +$${interest} / $${state.maxInterest}`;
+  }
+}
+
+function bindShopPurchase(slot, key, item, action, buy) {
+  slot.setAttribute('role', 'group');
+  slot.setAttribute('aria-label', item.name);
+  const button = slot.querySelector('.shop-confirm-btn');
+  if (button.disabled) {
+    if (armedShopKey === key) clearArmedShop();
+    return clearArmedShop;
+  }
+  const confirmation = button.textContent.trim();
+  button.innerHTML = `<span class="shop-select">选购 $${item.cost}</span><span class="shop-confirm">${confirmation}</span>`;
+  const select = () => {
+    if (isAnimating) return;
+    if (setArmedShop(key, slot)) updateShopTip(action);
+  };
+  button.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (armedShopKey === key) buy();
+    else select();
+  });
+  if (armedShopKey === key) updateShopTip(action);
+  return select;
+}
+
 function renderShop() {
-  const maxInterest = state.maxInterest || 5;
-  el.shopTip.textContent = `每存 $5 吃 $1 利息 (上限 $${maxInterest}) · 塔罗入槽对局修牌 · 补充包即开多选一`;
-  el.shopDiscountPill.textContent = state.shopDiscount > 0 ? `🏷️ 清仓特卖 ${Math.round((1 - state.shopDiscount) * 100)}折生效` : '';
+  const firstItem = state.shopItems?.[0];
+  if (firstItem && el.shopGrid.firstElementChild?.dataset.shopUid !== String(firstItem.uid)) {
+    document.getElementById('shop-scroll-body').scrollTop = 0;
+  }
+  updateShopTip();
+  el.shopDiscountPill.textContent = state.shopDiscount > 0 ? `清仓特卖 · 已减 ${Math.round(state.shopDiscount * 100)}%` : '';
 
   if (el.shopMobileTitle) {
-    el.shopMobileTitle.textContent = `🛒 商店 · 底注 ${state.ante}`;
+    el.shopMobileTitle.textContent = `商店 · 底注 ${state.ante}`;
   }
   if (el.shopMobileMoney) {
     el.shopMobileMoney.textContent = `$${formatNum(state.money)}`;
@@ -2432,11 +2478,10 @@ function renderShop() {
     el.btnReroll.classList.remove('is-free-reroll');
   }
 
-  // Zone 1: Single Cards Shelf (Authentic Balatro: Buttonless + Spatial Drag-to-Buy + 2-Tap Confirm)
+  // Single cards
   el.shopGrid.innerHTML = '';
   const maxJokers = state.maxJokers || 5;
   const maxCons = state.maxConsumables || 2;
-  const shopScrollEl = document.getElementById('shop-scroll-body');
 
   for (const item of state.shopItems || []) {
     const slotKey = `item:${item.uid}`;
@@ -2449,8 +2494,7 @@ function renderShop() {
     const wheelNeedsSlot =
       item.itemType === 'tarot' &&
       item.tarotId === 'wheel_of_fortune' &&
-      !state.jokers.some(j => !j.edition) &&
-      (state.consumables || []).length < maxCons;
+      !state.jokers.some(j => !j.edition);
     const goesToConsSlot = (item.itemType === 'tarot' && (item.minTargets || 0) > 0) || (isFoolShop && !hasLastConsumable) || wheelNeedsSlot;
     const isInstantUse = !goesToConsSlot && (item.itemType === 'planet' || item.itemType === 'tarot');
     const fullJokers = item.itemType === 'joker' && state.jokers.length >= maxJokers;
@@ -2458,32 +2502,22 @@ function renderShop() {
     const canAfford = state.money >= item.cost && !item.sold && !fullJokers && !fullCons;
     const disabledReason = fullJokers ? '小丑槽已满' : fullCons ? '消耗槽已满' : state.money < item.cost ? '金币不足' : '';
 
-    const priceTag = document.createElement('div');
-    priceTag.className = 'shop-price-tag';
-    priceTag.textContent = item.sold ? '已售' : `$${item.cost}`;
-    slot.appendChild(priceTag);
-
     const face = renderShopCardFace(item);
     slot.appendChild(face);
 
     const meta = document.createElement('div');
     meta.className = 'shop-card-meta';
-    const buyText = item.sold
-      ? '已售出'
-      : fullJokers
-        ? '小丑已满'
-        : fullCons
-          ? '消耗槽满'
-          : goesToConsSlot
-            ? `买并入槽 $${item.cost}`
-            : isFoolShop && hasLastConsumable
-              ? `买并复制 $${item.cost}`
-              : isInstantUse
-                ? `买并使用 $${item.cost}`
-                : `购买 $${item.cost}`;
+    const action = { type: 'buyShop', uid: item.uid };
+    if (goesToConsSlot) action.mode = 'slot';
+    let buyText = '确认购买';
+    if (goesToConsSlot) buyText = '买并入槽';
+    else if (isFoolShop) buyText = '买并复制';
+    else if (isInstantUse) buyText = '买并使用';
+    if (!canAfford) buyText = disabledReason;
+    buyText = item.sold ? '已售出' : `${buyText} $${item.cost}`;
 
     meta.innerHTML = `
-      <div class="shop-item-desc">${formatRichDesc(item.desc)}</div>
+      <div class="shop-item-desc">${describeShopCard(item)}</div>
       <button type="button" class="buy-btn shop-confirm-btn" ${canAfford ? '' : 'disabled'}>${buyText}</button>
     `;
     slot.appendChild(meta);
@@ -2498,21 +2532,11 @@ function renderShop() {
       audio.playCoin();
       const r = slot.getBoundingClientRect();
       vfx.burst(r.left + r.width / 2, r.top + r.height / 2, item.accent || '#fbbf24', 18);
-      const foolNeedsSlot = isFoolShop && !hasLastConsumable;
-      dispatch({ type: 'buyShop', uid: item.uid, mode: (wheelNeedsSlot || foolNeedsSlot) ? 'slot' : undefined });
+      dispatch(action);
     };
 
+    const selectItem = bindShopPurchase(slot, slotKey, item, action, performBuyShopItem);
     if (!item.sold) {
-      slot.addEventListener('pointerenter', (ev) => {
-        if (ev.pointerType === 'touch' || spatialDrag.promoted) return;
-        const foolHint = isFoolShop
-          ? `<div style="color:#f9a8d4;font-weight:800;">${hasLastConsumable ? `上次使用：${state.lastUsedConsumable.name}` : '尚无历史记录，购买后先入槽待用'}</div>`
-          : '';
-        const dragHint = `<div style="color:#94a3b8;font-size:10.5px;">向上拖拽${isInstantUse ? '买并使用' : '立即购买'} · 轻点两次确认</div>`;
-        showHoverTooltip(slot, `<strong>${item.name}</strong><div>${formatRichDesc(item.desc)}</div>${foolHint}${dragHint}`);
-      });
-      slot.addEventListener('pointerleave', hideHoverTooltip);
-
       attachSpatialDrag(slot, () => {
         if (item.sold) return null;
         return {
@@ -2533,19 +2557,10 @@ function renderShop() {
               onDrop: performBuyShopItem,
             },
           ],
-          onTap: (ev) => {
-            if (ev) ev.stopPropagation();
-            if (isAnimating) return;
-            setArmedShop(slotKey, slot);
-          },
+          onTap: selectItem,
         };
-      }, { scrollContainer: shopScrollEl });
+      });
     }
-
-    meta.querySelector('.buy-btn')?.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      performBuyShopItem();
-    });
 
     el.shopGrid.appendChild(slot);
   }
@@ -2563,15 +2578,15 @@ function renderShop() {
       <div class="voucher-body">
         <div class="voucher-name-row">
           <span class="voucher-name">${v.name}</span>
-          <span class="rarity-pill r-voucher">$${v.cost}</span>
         </div>
         <div class="voucher-desc">${formatRichDesc(v.desc)}</div>
         <button type="button" class="buy-btn shop-confirm-btn" ${canBuyV ? '' : 'disabled'}>
-          ${v.sold ? '本底注已领' : `购买优惠券 $${v.cost}`}
+          ${v.sold ? '本底注已领' : `${canBuyV ? '确认购买' : '金币不足'} $${v.cost}`}
         </button>
       </div>
     `;
 
+    const voucherAction = { type: 'buyVoucher' };
     const performBuyVoucher = () => {
       if (!canBuyV) {
         if (!v.sold) vfx.pop(vCard, '金币不足', 'debuff');
@@ -2582,16 +2597,11 @@ function renderShop() {
       audio.playVoucherBuy();
       const r = vCard.getBoundingClientRect();
       vfx.burst(r.left + r.width / 2, r.top + r.height / 2, '#fde047', 26, { ring: true });
-      dispatch({ type: 'buyVoucher' });
+      dispatch(voucherAction);
     };
 
+    const selectVoucher = bindShopPurchase(vCard, vKey, v, voucherAction, performBuyVoucher);
     if (!v.sold) {
-      vCard.addEventListener('pointerenter', (ev) => {
-        if (ev.pointerType === 'touch' || spatialDrag.promoted) return;
-        showHoverTooltip(vCard, `<strong>🎟️ ${v.name}</strong><div>${formatRichDesc(v.desc)}</div><div style="color:#fde047;">本局永久生效 · 拖拽或轻点两次购买</div>`);
-      });
-      vCard.addEventListener('pointerleave', hideHoverTooltip);
-
       attachSpatialDrag(vCard, () => {
         if (v.sold) return null;
         return {
@@ -2609,18 +2619,10 @@ function renderShop() {
               onDrop: performBuyVoucher,
             },
           ],
-          onTap: (ev) => {
-            if (ev) ev.stopPropagation();
-            if (isAnimating) return;
-            setArmedShop(vKey, vCard);
-          },
+          onTap: selectVoucher,
         };
-      }, { scrollContainer: shopScrollEl });
+      });
     }
-    vCard.querySelector('.buy-btn')?.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      performBuyVoucher();
-    });
     el.shopVoucherSlot.appendChild(vCard);
   } else {
     el.shopVoucherSlot.innerHTML = `<div style="margin:auto;font-size:12px;color:#94a3b8;font-weight:800;">全部优惠券已集齐!</div>`;
@@ -2634,11 +2636,6 @@ function renderShop() {
     const pkCard = document.createElement('div');
     pkCard.className = 'pack-shop-card' + (pk.sold ? ' sold' : '') + (armedShopKey === pkKey && !pk.sold ? ' is-armed' : '');
     pkCard.dataset.packUid = String(pk.uid);
-
-    const pricePill = document.createElement('span');
-    pricePill.className = 'pack-price-badge';
-    pricePill.textContent = pk.sold ? '已开' : `$${pk.cost}`;
-    pkCard.appendChild(pricePill);
 
     const thumb = document.createElement('div');
     thumb.className = 'pack-cover-thumb';
@@ -2663,11 +2660,12 @@ function renderShop() {
       </div>
       <div class="pack-desc">${pk.desc}</div>
       <button type="button" class="buy-btn shop-confirm-btn" ${canBuyPk ? '' : 'disabled'}>
-        ${pk.sold ? '已开启' : `开启 $${pk.cost}`}
+        ${pk.sold ? '已开启' : `${canBuyPk ? '确认拆包' : '金币不足'} $${pk.cost}`}
       </button>
     `;
     pkCard.appendChild(info);
 
+    const packAction = { type: 'buyPack', uid: pk.uid };
     const performBuyPack = () => {
       if (!canBuyPk) {
         if (!pk.sold) vfx.pop(pkCard, '金币不足', 'debuff');
@@ -2678,16 +2676,11 @@ function renderShop() {
       audio.playPackOpen();
       const r = pkCard.getBoundingClientRect();
       vfx.packRevealBurst(r.left + r.width / 2, r.top + r.height / 2, pk.accent || '#38bdf8');
-      dispatch({ type: 'buyPack', uid: pk.uid });
+      dispatch(packAction);
     };
 
+    const selectPack = bindShopPurchase(pkCard, pkKey, pk, packAction, performBuyPack);
     if (!pk.sold) {
-      pkCard.addEventListener('pointerenter', (ev) => {
-        if (ev.pointerType === 'touch' || spatialDrag.promoted) return;
-        showHoverTooltip(pkCard, `<strong>${pk.icon} ${pk.name}</strong><div>${pk.desc}</div><div style="color:#94a3b8;font-size:10.5px;">拖至中央松手拆包 · 轻点两次开启</div>`);
-      });
-      pkCard.addEventListener('pointerleave', hideHoverTooltip);
-
       attachSpatialDrag(pkCard, () => {
         if (pk.sold) return null;
         return {
@@ -2706,25 +2699,16 @@ function renderShop() {
               onDrop: performBuyPack,
             },
           ],
-          onTap: (ev) => {
-            if (ev) ev.stopPropagation();
-            if (isAnimating) return;
-            setArmedShop(pkKey, pkCard);
-          },
+          onTap: selectPack,
         };
-      }, { scrollContainer: shopScrollEl });
+      });
     }
-
-    info.querySelector('.buy-btn')?.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      performBuyPack();
-    });
 
     el.shopPacksRow.appendChild(pkCard);
   }
 }
 
-function renderPackOverlay() {
+function renderPackOverlay(freshPack) {
   const pack = state.pack;
   if (!pack) return;
 
@@ -2738,7 +2722,7 @@ function renderPackOverlay() {
         : pack.kind === 'celestial'
           ? '选择星球永久升级牌型'
           : '选择扑克牌永久加入牌组';
-  el.packPicksBadge.textContent = `剩余选择 ${pack.remainingPicks} / ${pack.totalPicks}`;
+  el.packPicksBadge.textContent = `还可选 ${pack.remainingPicks} 张`;
 
   if (el.packMobileRoster) {
     const showPackRoster = pack.kind === 'buffoon' && state.jokers.length > 0;
@@ -2746,13 +2730,18 @@ function renderPackOverlay() {
     if (showPackRoster) renderMobileShopRoster(el.packMobileRoster, { jokersOnly: true });
   }
 
+  if (freshPack) {
+    document.getElementById('pack-scroll-body').scrollTop = 0;
+    el.packChoicesRow.scrollTop = 0;
+  }
   el.packChoicesRow.innerHTML = '';
   const maxJokers = state.maxJokers || 5;
 
   (pack.items || []).forEach((item, idx) => {
     const col = document.createElement('div');
     col.className = 'pack-choice-card' + (item.picked ? ' sold' : '');
-    col.style.animationDelay = `${idx * 55}ms`;
+    if (freshPack) col.style.animationDelay = `${idx * 55}ms`;
+    else col.style.animation = 'none';
 
     let canPick = !item.picked;
     let btnLabel = '选择';
@@ -2821,21 +2810,13 @@ function renderPackOverlay() {
     meta.className = 'shop-card-meta';
     const descTxt = item.itemType === 'card'
       ? `${SUIT_SYMBOL[item.suit]}${rankLabel(item.rank)}${item.enhancement ? ` · ${ENH_LABEL[item.enhancement]}` : ''}${item.seal && SEAL_UI[item.seal] ? ` · ${SEAL_UI[item.seal].name}` : ''}`
-      : formatRichDesc(item.desc);
+      : describeShopCard(item);
 
     meta.innerHTML = `
       <div class="shop-item-desc">${descTxt}</div>
       <button type="button" class="buy-btn" ${canPick ? '' : 'disabled'}>${btnLabel}</button>
     `;
     col.appendChild(meta);
-
-    if (!item.picked) {
-      col.addEventListener('pointerenter', (ev) => {
-        if (ev.pointerType === 'touch') return;
-        showHoverTooltip(col, `<strong>${item.name || `${SUIT_SYMBOL[item.suit]}${rankLabel(item.rank)}`}</strong><div>${descTxt}</div>`);
-      });
-      col.addEventListener('pointerleave', hideHoverTooltip);
-    }
 
     meta.querySelector('.buy-btn')?.addEventListener('click', () => {
       if (!canPick) return;
@@ -2859,11 +2840,11 @@ function renderPackOverlay() {
     const hasDeath = (pack.items || []).some(it => !it.picked && it.tarotId === 'death');
     const orderedSel = pack.hand.filter(c => state.selectedUids.includes(c.uid));
     if (hasDeath && orderedSel.length === 2) {
-      el.packHandTitle.textContent = `💀 死神：将左牌 [${formatCardShort(orderedSel[0])}] 变为右牌 [${formatCardShort(orderedSel[1])}]（可拖拽或点 ⇄ 互换）`;
+      el.packHandTitle.textContent = `死神 · ${formatCardShort(orderedSel[0])} 变为 ${formatCardShort(orderedSel[1])}`;
     } else if (hasDeath) {
-      el.packHandTitle.textContent = '点选 2 张手牌施放死神（左牌变为右牌，支持拖拽或快捷按钮调序）';
+      el.packHandTitle.textContent = '死神需选 2 张，左牌变为右牌';
     } else {
-      el.packHandTitle.textContent = '点选目标手牌再点上方塔罗施放（支持拖拽或按钮调序）';
+      el.packHandTitle.textContent = '选中手牌后，点击塔罗按钮施放';
     }
     el.packHandSel.textContent = `已选 ${state.selectedUids.length} 张`;
 
@@ -3056,6 +3037,7 @@ function renderCashoutPanel() {
   `;
 
   el.cashoutRows.innerHTML = html;
+  document.getElementById('cashout-balance').textContent = `余额 $${formatNum(state.money)} → $${formatNum(state.money + c.totalEarn)}`;
   el.cashoutCtaAmount.textContent = `+$${c.totalEarn}`;
 
   if (isFreshOpen && !prefersReducedMotion()) {
@@ -3069,7 +3051,43 @@ function renderCashoutPanel() {
   }
 }
 
-function renderCenterStage() {
+function renderForecast(preview) {
+  const style = getPlayStyle(state.playStyle);
+  const remaining = Math.max(0, state.blindTarget - state.roundScore);
+  const mode = state.dailyDate ? '每日挑战 · ' : '';
+  let heading = mode + style.name + '流派';
+  let label = '还需';
+  let value = formatNum(remaining);
+  let detail = style.id === 'classic' ? '点选或滑选 1–5 张牌' : style.desc;
+  if (preview) {
+    heading = preview.handNameZh;
+    if (preview.styleLabel) heading += ' · ' + preview.styleLabel;
+    label = preview.isEstimate ? '至少得分' : '预计得分';
+    value = '+' + formatNum(preview.projectedScore);
+    const gap = formatNum(remaining - preview.projectedScore);
+    detail = preview.beatsBlind ? '本手可过关' : (preview.isEstimate ? `至多还差 ${gap} 分` : `还差 ${gap} 分`);
+    if (!preview.valid) detail = '通灵盲注需要打出 5 张牌';
+    if (preview.wipesMoney) detail += ' · 金币清零';
+    else if (preview.projectedMoney) detail += ` · +$${preview.projectedMoney}`;
+  }
+  let forecast = el.playedCardsRow.querySelector('.forecast');
+  if (!forecast) {
+    forecast = document.createElement('div');
+    forecast.className = 'forecast';
+    forecast.setAttribute('role', 'status');
+    forecast.innerHTML = '<div class="forecast-heading"></div><div class="forecast-main"><span></span><strong></strong></div><div class="forecast-detail"></div>';
+    el.playedCardsRow.replaceChildren(forecast);
+  }
+  forecast.classList.toggle('can-clear', !!preview?.beatsBlind);
+  forecast.classList.toggle('warning', !!preview && (!preview.valid || preview.wipesMoney));
+  forecast.querySelector('.forecast-heading').textContent = heading;
+  forecast.querySelector('span').textContent = label;
+  forecast.querySelector('strong').textContent = value;
+  forecast.querySelector('.forecast-detail').textContent = detail;
+}
+
+function renderCenterStage(preview) {
+  const openingPack = el.packPanel.classList.contains('hidden');
   el.playZone.classList.toggle('hidden', state.screen !== 'blind');
   el.cashoutPanel.classList.toggle('hidden', state.screen !== 'cashout');
   el.shopPanel.classList.toggle('hidden', state.screen !== 'shop');
@@ -3094,20 +3112,7 @@ function renderCenterStage() {
 
   if (state.screen === 'blind' && !isAnimating) {
     el.skipAnimPill.classList.add('hidden');
-    let pill = el.playedCardsRow.querySelector('#play-hint-pill');
-    const isTouchLike = window.innerWidth <= 820 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-    const hintText = isTouchLike
-      ? '点选或滑选 1–5 张牌'
-      : '点选或按住滑选 1–5 张牌';
-    if (!pill) {
-      el.playedCardsRow.innerHTML = `<div class="play-hint-pill" id="play-hint-pill">${hintText}</div>`;
-      pill = el.playedCardsRow.querySelector('#play-hint-pill');
-    } else if (pill.textContent !== hintText) {
-      pill.textContent = hintText;
-    }
-    if (pill) {
-      pill.classList.toggle('faded', state.selectedUids.length > 0);
-    }
+    renderForecast(preview);
   }
 
   if (state.screen === 'cashout' && state.cashoutInfo) {
@@ -3119,7 +3124,7 @@ function renderCenterStage() {
   }
 
   if (state.screen === 'pack') {
-    renderPackOverlay();
+    renderPackOverlay(openingPack);
   }
 
   if (state.screen === 'blind_select') {
@@ -3128,9 +3133,9 @@ function renderCenterStage() {
     el.blindsRow.innerHTML = '';
     const boss = getBossForAnte(state.ante, state);
     const defs = [
-      { idx: 0, title: '小盲注', target: getBlindTarget(state.ante, 0, null, state.stake, state.anteScale), reward: getBlindReward(0, state.stake), desc: '1× 底注基数 · 可跳过换取标签奖励' },
-      { idx: 1, title: '大盲注', target: getBlindTarget(state.ante, 1, null, state.stake, state.anteScale), reward: getBlindReward(1, state.stake), desc: '1.5× 底注基数 · 检验小丑成型速度' },
-      { idx: 2, title: boss.name, target: getBlindTarget(state.ante, 2, boss, state.stake, state.anteScale), reward: getBlindReward(2, state.stake), desc: `Boss 限制：${boss.desc}` },
+      { idx: 0, title: '小盲注', target: getBlindTarget(state.ante, 0, null, state.stake, state.anteScale), reward: getBlindReward(0, state.stake), desc: '1 倍底注 · 跳过可换取标签' },
+      { idx: 1, title: '大盲注', target: getBlindTarget(state.ante, 1, null, state.stake, state.anteScale), reward: getBlindReward(1, state.stake), desc: '1.5 倍底注 · 跳过可换取标签' },
+      { idx: 2, title: boss.name, target: getBlindTarget(state.ante, 2, boss, state.stake, state.anteScale), reward: getBlindReward(2, state.stake), desc: boss.desc },
     ];
 
     for (const d of defs) {
@@ -3145,14 +3150,14 @@ function renderCenterStage() {
           <strong class="bc-title" style="color:${d.idx === 2 ? '#fca5a5' : '#fde68a'}">${d.title}</strong>
           <span class="bc-reward">${d.reward > 0 ? `赏金 $${d.reward}` : '无赏金'}</span>
         </div>
-        <div class="bc-target">目标 ${formatNum(d.target)}</div>
+        <div class="bc-target"><span>目标</span> ${formatNum(d.target)}</div>
         <div class="bc-desc">${d.desc}</div>
         ${isCur && (state.tempHandSizeBonus || 0) > 0 ? `<div class="skip-tag-preview">🤹 <strong>杂耍生效</strong>：本回合手牌上限临时 <strong>+${state.tempHandSizeBonus}</strong></div>` : ''}
         ${isCur && (state.pendingFreeRerolls || 0) > 0 ? `<div class="skip-tag-preview">🎲 <strong>免费刷新已存</strong>：下次进店免费刷新 <strong>×${state.pendingFreeRerolls}</strong></div>` : ''}
         ${d.idx === 2 && (state.pendingInvestmentBonus || 0) > 0 ? `<div class="skip-tag-preview">💰 <strong>投资标签待兑现</strong>：击败此 Boss 结算额外 <strong>+$${formatNum(state.pendingInvestmentBonus)}</strong></div>` : ''}
         ${isCur && d.idx < 2 && tag ? `<div class="skip-tag-preview">${tag.icon} <strong>${tag.name}</strong>：${tag.desc}</div>` : ''}
-        ${isCur ? `<button type="button" class="primary-cta" id="btn-enter-blind">迎战此盲注</button>` : `<div class="bc-status">${isPast ? '已通过' : '等待解锁'}</div>`}
-        ${isCur && d.idx < 2 && tag ? `<button type="button" class="skip-btn" id="btn-skip-blind">跳过获取 ${tag.icon} ${tag.name}</button>` : ''}
+        ${isCur ? `<button type="button" class="primary-cta" id="btn-enter-blind">迎战${d.title}</button>` : `<div class="bc-status">${isPast ? '已通过' : '等待解锁'}</div>`}
+        ${isCur && d.idx < 2 && tag ? `<button type="button" class="skip-btn" id="btn-skip-blind">跳过 · 获得${tag.name}</button>` : ''}
       `;
       el.blindsRow.appendChild(card);
     }
@@ -3175,16 +3180,29 @@ function renderEndOverlay() {
   }
   const win = state.result === 'win';
   const stakeDef = getStakeDef(state.stake);
-  el.endBadge.textContent = win ? `${stakeDef.short}制霸!` : '牌局终结';
-  el.endTitle.textContent = win ? '小丑之王!' : '筹码耗尽';
-  el.endSubtitle.textContent = win
-    ? `你在【${stakeDef.name}】攻克全部 8 轮底注 Boss，以极致连携统治牌桌！`
-    : `止步于【${stakeDef.short}】底注 ${state.ante}/${state.maxAnte} · ${state.blindName}（目标 ${formatNum(state.blindTarget)} 分）`;
+  const mode = state.dailyDate ? '每日挑战 · ' : '';
+  el.endBadge.textContent = `${mode}${getPlayStyle(state.playStyle).name} · ${stakeDef.short} · 底注 ${state.ante}`;
+  el.endTitle.textContent = win ? '八轮制霸' : '出牌次数耗尽';
+  const gap = Math.max(0, state.blindTarget - state.roundScore);
+  el.endSubtitle.textContent = `${state.blindName}　${formatNum(state.roundScore)} / ${formatNum(state.blindTarget)} 分`;
   el.endStats.innerHTML = `
-    <div class="end-stat-box"><div class="tiny-label">最高单手</div><div style="font-size:20px;font-weight:900;color:#fde047;">${formatNum(state.bestHandScore)}</div></div>
-    <div class="end-stat-box"><div class="tiny-label">通关盲注</div><div style="font-size:20px;font-weight:900;color:#38bdf8;">${state.blindsCleared}</div></div>
-    <div class="end-stat-box"><div class="tiny-label">累计出牌</div><div style="font-size:20px;font-weight:900;color:#fb7185;">${state.totalHandsPlayed}</div></div>
+    <div class="end-stat-box">最高单手<strong>${formatNum(state.bestHandScore)}</strong></div>
+    <div class="end-stat-box">通关盲注<strong>${state.blindsCleared}</strong></div>
+    <div class="end-stat-box">累计出牌<strong>${state.totalHandsPlayed}</strong></div>
   `;
+  const advice = document.getElementById('end-advice');
+  if (win) {
+    advice.textContent = '选择无尽模式，带着这副牌挑战更高的底注。';
+  } else {
+    let tip = '试试升级常用牌型，让每手牌的基础倍率更高。';
+    if (state.lastBreakdown?.invalidPsychic) tip = '通灵盲注要求每次打出 5 张牌。';
+    else if (state.discardsLeft > 0) tip = `本关还剩 ${state.discardsLeft} 次弃牌，可以用来换掉散牌。`;
+    else if (state.playStyle === 'chorus') tip = '同花、顺子和葫芦都能触发合奏加成。';
+    else if (state.ante === 1) tip = '留住同花色的牌，凑齐 5 张同花再出牌。';
+    advice.textContent = `还差 ${formatNum(gap)} 分。${tip}`;
+  }
+  document.getElementById('btn-replay').classList.toggle('hidden', !!state.dailyDate || win);
+  document.getElementById('btn-restart-end').textContent = state.dailyDate ? '重试挑战' : '换牌新局';
   if (el.endSeedPill) {
     el.endSeedPill.textContent = `SEED · ${state.seedCode || '--------'}`;
   }
@@ -4037,11 +4055,14 @@ function processNewEvents() {
 
 function renderAll() {
   audio.setBossMode(!!state.boss);
-  renderSidebar();
+  const preview = state.screen === 'blind' && !isAnimating && state.selectedUids.length
+    ? getHandPreview(state)
+    : null;
+  renderSidebar(preview);
   renderJokers();
   renderConsumables();
-  renderCenterStage();
-  renderHand();
+  renderCenterStage(preview);
+  renderHand(null, preview);
   renderEndOverlay();
   deckViewer.update(state);
   recordProfileFromState(state, false);
@@ -4077,12 +4098,14 @@ async function playHandAnimated() {
   hidePopover();
   hideHoverTooltip();
 
+  el.progressFill.parentElement.style.removeProperty('--projected');
   const prevRoundScore = state.roundScore;
   const prevMoney = state.money;
   const playedSnapshot = state.hand.filter(c => state.selectedUids.includes(c.uid));
   const remainingSnapshot = state.hand.filter(c => !state.selectedUids.includes(c.uid));
 
   state = applyAction(state, state.selfId, { type: 'play' }, { tick: state.tick, now: 0 });
+  if (state.dailyDate) recordDailyScore(state);
   const bd = state.lastBreakdown;
   const scoringUidSet = new Set((bd && bd.evalResult && bd.evalResult.scoringCards ? bd.evalResult.scoringCards : []).map(c => c.uid));
 
@@ -4190,8 +4213,8 @@ async function playHandAnimated() {
         await sleepStep(165);
         if (cardNode) cardNode.classList.remove('scoring');
       }
-    } else if (step.kind === 'joker') {
-      const jokerNode = el.jokerRack.querySelector(`[data-joker-uid="${step.jokerUid}"]`);
+    } else if (step.kind === 'joker' || step.kind === 'style') {
+      const jokerNode = step.kind === 'style' ? el.playedCardsRow : el.jokerRack.querySelector(`[data-joker-uid="${step.jokerUid}"]`);
       el.chipsVal.textContent = formatNum(step.chips);
       el.multVal.textContent = formatNum(step.mult);
 
@@ -4260,8 +4283,7 @@ async function playHandAnimated() {
       audio.playScoreSlam(big, overkill);
       if (!skipScoring) {
         vfx.shake(overkill ? 'heavy' : big ? 'medium' : 'light');
-        const pr = el.playedCardsRow.getBoundingClientRect();
-        vfx.burst(pr.left + pr.width / 2, pr.top + pr.height / 2, overkill ? '#38bdf8' : big ? '#fde047' : '#60a5fa', overkill ? 38 : big ? 24 : 14, { ring: big });
+        vfx.scoreImpact(el.playedCardsRow, step.handScore, state.blindTarget, newRoundScore >= state.blindTarget, animSpeed);
         await vfx.rollNumber(el.roundScore, prevRoundScore, newRoundScore, Math.round(340 / animSpeed), (p) => audio.playOdometerTick(p));
         await sleepStep(160);
       } else {
@@ -4295,6 +4317,7 @@ async function playHandAnimated() {
 function dispatch(action) {
   const prevResult = state.result;
   state = applyAction(state, state.selfId, action, { tick: state.tick, now: 0 });
+  if (state.dailyDate && action.type === 'play') recordDailyScore(state);
   if (!prevResult && state.result) {
     recordProfileFromState(state, true);
     clearSavedRun();
@@ -4312,20 +4335,6 @@ function syncSpeedButton() {
 }
 
 // ===== Event Wiring =====
-el.stakeSelector.querySelectorAll('.stake-chip').forEach(btn => {
-  btn.addEventListener('click', () => {
-    selectedStake = btn.dataset.stake || 'white';
-    el.stakeSelector.querySelectorAll('.stake-chip').forEach(b => b.classList.toggle('active', b === btn));
-    const def = getStakeDef(selectedStake);
-    el.stakeDesc.textContent = def.desc;
-    state = setup({ tick: 0, now: 0 }, ['player-1'], { stake: selectedStake, seed: generateRandomSeed() });
-    clearCelebrations();
-    syncEventCursor(state);
-    audio.playSelect(true);
-    renderAll();
-  });
-});
-
 function resetDomPools() {
   handDomMap.clear();
   jokerDomMap.clear();
@@ -4333,33 +4342,47 @@ function resetDomPools() {
   el.jokerRack.innerHTML = '';
 }
 
-document.getElementById('start').addEventListener('click', () => {
+function startRun(options, saved = null) {
   audio.unlock();
   audio.playDeal();
-  clearSavedRun();
   clearCelebrations();
   resetDomPools();
-  state = setup({ tick: 0, now: 0 }, ['player-1'], { stake: selectedStake, seed: generateRandomSeed() });
+  if (saved) {
+    state = saved;
+  } else {
+    const seed = options.seed ?? generateRandomSeed();
+    state = setup({ tick: 0, now: 0 }, ['player-1'], { ...options, seed });
+    if (options.dailyDate) state.dailyDate = options.dailyDate;
+  }
   syncEventCursor(state);
   hasStarted = true;
+  el.appShell.inert = false;
   el.titleOverlay.classList.add('hidden');
   renderAll();
-});
+}
 
-el.btnContinueRun.addEventListener('click', () => {
-  const saved = loadSavedRun();
-  if (!saved) return;
-  audio.unlock();
-  audio.playDeal();
-  clearCelebrations();
-  resetDomPools();
-  state = saved;
-  selectedStake = state.stake || 'white';
-  syncEventCursor(state);
-  hasStarted = true;
-  el.titleOverlay.classList.add('hidden');
-  renderAll();
-});
+// After a fast swipe Chromium can suppress the next synthesized click.
+// Handle one stationary touch on a hand control and cancel the synthetic click.
+for (const button of [el.btnPlay, el.btnDiscard, el.btnClearSel, el.btnSortRank, el.btnSortSuit]) {
+  let tap = null;
+  button.addEventListener('touchstart', ev => {
+    tap = ev.touches.length === 1 && !button.disabled && !isAnimating ? ev.touches[0] : null;
+  }, { passive: true });
+  button.addEventListener('touchmove', ev => {
+    if (!tap) return;
+    const point = ev.touches[0];
+    if (ev.touches.length !== 1 || Math.hypot(point.clientX - tap.clientX, point.clientY - tap.clientY) > 12) tap = null;
+  }, { passive: true });
+  button.addEventListener('touchend', ev => {
+    const start = tap;
+    tap = null;
+    if (!start || !ev.cancelable || ev.touches.length || ev.defaultPrevented) return;
+    const point = ev.changedTouches[0];
+    if (point.identifier !== start.identifier || !button.contains(document.elementFromPoint(point.clientX, point.clientY))) return;
+    ev.preventDefault();
+    if (!isAnimating) button.click();
+  }, { passive: false });
+}
 
 el.btnPlay.addEventListener('click', () => {
   audio.unlock();
@@ -4482,8 +4505,13 @@ el.collectionTabs.addEventListener('click', (ev) => {
 });
 
 function toggleSpeedStep() {
-  speedIdx = (speedIdx + 1) % SPEED_STEPS.length;
-  animSpeed = SPEED_STEPS[speedIdx];
+  animSpeed = SPEED_STEPS.find(speed => speed > animSpeed) ?? SPEED_STEPS[0];
+  speedChosen = true;
+  try {
+    localStorage.setItem(SPEED_STORAGE_KEY, String(animSpeed));
+  } catch {
+    // The selected speed still applies for this session.
+  }
   tuningConfig.animSpeed = animSpeed;
   syncSpeedButton();
   audio.playSpeedToggle(animSpeed);
@@ -4519,7 +4547,6 @@ function syncMuteButtons() {
     el.btnMute.setAttribute('aria-pressed', m ? 'true' : 'false');
   }
   if (el.btnMuteTitle) {
-    el.btnMuteTitle.textContent = icon;
     el.btnMuteTitle.classList.toggle('is-muted', m);
     el.btnMuteTitle.setAttribute('aria-pressed', m ? 'true' : 'false');
   }
@@ -4562,6 +4589,11 @@ function returnToTitleMenu() {
   closeMobileMenu();
   audio.playDeal();
   hasStarted = false;
+  hidePopover();
+  hideSkinPopover();
+  hideHoverTooltip();
+  el.appShell.inert = true;
+  el.endOverlay.classList.add('hidden');
   refreshTitleStatus();
   el.titleOverlay.classList.remove('hidden');
 }
@@ -4728,13 +4760,17 @@ el.btnSkin.addEventListener('click', (ev) => {
 
 document.getElementById('btn-new-run').addEventListener('click', returnToTitleMenu);
 
+document.getElementById('btn-end-menu').addEventListener('click', returnToTitleMenu);
+document.getElementById('btn-replay').addEventListener('click', () => {
+  startRun({ stake: state.stake, playStyle: state.playStyle, seed: state.initialSeed });
+});
 document.getElementById('btn-restart-end').addEventListener('click', () => {
-  audio.playDeal();
-  clearSavedRun();
-  clearCelebrations();
-  resetDomPools();
-  lastProcessedEventId = 0;
-  dispatch({ type: 'restart', stake: selectedStake, seed: generateRandomSeed() });
+  const options = { stake: state.stake, playStyle: state.playStyle };
+  if (state.dailyDate) {
+    options.seed = state.seedCode;
+    options.dailyDate = state.dailyDate;
+  }
+  startRun(options);
 });
 
 el.endSeedPill?.addEventListener('click', () => {
@@ -4767,11 +4803,14 @@ document.addEventListener('click', (ev) => {
 
 window.addEventListener('keydown', (ev) => {
   if (!hasStarted) {
+    if (document.getElementById('lobby-dialog').open) return;
     if (ev.key === 'Escape') {
       el.collectionOverlay.classList.add('hidden');
       closeIosFsGuide();
       return;
     }
+    if (ev.key === 'm' || ev.key === 'M') toggleMuteAudio();
+    if (ev.target.closest?.('button')) return;
     if ((ev.key === 'Enter' || ev.key === ' ') && el.collectionOverlay.classList.contains('hidden') && (!el.iosFsOverlay || el.iosFsOverlay.classList.contains('hidden'))) {
       ev.preventDefault();
       document.getElementById('start').click();
@@ -4795,7 +4834,10 @@ window.addEventListener('keydown', (ev) => {
     dismissActiveCelebration();
     return;
   }
-  if (deckViewer.isOpen()) return;
+  if (deckViewer.isOpen() || (state.result && !isAnimating)) return;
+  if (!el.mobileMenuOverlay.classList.contains('hidden') ||
+      !el.collectionOverlay.classList.contains('hidden') ||
+      !el.iosFsOverlay.classList.contains('hidden')) return;
   if (ev.key === 'h' || ev.key === 'H') {
     if (el.infoOverlay.classList.contains('hidden')) {
       renderHandInfoTable();
@@ -4807,6 +4849,7 @@ window.addEventListener('keydown', (ev) => {
     }
     return;
   }
+  if (!el.infoOverlay.classList.contains('hidden')) return;
   if (ev.key === 'm' || ev.key === 'M') {
     el.btnMute.click();
     return;
@@ -4826,7 +4869,7 @@ window.addEventListener('keydown', (ev) => {
     }
     return;
   }
-  if (state.result || state.screen !== 'blind') return;
+  if (state.screen !== 'blind') return;
 
   if (ev.key >= '1' && ev.key <= '9') {
     const idx = Number(ev.key) - 1;
@@ -4860,6 +4903,8 @@ window.__omGame = {
       phase: !hasStarted ? 'lobby' : (state.result || 'playing'),
       result: state.result,
       stake: state.stake,
+      playStyle: state.playStyle,
+      dailyDate: state.dailyDate || null,
       screen: state.screen,
       ante: state.ante,
       maxAnte: state.maxAnte,
@@ -4902,6 +4947,7 @@ window.__omGame = {
     if (!action || typeof action !== 'object') return;
     if (action.type === 'start') {
       hasStarted = true;
+      el.appShell.inert = false;
       el.titleOverlay.classList.add('hidden');
       renderAll();
       return;
@@ -4953,6 +4999,7 @@ window.__omGame = {
       if (!next || typeof next !== 'object') return;
       Object.assign(tuningConfig, next);
       if (Number.isFinite(tuningConfig.animSpeed)) {
+        speedChosen = true;
         animSpeed = tuningConfig.animSpeed;
         syncSpeedButton();
       }
@@ -4997,7 +5044,7 @@ window.__omGame = {
 };
 
 syncEventCursor(state);
-renderTitleFan();
+initLobby({ loadSavedRun, startRun, audio });
 applyCardSkin(activeCardSkin, { announce: false });
 refreshTitleStatus();
 syncSpeedButton();

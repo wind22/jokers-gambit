@@ -49,7 +49,13 @@ function isEditableTarget(target) {
   return false;
 }
 
-const SKIN_FACE_ART = {
+export const SKIN_FACE_ART = {
+  court: {
+    11: './assets/court-1.webp',
+    12: './assets/court-2.webp',
+    13: './assets/court-3.webp',
+    14: './assets/court-0.webp',
+  },
   dwarf_bunny: {
     11: './assets/skin-bunny-j.webp',
     12: './assets/skin-bunny-q.webp',
@@ -285,7 +291,7 @@ export class DeckViewer {
         return;
       }
       if ((ev.key === 'v' || ev.key === 'V') && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !ev.repeat) {
-        if (isEditableTarget(ev.target)) return;
+        if (isEditableTarget(ev.target) || this.pillEl?.closest('[inert]') || this._getCurrentState()?.result) return;
         ev.preventDefault();
         this.toggle();
       }

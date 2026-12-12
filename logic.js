@@ -68,6 +68,33 @@ export const config = {
   idleTimeoutTicks: 1800,
 };
 
+// A style changes the run's rules without consuming RNG or occupying a Joker slot.
+export const PLAY_STYLES = {
+  classic: {
+    id: 'classic', name: '经典', color: '#ffcf70',
+    desc: '起手 $4，按注码规则挑战 8 轮底注',
+  },
+  finesse: {
+    id: 'finesse', name: '巧手', color: '#67d7ff',
+    desc: '出 1–3 张加 10 筹码，每轮底注再加 3。每关少弃 1 次',
+    discardPenalty: 1, chips: 10, chipsPerAnte: 3,
+  },
+  chorus: {
+    id: 'chorus', name: '合奏', color: '#ff95d9',
+    desc: '5 张牌全部计分时，最终倍率 ×1.5。起手 $2',
+    startingMoney: 2, xMult: 1.5,
+  },
+  venture: {
+    id: 'venture', name: '风投', color: '#82e6ab',
+    desc: '起手 $8，刷新省 $1。目标分提高 12%',
+    startingMoney: 8, rerollDiscount: 1, targetScale: 1.12,
+  },
+};
+
+export function getPlayStyle(id) {
+  return typeof id === 'string' && Object.hasOwn(PLAY_STYLES, id) ? PLAY_STYLES[id] : PLAY_STYLES.classic;
+}
+
 export const SUITS = ['spades', 'hearts', 'clubs', 'diamonds'];
 export const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // 11=J, 12=Q, 13=K, 14=A
 
@@ -335,6 +362,10 @@ function discountedCost(state, baseCost) {
 
 function getBaseRerollCost(state) {
   return Math.max(1, config.rerollBaseCost - (state.rerollDiscount || 0));
+}
+
+export function getInterest(state, money = state.money) {
+  return Math.min(state.maxInterest || config.maxInterest, Math.floor(Math.max(0, money) / 5));
 }
 
 export function cardChipValue(rank) {
@@ -1369,6 +1400,8 @@ export function setup(ctx, players, opts = {}) {
   const id = (players && players[0]) || 'player-1';
   const stakeId = (opts && STAKES[opts.stake]) ? opts.stake : config.stake;
   const stake = getStakeDef(stakeId);
+  const style = getPlayStyle(opts?.playStyle);
+  const startingDiscards = stake.startingDiscards - (style.discardPenalty || 0);
   const { initialSeed, seedCode } = normalizeSeed(opts && opts.seed);
   const bossOrder = buildBossOrder(initialSeed);
 
@@ -1393,6 +1426,7 @@ export function setup(ctx, players, opts = {}) {
     seed: initialSeed,
     bossOrder,
     stake: stake.id,
+    playStyle: style.id,
     ante: 1,
     maxAnte: config.maxAnte,
     endless: false,
@@ -1408,12 +1442,12 @@ export function setup(ctx, players, opts = {}) {
     lastPlayedHandId: null,
     blindsCleared: 0,
     startingHands: config.startingHands,
-    startingDiscards: stake.startingDiscards,
-    anteScale: config.anteScale,
+    startingDiscards,
+    anteScale: config.anteScale * (style.targetScale || 1),
     handsLeft: config.startingHands,
-    discardsLeft: stake.startingDiscards,
-    money: config.startingMoney,
-    rerollCost: config.rerollBaseCost,
+    discardsLeft: startingDiscards,
+    money: style.startingMoney ?? config.startingMoney,
+    rerollCost: getBaseRerollCost(style),
     maxJokers: config.maxJokers,
     maxConsumables: config.maxConsumables,
     shopCardSlots: config.shopCardSlots,
@@ -1421,7 +1455,7 @@ export function setup(ctx, players, opts = {}) {
     handSizeBonus: 0,
     tempHandSizeBonus: 0,
     shopDiscount: 0,
-    rerollDiscount: 0,
+    rerollDiscount: style.rerollDiscount || 0,
     freeRerolls: 0,
     pendingFreeRerolls: 0,
     pendingInvestmentBonus: 0,
@@ -1739,10 +1773,12 @@ function computeHandScoring(state, playedCards, { live = false, recordSteps = fa
   let mult = isFlint ? Math.max(1, Math.floor(evalResult.baseMult / 2)) : evalResult.baseMult;
   let effectiveMoney = state.money || 0;
   let earnedMoney = 0;
+  let wipesMoney = false;
 
   if (state.boss && state.boss.id === 'the_ox') {
     const mostId = getMostPlayedHandId(state.handPlays || {});
     if (mostId && evalResult.id === mostId && effectiveMoney > 0) {
+      wipesMoney = true;
       effectiveMoney = 0;
       if (live) {
         state.money = 0;
@@ -1964,6 +2000,23 @@ function computeHandScoring(state, playedCards, { live = false, recordSteps = fa
     }
   }
 
+  // Apply once after Jokers, even when a card retriggers. A debuffed card
+  // still forms the poker hand but cannot complete the five-card bonus.
+  let styleLabel = '';
+  if (state.playStyle === 'finesse' && playedCards.length <= 3) {
+    const style = PLAY_STYLES.finesse;
+    const deltaChips = style.chips + (state.ante - 1) * style.chipsPerAnte;
+    chips += deltaChips;
+    styleLabel = `${style.name} +${deltaChips} 筹`;
+    if (steps) steps.push({ kind: 'style', chips, mult, deltaChips, deltaText: styleLabel, tone: 'chips' });
+  } else if (state.playStyle === 'chorus' && evalResult.scoringCards.length === 5
+    && !evalResult.scoringCards.some(card => isCardDebuffed(state, card))) {
+    const { name, xMult } = PLAY_STYLES.chorus;
+    mult = Math.round(mult * xMult * 10) / 10;
+    styleLabel = `${name} ×${xMult}`;
+    if (steps) steps.push({ kind: 'style', chips, mult, xMult, deltaText: styleLabel, tone: 'xmult' });
+  }
+
   if (steps) {
     for (const uid of brokenCardUids) {
       steps.push({ kind: 'card_shatter', cardUid: uid, chips, mult, text: '玻璃碎裂!', deltaText: '玻璃碎裂!', tone: 'muted' });
@@ -1975,7 +2028,7 @@ function computeHandScoring(state, playedCards, { live = false, recordSteps = fa
     steps.push({ kind: 'total', chips, mult, handScore, earnedMoney });
   }
 
-  return { evalResult, playedCards, chips, mult, handScore, earnedMoney, steps: steps || [], brokenCardUids, invalidPsychic: false };
+  return { evalResult, playedCards, chips, mult, handScore, earnedMoney, steps: steps || [], brokenCardUids, invalidPsychic: false, styleLabel, wipesMoney };
 }
 
 function resolveHandScoring(state, playedCards) {
@@ -1994,35 +2047,45 @@ export function applyAction(state, playerId, action, ctx) {
     state.idleTicks = 0;
     const p = state.players[playerId];
 
-    if (action.type === 'setStake') {
+    if (action.type === 'setStake' || action.type === 'restart' || action.type === 'newRun') {
       const nextSeed = action.seed !== undefined ? action.seed : deriveNextSeed(state.initialSeed);
-      const fresh = setup(ctx || { tick: 0 }, [playerId], { stake: action.stake, seed: nextSeed });
-      fresh.anteScale = state.anteScale;
-      fresh.blindTarget = getBlindTarget(1, 0, null, fresh.stake, fresh.anteScale);
-      return fresh;
-    }
-
-    if (action.type === 'restart' || action.type === 'newRun') {
-      const nextSeed = action.seed !== undefined ? action.seed : deriveNextSeed(state.initialSeed);
-      const fresh = setup(ctx || { tick: 0 }, [playerId], { stake: action.stake || state.stake, seed: nextSeed });
-      fresh.startingHands = state.startingHands;
-      fresh.anteScale = state.anteScale;
-      fresh.handsLeft = fresh.startingHands;
+      const fresh = setup(ctx || { tick: 0 }, [playerId], {
+        stake: action.stake || state.stake,
+        playStyle: action.playStyle ?? state.playStyle,
+        seed: nextSeed,
+      });
+      if (action.type !== 'setStake') {
+        // A purchased hand belongs to this run. Only custom tuning survives a restart.
+        fresh.startingHands = state.startingHands - (state.vouchersOwned.includes('grabber') ? 1 : 0);
+        fresh.handsLeft = fresh.startingHands;
+      }
+      // Retain custom difficulty tuning, not the previous style's target modifier.
+      const previousScale = getPlayStyle(state.playStyle).targetScale || 1;
+      fresh.anteScale = state.anteScale / previousScale * (getPlayStyle(fresh.playStyle).targetScale || 1);
       fresh.blindTarget = getBlindTarget(1, 0, null, fresh.stake, fresh.anteScale);
       return fresh;
     }
 
     if (action.type === 'applyTuning') {
+      const style = getPlayStyle(state.playStyle);
+      const discardPenalty = style.discardPenalty || 0;
+      const discardBonus = state.vouchersOwned.includes('wasteful') ? 1 : 0;
       if (action.stake && STAKES[action.stake] && action.stake !== state.stake) {
         const stakeDef = getStakeDef(action.stake);
         state.stake = stakeDef.id;
-        state.startingDiscards = stakeDef.startingDiscards + (state.vouchersOwned.includes('wasteful') ? 1 : 0);
+        state.startingDiscards = stakeDef.startingDiscards - discardPenalty + discardBonus;
         state.discardsLeft = Math.min(state.discardsLeft, state.startingDiscards);
         state.blindReward = getBlindReward(state.blindIndex, state.stake);
       }
-      if (Number.isFinite(action.startingHands)) state.startingHands = Math.max(2, Math.min(8, Math.round(action.startingHands)));
-      if (Number.isFinite(action.startingDiscards)) state.startingDiscards = Math.max(1, Math.min(6, Math.round(action.startingDiscards)));
-      if (Number.isFinite(action.anteScale)) state.anteScale = Math.max(0.5, Math.min(2.0, Number(action.anteScale)));
+      if (Number.isFinite(action.startingHands)) {
+        const baseHands = Math.max(2, Math.min(8, Math.round(action.startingHands)));
+        state.startingHands = baseHands + (state.vouchersOwned.includes('grabber') ? 1 : 0);
+      }
+      if (Number.isFinite(action.startingDiscards)) {
+        const baseDiscards = Math.min(6, Math.round(action.startingDiscards));
+        state.startingDiscards = Math.max(1, baseDiscards - discardPenalty) + discardBonus;
+      }
+      if (Number.isFinite(action.anteScale)) state.anteScale = Math.max(0.5, Math.min(2.0, action.anteScale)) * (style.targetScale || 1);
       state.blindTarget = getBlindTarget(state.ante, state.blindIndex, state.boss, state.stake, state.anteScale);
       return state;
     }
@@ -2348,8 +2411,7 @@ export function applyAction(state, playerId, action, ctx) {
           state.jokers = state.jokers.filter(j => !extinctUids.has(j.uid));
         }
 
-        const maxInt = state.maxInterest || config.maxInterest;
-        const interest = Math.min(maxInt, Math.floor(Math.max(0, state.money) / 5));
+        const interest = getInterest(state);
         const handsBonus = state.handsLeft;
         const totalEarn = state.blindReward + handsBonus + interest + goldBonus + jokerBonus + investmentBonus;
         state.cashoutInfo = {
@@ -2811,6 +2873,7 @@ export function deserializeRunState(payload) {
 
     // Sanitize & backfill required fields for safe recovery
     if (!STAKES[s.stake]) s.stake = 'white';
+    s.playStyle = getPlayStyle(s.playStyle).id;
     if (!Number.isFinite(s.seed)) s.seed = DEFAULT_SEED;
     if (!Number.isFinite(s.initialSeed)) s.initialSeed = s.seed;
     if (typeof s.seedCode !== 'string' || !s.seedCode) s.seedCode = formatSeedCode(s.initialSeed);
@@ -3212,6 +3275,7 @@ export function summarize(state) {
   return {
     phase: state.result ?? state.phase,
     stake: state.stake,
+    playStyle: state.playStyle,
     screen: state.screen,
     ante: state.ante,
     blindIndex: state.blindIndex,
@@ -3425,6 +3489,9 @@ export function getHandPreview(state, selectedUids) {
     projectedMult: 0,
     projectedScore: 0,
     projectedMoney: 0,
+    isEstimate: false,
+    wipesMoney: false,
+    styleLabel: '',
     remainingTarget,
     beatsBlind: false,
     overkillRatio: 0,
@@ -3441,28 +3508,16 @@ export function getHandPreview(state, selectedUids) {
   if (playedCards.length === 0) return emptyPreview('未选择有效手牌');
   if (playedCards.length > config.maxSelect) return emptyPreview(`最多选择 ${config.maxSelect} 张牌`);
 
-  const hasSplash = (state.jokers || []).some(j => j.id === 'splash_joker' && !j.disabled);
-  const evalResult = evaluatePokerHand(playedCards, state.handLevels, hasSplash);
-  if (!evalResult) return emptyPreview('无效牌型');
-
-  if (state.boss && state.boss.id === 'the_psychic' && playedCards.length !== 5) {
+  const sim = computeHandScoring(state, playedCards);
+  const { evalResult } = sim;
+  if (sim.invalidPsychic) {
     return {
-      valid: false,
+      ...emptyPreview('通灵盲注：必须恰好打出 5 张牌！'),
       handKey: evalResult.id,
       handName: evalResult.en,
       handNameZh: evalResult.name,
       level: evalResult.level,
-      baseChips: 0,
-      baseMult: 0,
-      projectedChips: 0,
-      projectedMult: 0,
-      projectedScore: 0,
-      projectedMoney: 0,
-      remainingTarget,
-      beatsBlind: false,
-      overkillRatio: 0,
       scoringUids: evalResult.scoringUids,
-      invalidReason: '通灵盲注：必须恰好打出 5 张牌！',
     };
   }
 
@@ -3470,7 +3525,6 @@ export function getHandPreview(state, selectedUids) {
   const baseChips = isFlint ? Math.max(1, Math.floor(evalResult.baseChips / 2)) : evalResult.baseChips;
   const baseMult = isFlint ? Math.max(1, Math.floor(evalResult.baseMult / 2)) : evalResult.baseMult;
 
-  const sim = computeHandScoring(state, playedCards, { live: false, recordSteps: false });
   const projectedScore = sim.handScore;
   const beatsBlind = remainingTarget > 0 ? projectedScore >= remainingTarget : projectedScore > 0;
   const overkillRatio = remainingTarget > 0
@@ -3489,6 +3543,9 @@ export function getHandPreview(state, selectedUids) {
     projectedMult: sim.mult,
     projectedScore,
     projectedMoney: sim.earnedMoney,
+    isEstimate: evalResult.scoringCards.some(card => card.enhancement === 'lucky' && !isCardDebuffed(state, card)),
+    wipesMoney: sim.wipesMoney,
+    styleLabel: sim.styleLabel,
     remainingTarget,
     beatsBlind,
     overkillRatio,
@@ -3535,6 +3592,46 @@ export function runSelfTests() {
     && getBlindTarget(8, 2, null, 'green') === 200000
     && getBlindTarget(8, 2, null, 'gold') === 400000
     && getBlindTarget(5, 2, getBossForAnte(5), 'white') === 44000;
+
+  // Styles share the same shuffle. Check edge cases where the visible
+  // selection, scoring cards, and cards allowed by the boss differ.
+  const finesse = setup(null, ['p'], { playStyle: 'finesse', stake: 'gold' });
+  const chorus = setup(null, ['p'], { playStyle: 'chorus' });
+  const venture = setup(null, ['p'], { playStyle: 'venture' });
+  const sameDeal = [finesse, chorus, venture].every(run => run.hand.every((card, i) => card.uid === s1.hand[i].uid));
+  finesse.hand = fh.scoringCards;
+  finesse.ante = 3;
+  const shortHand = getHandPreview(finesse, [1, 2]);
+  const extraCards = getHandPreview(finesse, [1, 2, 3, 4]);
+  finesse.boss = { id: 'the_psychic' };
+  const blockedHand = getHandPreview(finesse, [1, 2]);
+  chorus.hand = fh.scoringCards;
+  chorus.selectedUids = fh.scoringUids;
+  chorus.boss = { id: 'the_club' };
+  const blockedChorus = getHandPreview(chorus);
+  chorus.boss = null;
+  const fullChorus = getHandPreview(chorus);
+  applyAction(chorus, 'p', { type: 'play' });
+  const styleScoring = sameDeal && finesse.discardsLeft === 1
+    && shortHand.projectedChips === 10 + 9 + 9 + 16 && !extraCards.styleLabel
+    && !blockedHand.valid && !blockedHand.styleLabel
+    && chorus.money === 2 && !blockedChorus.styleLabel && fullChorus.projectedMult === 6
+    && fullChorus.projectedScore === chorus.lastBreakdown.handScore
+    && chorus.lastBreakdown.steps.some(step => step.kind === 'style' && step.deltaText === fullChorus.styleLabel);
+
+  enterShop(venture);
+  const restoredVenture = deserializeRunState(serializeRunState(venture));
+  restoredVenture.shopVoucher = { voucherId: 'grabber', cost: 5, sold: false };
+  applyAction(restoredVenture, 'p', { type: 'buyVoucher' });
+  const replay = applyAction(restoredVenture, 'p', { type: 'restart' });
+  const switched = applyAction(replay, 'p', { type: 'newRun', playStyle: 'classic' });
+  const oldSave = JSON.parse(serializeRunState(s1));
+  delete oldSave.state.playStyle;
+  const stylePersistence = venture.money === 8 && venture.rerollCost === 4
+    && restoredVenture.startingHands === 5 && replay.handsLeft === 4
+    && replay.playStyle === 'venture' && replay.blindTarget === 336
+    && switched.blindTarget === 300 && switched.money === 4 && switched.rerollCost === 5
+    && deserializeRunState(oldSave)?.playStyle === 'classic';
 
   // 3. getDeckSnapshot (with seals)
   const snap0 = getDeckSnapshot(s1);
@@ -3981,12 +4078,15 @@ export function runSelfTests() {
   const tarotAndSkipTightening = ante1NoMega && temperanceOk && foolOk && luckyOk && juggleOk;
 
   const ok = pokerHands && authenticOpening && stakeScaling && deckSnapshot && handPreview
+    && styleScoring && stylePersistence
     && consumablesAndSeals && packsAndVouchers && serOk && reorderHand && reorderJoker && rewardEvents && seedIsolation && bossMinAnte && packAndSelectedReorder && balatro101f && planBTransitionJokers && tarotAndSkipTightening;
   return {
     ok,
     pokerHands,
     authenticOpening,
     stakeScaling,
+    styleScoring,
+    stylePersistence,
     deckSnapshot,
     handPreview,
     consumablesAndSeals,

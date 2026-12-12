@@ -1,12 +1,11 @@
-// Joker's Gambit — Visual Effects Engine (FX Particles, Glass Shatter, 3-Tier Balatro Fire,
-// Unclipped Viewport Pop Badges, Damped Shake, Hitstop, Odometer Rolling & Big-Number Formatter)
+// Joker's Gambit — table effects, score choreography and HUD formatting
 
 const VFX_STYLE_ID = 'vfx-engine-styles';
 
 const TONE_GLOW = {
-  chips: 'rgba(0, 147, 255, 0.92)',
-  mult: 'rgba(254, 95, 85, 0.95)',
-  xmult: 'rgba(168, 85, 247, 0.95)',
+  chips: '#5ce2eb',
+  mult: '#ff7759',
+  xmult: '#ffcb57',
   gold: 'rgba(245, 183, 0, 0.95)',
   debuff: 'rgba(248, 113, 113, 0.85)',
   shatter: 'rgba(56, 189, 248, 0.95)',
@@ -20,7 +19,7 @@ const SHAKE_PRESETS = {
 };
 
 /**
- * Formats numbers for Balatro-style HUD displays:
+ * Formats numbers for compact HUD displays:
  * - Up to 999,999: integer comma formatting ("12,450")
  * - 1M..999.99M: "1.24M"
  * - 1B..999.99B: "3.50B"
@@ -102,105 +101,67 @@ function injectVfxStyles() {
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
     }
 
-    .vfx-pop-badge {
-      position: fixed;
-      left: 0;
-      top: 0;
-      pointer-events: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
-      font-size: 17px;
+    .vfx-pop-badge, .vfx-total {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: max-content;
       font-weight: 900;
       line-height: 1.15;
-      letter-spacing: 0.3px;
-      white-space: nowrap;
+      text-align: center;
       font-variant-numeric: tabular-nums;
-      color: #ffffff;
-      border: 2px solid rgba(255, 255, 255, 0.85);
-      text-shadow:
-        0 2px 0 rgba(0, 0, 0, 0.85),
-        0 0 6px rgba(0, 0, 0, 0.55);
-      box-shadow:
-        0 7px 18px rgba(0, 0, 0, 0.52),
-        0 2px 0 rgba(0, 0, 0, 0.72),
-        inset 0 1px 0 rgba(255, 255, 255, 0.42);
-      will-change: transform, opacity;
-      z-index: 951;
+      color: #fffbed;
+      border: 1px solid var(--rim);
+      box-shadow: inset 0 1px 0 #fff3, 0 2px 0 #0c161dcc, 0 4px 12px #0006;
+      text-shadow: 0 1px 2px #000a;
     }
 
-    .vfx-pop-badge.tone-chips {
-      background: linear-gradient(180deg, #1ea7ff 0%, #0077e6 60%, #0058b3 100%);
-      border-color: #b9e4ff;
-      box-shadow:
-        0 6px 18px rgba(0, 147, 255, 0.55),
-        0 2px 0 rgba(0, 29, 68, 0.9),
-        inset 0 1px 0 rgba(255, 255, 255, 0.48);
+    .vfx-pop-badge {
+      font-size: clamp(14px, 2.2vmin, 18px);
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: linear-gradient(#fff1, #0002), var(--ink);
+      overflow-wrap: anywhere;
     }
 
-    .vfx-pop-badge.tone-mult {
-      background: linear-gradient(180deg, #ff7066 0%, #fe5f55 52%, #c8251d 100%);
-      border-color: #ffd1cd;
-      box-shadow:
-        0 6px 18px rgba(254, 95, 85, 0.58),
-        0 2px 0 rgba(74, 12, 10, 0.92),
-        inset 0 1px 0 rgba(255, 255, 255, 0.45);
-    }
-
+    .vfx-pop-badge.tone-chips { --rim: #96f5ff; --ink: #045979; }
+    .vfx-pop-badge.tone-mult { --rim: #ffc9ab; --ink: #bc3625; }
     .vfx-pop-badge.tone-xmult {
-      font-size: 19px;
-      padding: 5px 14px;
-      background: linear-gradient(135deg, #ff8f00 0%, #ec2f6a 52%, #a855f7 100%);
-      border-color: #fef08a;
-      box-shadow:
-        0 0 22px rgba(255, 143, 0, 0.65),
-        0 6px 20px rgba(168, 85, 247, 0.58),
-        0 2px 0 rgba(59, 7, 100, 0.92),
-        inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      --rim: #ffe592;
+      --ink: #8c2229;
+      color: #fff1ab;
+      font-size: clamp(16px, 2.5vmin, 21px);
+      box-shadow: inset 0 0 0 2px #8c2229, inset 0 0 0 3px #ffe59288, 0 4px 14px #0007;
     }
+    .vfx-pop-badge.tone-gold { --rim: #ffe498; --ink: #795317; color: #ffeda8; }
+    .vfx-pop-badge.tone-debuff { --rim: #ff826b; --ink: #332429; color: #ffd2c6; }
+    .vfx-pop-badge.tone-shatter { --rim: #e9ffff; --ink: #39657a; }
+    .vfx-pop-badge.tone-retrigger { --rim: #f7d4ff; --ink: #6d427e; }
 
-    .vfx-pop-badge.tone-gold {
-      background: linear-gradient(180deg, #ffd13b 0%, #f5b700 55%, #b87400 100%);
-      border-color: #fff5c2;
-      color: #fffef5;
-      text-shadow:
-        0 2px 0 rgba(62, 32, 0, 0.92),
-        0 0 7px rgba(0, 0, 0, 0.65);
-      box-shadow:
-        0 6px 18px rgba(245, 183, 0, 0.6),
-        0 2px 0 rgba(66, 36, 0, 0.92),
-        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    .vfx-total {
+      --rim: #98e8de;
+      --ink: #123e46;
+      display: flex;
+      align-items: center;
+      gap: 0.45em;
+      padding: 0.18em 0.55em 0.22em;
+      font-size: clamp(24px, 5vmin, 44px);
+      letter-spacing: -0.03em;
+      background: linear-gradient(120deg, #ffffff0d 42%, #ffffff1a 42% 48%, transparent 48%), var(--ink);
+      border-radius: 0.3em;
+      box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 4px #fffbdd55, 0 3px 0 #04191c, 0 8px 24px #0008;
     }
-
-    .vfx-pop-badge.tone-debuff {
-      background: linear-gradient(180deg, #475569 0%, #27303f 65%, #1e1b24 100%);
-      border-color: #f87171;
-      color: #fecaca;
-      box-shadow:
-        0 6px 16px rgba(153, 27, 27, 0.55),
-        0 2px 0 rgba(15, 23, 42, 0.95);
+    .vfx-total::before, .vfx-total::after {
+      content: '';
+      width: 0.21em;
+      height: 0.21em;
+      background: var(--rim);
+      transform: rotate(45deg);
     }
-
-    .vfx-pop-badge.tone-shatter {
-      background: linear-gradient(180deg, #7dd3fc 0%, #0ea5e9 55%, #0369a1 100%);
-      border-color: #f0f9ff;
-      color: #ffffff;
-      box-shadow:
-        0 0 20px rgba(125, 211, 252, 0.78),
-        0 5px 16px rgba(2, 132, 199, 0.6),
-        0 2px 0 rgba(8, 47, 73, 0.92);
-    }
-
-    .vfx-pop-badge.tone-retrigger {
-      background: linear-gradient(180deg, #d8b4fe 0%, #c084fc 45%, #7e22ce 100%);
-      border-color: #f5e9ff;
-      box-shadow:
-        0 0 20px rgba(192, 132, 252, 0.72),
-        0 5px 16px rgba(126, 34, 206, 0.55),
-        0 2px 0 rgba(46, 16, 101, 0.92);
+    .vfx-total.cleared {
+      --rim: #ffe498;
+      --ink: #812d22;
+      color: #fff0b7;
+      border-width: 2px;
     }
 
     .fire-t1 {
@@ -289,7 +250,7 @@ export class VfxEngine {
       this.popLayerEl = null;
     }
 
-    // Dedicated Balatro Fire Canvas mounted inside scoreMachineEl
+    // Dedicated fire canvas mounted inside scoreMachineEl
     this.fireCanvas = null;
     this.fireCtx = null;
     this._fireW = 0;
@@ -310,6 +271,7 @@ export class VfxEngine {
     this._shards = [];
     this._rings = [];
     this._coins = [];
+    this._trails = [];
 
     // Damped sinusoidal shake state
     this._shake = {
@@ -326,10 +288,11 @@ export class VfxEngine {
     this._pulseAnims = new WeakMap();
     this._activeRolls = new Map();
     this._hitstopTimers = new Set();
-    this._recentAnchorPops = new Map();
+    this._badges = new Map();
 
     // Resize handling
     this._onResize = () => {
+      this._trails.length = 0;
       this._resizeFxCanvas();
       this._resizeFireCanvas();
       this._fireZoneMeasureAt = 0;
@@ -340,7 +303,7 @@ export class VfxEngine {
     this._resizeFxCanvas();
     this._resizeFireCanvas();
 
-    // 60fps RAF loop
+    // Sleep between effects. Keep one extra frame to clear the last drawing.
     this._rafId = null;
     this._lastTs = typeof performance !== 'undefined' ? performance.now() : 0;
     this._loop = (ts) => {
@@ -350,11 +313,15 @@ export class VfxEngine {
       this._stepFx(dt);
       this._stepFire(dt, ts);
       this._stepShake(dt);
-      this._rafId = requestAnimationFrame(this._loop);
+      const active = this._fxWasDirty || this._fireWasDirty || this._shake.active || this._fireTarget > 0;
+      this._rafId = active ? requestAnimationFrame(this._loop) : null;
     };
-    if (typeof requestAnimationFrame === 'function') {
-      this._rafId = requestAnimationFrame(this._loop);
-    }
+  }
+
+  _wake() {
+    if (this._rafId !== null || this._destroyed || typeof requestAnimationFrame !== 'function') return;
+    this._lastTs = performance.now();
+    this._rafId = requestAnimationFrame(this._loop);
   }
 
   _initFireCanvas() {
@@ -445,32 +412,30 @@ export class VfxEngine {
 
   setReducedMotion(flag) {
     this.reducedMotion = !!flag;
-    if (this.reducedMotion && this._shake.active) {
-      this._shake.active = false;
-      if (this.shakeTargetEl) {
-        this.shakeTargetEl.style.transform = '';
-      }
-    }
+    if (this.reducedMotion) this.skipActive();
   }
 
   /**
    * Spawn vibrant glowing spark/diamond/confetti burst on #fx-canvas.
    */
   burst(x, y, color = '#fbbf24', count = 18, opts = {}) {
-    if (this._destroyed || !this.fxCtx) return;
+    if (this._destroyed || this.reducedMotion || !this.fxCtx) return;
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
 
-    const actualCount = this.reducedMotion ? Math.min(6, Math.max(3, Math.round(count * 0.3))) : count;
+    this._wake();
+    const actualCount = Math.min(count, 128 - this._particles.length);
     const shapes = opts.shapes || ['diamond', 'spark', 'confetti'];
     const palette = Array.isArray(opts.palette) && opts.palette.length > 0 ? opts.palette : [color, '#ffffff', color];
-    const baseSpeed = opts.speed ?? (this.reducedMotion ? 2.8 : 5.4);
+    const baseSpeed = opts.speed ?? 5.4;
     const gravity = opts.gravity ?? 0.22;
     const drag = opts.drag ?? 0.965;
     const upwardBias = opts.upwardBias ?? 1.8;
     const baseSize = opts.size ?? 5.5;
 
     for (let i = 0; i < actualCount; i++) {
-      const angle = (Math.PI * 2 * i) / actualCount + (Math.random() - 0.5) * 0.55;
+      const angle = opts.direction === undefined
+        ? (Math.PI * 2 * i) / actualCount + (Math.random() - 0.5) * 0.55
+        : opts.direction + ((i + Math.random()) / actualCount - 0.5) * 2.8;
       const sp = baseSpeed * (0.45 + Math.random() * 0.85);
       const shape = shapes[i % shapes.length];
       const pColor = palette[i % palette.length];
@@ -493,7 +458,7 @@ export class VfxEngine {
       });
     }
 
-    if (!this.reducedMotion && (opts.ring || actualCount >= 22)) {
+    if (opts.ring || actualCount >= 22) {
       this._rings.push({
         x,
         y,
@@ -511,7 +476,7 @@ export class VfxEngine {
    * Shatter a glass card into crystalline triangle shards bursting from a DOMRect (or Element).
    */
   shatterCard(rectOrEl, color = '#93c5fd') {
-    if (this._destroyed || !this.fxCtx || !rectOrEl) return;
+    if (this._destroyed || !this.fxCtx || !rectOrEl || this.reducedMotion) return;
     const rect =
       typeof rectOrEl.getBoundingClientRect === 'function'
         ? rectOrEl.getBoundingClientRect()
@@ -523,7 +488,7 @@ export class VfxEngine {
     const cx = rect.left + w * 0.5;
     const cy = rect.top + h * 0.5;
 
-    const shardCount = this.reducedMotion ? 8 : 22;
+    const shardCount = 22;
     const cols = 4;
     const rows = Math.ceil(shardCount / cols);
 
@@ -536,7 +501,7 @@ export class VfxEngine {
       const dx = px - cx;
       const dy = py - cy;
       const dist = Math.hypot(dx, dy) || 1;
-      const burstSpeed = (this.reducedMotion ? 2.2 : 3.8) + Math.random() * 4.8;
+      const burstSpeed = 3.8 + Math.random() * 4.8;
       const vx = (dx / dist) * burstSpeed + (Math.random() - 0.5) * 2.2;
       const vy = (dy / dist) * burstSpeed - 2.4 - Math.random() * 2.5;
 
@@ -569,7 +534,7 @@ export class VfxEngine {
     }
 
     // Crisp crystalline sparkles & shockwave ring
-    this.burst(cx, cy, color, this.reducedMotion ? 5 : 14, {
+    this.burst(cx, cy, color, 14, {
       shapes: ['diamond', 'spark'],
       palette: ['#ffffff', '#e0f2fe', color, '#38bdf8'],
       speed: 6.2,
@@ -581,102 +546,180 @@ export class VfxEngine {
     });
   }
 
-  /**
-   * Spawn an unclipped high-contrast Balatro bouncy pill badge over an Element or DOMRect.
-   */
-  pop(anchorElOrRect, text, tone = 'chips', opts = {}) {
-    if (this._destroyed || !this.popLayerEl || typeof document === 'undefined') return null;
-
-    const badge = document.createElement('div');
-    const safeTone = TONE_GLOW[tone] ? tone : 'chips';
-    badge.className = `vfx-pop-badge tone-${safeTone}`;
-    badge.textContent = String(text ?? '');
-    if (opts.fontSize) badge.style.fontSize = `${opts.fontSize}px`;
-
-    // Resolve anchor coordinates in viewport space
-    const vw = window.innerWidth || 1280;
-    const vh = window.innerHeight || 800;
-    let x = vw * 0.5;
-    let y = vh * 0.42;
-    let anchorKey = 'center';
-
-    if (anchorElOrRect) {
-      const r =
-        typeof anchorElOrRect.getBoundingClientRect === 'function'
-          ? anchorElOrRect.getBoundingClientRect()
-          : anchorElOrRect;
-      if (r && Number.isFinite(r.left) && Number.isFinite(r.top)) {
-        const rw = r.width ?? 0;
-        x = r.left + rw * 0.5;
-        y = r.top - 24;
-        anchorKey = `${Math.round(x / 24)}:${Math.round(y / 24)}`;
-      }
-    }
-
-    // Slight anti-overlap stagger when multiple pops fire on the same anchor rapidly
-    const now = performance.now();
-    const prev = this._recentAnchorPops.get(anchorKey);
-    let stackIdx = 0;
-    if (prev && now - prev.ts < 240) {
-      stackIdx = (prev.idx + 1) % 4;
-    }
-    this._recentAnchorPops.set(anchorKey, { ts: now, idx: stackIdx });
-    if (this._recentAnchorPops.size > 32) {
-      for (const [k, v] of this._recentAnchorPops) {
-        if (now - v.ts > 400) this._recentAnchorPops.delete(k);
-      }
-    }
-
-    x += (opts.offsetX || 0) + (stackIdx === 0 ? 0 : (stackIdx % 2 === 1 ? 14 : -14));
-    y += (opts.offsetY || 0) - stackIdx * 24;
-
-    // Position temporarily to measure width/height accurately, then viewport-clamp
-    const bw = Math.min(240, Math.max(72, String(text ?? '').length * 11 + 28));
-    const bh = 32;
-    const margin = opts.margin ?? 16;
-    const clampedX = clamp(x, margin + bw * 0.5, Math.max(margin + bw * 0.5, vw - margin - bw * 0.5));
-    const clampedY = clamp(y, margin + bh * 0.5 + 18, Math.max(margin + bh * 0.5 + 18, vh - margin - bh * 0.5));
-
-    badge.style.left = `${clampedX}px`;
-    badge.style.top = `${clampedY}px`;
-    badge.style.transform = 'translate(-50%, -50%)';
+  // Lay out the actual localized text, including long prompts, before choosing a lane.
+  _showBadge(badge, x, y, duration, margin, isTotal = false) {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    badge.style.maxWidth = `${width - 2 * margin}px`;
     this.popLayerEl.appendChild(badge);
-
-    const speedMult = opts.speedMult && opts.speedMult > 0 ? opts.speedMult : 1;
-    const duration = Math.max(280, Math.round((opts.duration ?? 720) / speedMult));
-    const tilt = this.reducedMotion ? 0 : (Math.random() - 0.5) * 11;
-
-    const cleanup = () => {
-      if (badge.parentNode) badge.parentNode.removeChild(badge);
-    };
-
-    if (typeof badge.animate === 'function') {
-      const keyframes = this.reducedMotion
-        ? [
-            { transform: 'translate(-50%, -50%) scale(0.92)', opacity: 0, offset: 0 },
-            { transform: 'translate(-50%, -58%) scale(1)', opacity: 1, offset: 0.18 },
-            { transform: 'translate(-50%, -66%) scale(1)', opacity: 1, offset: 0.74 },
-            { transform: 'translate(-50%, -82%) scale(0.96)', opacity: 0, offset: 1 },
-          ]
-        : [
-            { transform: `translate(-50%, -30%) scale(0.32) rotate(${(-tilt * 1.4).toFixed(1)}deg)`, opacity: 0, offset: 0 },
-            { transform: `translate(-50%, -62%) scale(1.24) rotate(${tilt.toFixed(1)}deg)`, opacity: 1, offset: 0.18 },
-            { transform: 'translate(-50%, -68%) scale(1.0) rotate(0deg)', opacity: 1, offset: 0.32 },
-            { transform: 'translate(-50%, -82%) scale(1.02) rotate(0deg)', opacity: 1, offset: 0.68 },
-            { transform: 'translate(-50%, -126%) scale(0.86) rotate(0deg)', opacity: 0, offset: 1 },
-          ];
-      const anim = badge.animate(keyframes, {
-        duration,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        fill: 'forwards',
-      });
-      anim.onfinish = cleanup;
-      anim.oncancel = cleanup;
-    } else {
-      setTimeout(cleanup, duration);
+    const halfW = badge.offsetWidth / 2;
+    const halfH = badge.offsetHeight / 2;
+    const left = clamp(x, margin + halfW, width - margin - halfW);
+    let top = clamp(y, margin + halfH, height - margin - halfH);
+    if (!isTotal) {
+      // Prefer nearby open space over stacking several retriggers on one card.
+      for (const [other, box] of this._badges) {
+        if (Math.abs(left - box.left) > halfW + box.halfW + 4) continue;
+        if (Math.abs(top - box.top) > halfH + box.halfH + 4) continue;
+        const above = box.top - box.halfH - halfH - 6;
+        if (above >= margin + halfH && y - above < 96) top = above;
+        else this._removeBadge(other);
+      }
     }
+    badge.style.left = `${left}px`;
+    badge.style.top = `${top}px`;
+    this._badges.set(badge, { left, top, halfW, halfH });
+    const remove = () => this._removeBadge(badge);
+    if (!badge.animate) {
+      setTimeout(remove, duration);
+      return;
+    }
+    const keyframes = this.reducedMotion
+      ? [{ opacity: 1, offset: 0.8 }, { opacity: 0 }]
+      : [
+          { transform: 'translate(-50%, -42%) scale(0.62)', opacity: 0 },
+          { transform: 'translate(-50%, -50%) scale(1.08)', opacity: 1, offset: 0.15 },
+          { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.32 },
+          { transform: 'translate(-50%, -56%) scale(1)', opacity: 1, offset: 0.72 },
+          { transform: 'translate(-50%, -78%) scale(0.96)', opacity: 0 },
+        ];
+    const anim = badge.animate(keyframes, { duration });
+    anim.onfinish = remove;
+    anim.oncancel = remove;
+  }
+
+  _removeBadge(badge) {
+    badge.remove();
+    this._badges.delete(badge);
+  }
+
+  pop(anchorElOrRect, text, tone = 'chips', opts = {}) {
+    if (this._destroyed || !this.popLayerEl || text == null) return null;
+    const speed = clamp(Number(opts.speedMult) || 1, 0.5, 4);
+    const isStep = opts.speedMult !== undefined;
+    // Reduced-motion scoring runs synchronously. Avoid a single frame of piled-up deltas.
+    if (isStep && this.reducedMotion) return null;
+    const rect = anchorElOrRect?.getBoundingClientRect?.() ?? anchorElOrRect;
+    const x = rect ? rect.left + (rect.width || 0) / 2 : window.innerWidth / 2;
+    const y = rect ? rect.top - 25 : window.innerHeight * 0.42;
+    if (isStep && rect && speed <= 2) {
+      if (tone === 'chips') this._scoreTrail(rect, this.chipsBoxEl, tone, speed);
+      if (tone === 'mult' || tone === 'xmult') this._scoreTrail(rect, this.multBoxEl, tone, speed);
+    }
+    const badge = document.createElement('div');
+    badge.className = `vfx-pop-badge tone-${TONE_GLOW[tone] ? tone : 'chips'}`;
+    badge.textContent = String(text);
+    if (opts.fontSize) badge.style.fontSize = `${opts.fontSize}px`;
+    const duration = Math.max(220, (opts.duration ?? (isStep ? 510 : 920)) / speed);
+    this._showBadge(badge, x + (opts.offsetX || 0), y + (opts.offsetY || 0), duration, opts.margin ?? 16);
 
     return badge;
+  }
+
+  scoreImpact(row, points, target, cleared, speedMult = 1) {
+    if (this._destroyed || !this.popLayerEl || this.reducedMotion || points <= 0 || !row) return;
+    const speed = clamp(Number(speedMult) || 1, 0.5, 4);
+    const rect = row.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    const strength = clamp(points / Math.max(1, target), 0, 1);
+    const color = cleared ? '#ffd269' : '#70ece4';
+    const badge = document.createElement('div');
+    badge.className = cleared ? 'vfx-total cleared' : 'vfx-total';
+    badge.textContent = `+${formatNum(points)}`;
+    this._showBadge(badge, centerX, centerY, Math.max(160, 480 / speed), 12, true);
+    if (!this.fxCtx) return;
+
+    // A pair of outward fans keeps the total legible. A gold ring marks crossing the target.
+    const { left: x, top: y, halfW: offset } = this._badges.get(badge);
+    const count = Math.round((6 + 8 * strength + (cleared ? 6 : 0)) / Math.sqrt(speed));
+    for (const side of [-1, 1]) {
+      this.burst(x + side * offset, y, color, count, {
+        shapes: ['spark', 'diamond', 'spark'],
+        palette: [color, '#fff4cb', cleared ? '#ff9368' : '#d7fff5'],
+        speed: 3.5 + strength * 3,
+        size: 4.5,
+        gravity: 0.18,
+        decay: 0.031 * speed,
+        direction: side === 1 ? 0 : Math.PI,
+      });
+    }
+    if (cleared) {
+      this._rings.push({
+        x, y, radius: 16, maxRadius: offset + 56, color, life: 1, decay: 0.048 * speed, lineWidth: 3,
+      });
+    }
+  }
+
+  _scoreTrail(source, destination, tone, speed) {
+    if (!this.fxCtx || !destination || !source.width || !source.height) return;
+    const box = destination.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const sx = source.left + source.width / 2;
+    const sy = source.top + source.height / 3;
+    const tx = box.left + box.width / 2;
+    const ty = box.top + box.height / 2;
+    const distance = Math.hypot(tx - sx, ty - sy);
+    if (distance < 60) return;
+    const bend = clamp(distance * 0.22, 24, 108);
+    const lateral = tone === 'chips' ? -bend : bend;
+    const vertical = Math.abs(ty - sy) > Math.abs(tx - sx);
+    this._trails.push({
+      sx, sy, tx, ty,
+      cx: clamp((sx + tx) / 2 + (vertical ? lateral : 0), 8, this._fxW - 8),
+      cy: Math.max(8, (sy + ty) / 2 - (vertical ? 0 : bend)),
+      elapsed: 0,
+      duration: 0.22 / speed,
+      color: TONE_GLOW[tone],
+    });
+    this._wake();
+  }
+
+  _stepTrails(ctx, dt) {
+    for (let i = this._trails.length - 1; i >= 0; i--) {
+      const trail = this._trails[i];
+      trail.elapsed += dt;
+      const t = trail.elapsed / trail.duration;
+      if (t >= 1) {
+        this._trails.splice(i, 1);
+        continue;
+      }
+      const { sx, sy, cx, cy, tx, ty, color } = trail;
+      const u = 1 - t;
+      const x = u * u * sx + 2 * u * t * cx + t * t * tx;
+      const y = u * u * sy + 2 * u * t * cy + t * t * ty;
+      const tail = Math.max(0, t - 0.34);
+      const tailX = (1 - tail) ** 2 * sx + 2 * (1 - tail) * tail * cx + tail ** 2 * tx;
+      const tailY = (1 - tail) ** 2 * sy + 2 * (1 - tail) * tail * cy + tail ** 2 * ty;
+      const glow = ctx.createLinearGradient(tailX, tailY, x, y);
+      glow.addColorStop(0, 'transparent');
+      glow.addColorStop(1, color);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, u * 5);
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      // The sub-curve shares the tangent at the leading point.
+      const controlX = x - (t - tail) * (u * (cx - sx) + t * (tx - cx));
+      const controlY = y - (t - tail) * (u * (cy - sy) + t * (ty - cy));
+      ctx.quadraticCurveTo(controlX, controlY, x, y);
+      ctx.stroke();
+      ctx.translate(x, y);
+      ctx.rotate(t * Math.PI / 2);
+      ctx.fillStyle = '#fffdee';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      for (let j = 0; j < 4; j++) {
+        ctx.quadraticCurveTo(1, -1, 8, 0);
+        ctx.rotate(Math.PI / 2);
+      }
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   /**
@@ -688,7 +731,8 @@ export class VfxEngine {
    */
   setFire(level = 0) {
     const lv = clamp(Number(level) || 0, 0, 1);
-    this._fireTarget = lv;
+    this._fireTarget = this.reducedMotion || !this.fireCtx ? 0 : lv;
+    if (this._fireTarget) this._wake();
 
     const boxes = [this.chipsBoxEl, this.multBoxEl].filter(Boolean);
     for (const box of boxes) {
@@ -706,7 +750,7 @@ export class VfxEngine {
    * Snappy Web Animations API scale + glow punch for HUD Chips/Mult boxes.
    */
   pulseBox(el, tone = 'chips') {
-    if (!el || this._destroyed) return;
+    if (!el || this._destroyed || this.reducedMotion) return;
     const prev = this._pulseAnims.get(el);
     if (prev) {
       try {
@@ -718,7 +762,7 @@ export class VfxEngine {
 
     const glow = TONE_GLOW[tone] || TONE_GLOW.chips;
     if (typeof el.animate === 'function') {
-      const peakScale = this.reducedMotion ? 1.04 : 1.22;
+      const peakScale = tone === 'xmult' ? 1.15 : 1.09;
       const anim = el.animate(
         [
           { transform: 'scale(1)', filter: 'brightness(1)' },
@@ -757,6 +801,7 @@ export class VfxEngine {
 
     // Upgrade if stronger or reset if inactive
     if (!this._shake.active || preset.amp >= this._shake.amp * 0.85) {
+      this._wake();
       this._shake.active = true;
       this._shake.elapsed = 0;
       this._shake.duration = preset.duration / 1000;
@@ -786,7 +831,7 @@ export class VfxEngine {
         x: cx, y: cy, radius: 6, maxRadius: maxR * 0.76, color: '#fef08a', life: 1, decay: 0.068, lineWidth: 2.5,
       });
     }
-    this.burst(cx, cy, color, this.reducedMotion ? 4 : 12, {
+    this.burst(cx, cy, color, 12, {
       shapes: ['diamond', 'spark'],
       palette: [color, '#fef08a', '#ffffff'],
       speed: 4.4,
@@ -805,7 +850,7 @@ export class VfxEngine {
     if (!r || !Number.isFinite(r.left) || !Number.isFinite(r.top)) return;
     const cx = r.left + (r.width || 88) * 0.5;
     const cy = r.top + (r.height || 124) * 0.5;
-    this.burst(cx, cy, color, this.reducedMotion ? 5 : 22, {
+    this.burst(cx, cy, color, 22, {
       shapes: ['diamond', 'spark', 'confetti'],
       palette: [color, '#fde047', '#ffffff', '#7dd3fc'],
       speed: 5.8,
@@ -822,7 +867,7 @@ export class VfxEngine {
    */
   packRevealBurst(x, y, color = '#fbbf24') {
     if (this._destroyed || !this.fxCtx) return;
-    this.burst(x, y, color, this.reducedMotion ? 6 : 32, {
+    this.burst(x, y, color, 32, {
       shapes: ['diamond', 'confetti', 'spark'],
       palette: [color, '#fde047', '#ffffff', '#38bdf8', '#f472b6'],
       speed: 6.8,
@@ -849,7 +894,7 @@ export class VfxEngine {
         x, y, radius: 10, maxRadius: 128, color: '#fef08a', life: 1, decay: 0.048, lineWidth: 3,
       });
     }
-    this.burst(x, y, color, this.reducedMotion ? 6 : 36, {
+    this.burst(x, y, color, 36, {
       shapes: ['diamond', 'spark', 'diamond'],
       palette: [color, '#ffffff', '#fde047', '#bae6fd'],
       speed: 7.4,
@@ -873,7 +918,7 @@ export class VfxEngine {
         x, y, radius: 14, maxRadius: 155, color, life: 1, decay: 0.042, lineWidth: 4.5,
       });
     }
-    this.burst(x, y, color, this.reducedMotion ? 5 : 28, {
+    this.burst(x, y, color, 28, {
       shapes: ['diamond', 'confetti', 'spark'],
       palette: [color, '#fde047', '#ffffff', '#fb923c'],
       speed: 6.4,
@@ -897,7 +942,7 @@ export class VfxEngine {
     const cx = fr.left + (fr.width || 0) * 0.5;
     const cy = fr.top + (fr.height || 0) * 0.5;
 
-    this.burst(cx, cy, '#fbbf24', this.reducedMotion ? 5 : 24, {
+    this.burst(cx, cy, '#fbbf24', 24, {
       shapes: ['diamond', 'confetti'],
       palette: ['#fde047', '#fbbf24', '#ffffff', '#f59e0b'],
       speed: 6.2,
@@ -924,6 +969,7 @@ export class VfxEngine {
     const tx = tr.left + (tr.width || 60) * 0.5;
     const ty = tr.top + (tr.height || 30) * 0.5;
     const n = clamp(Math.round(count) || 4, 2, 12);
+    this._wake();
 
     for (let i = 0; i < n; i++) {
       this._coins.push({
@@ -941,9 +987,21 @@ export class VfxEngine {
   }
 
   /**
-   * Immediately finish any active odometer rolls & hitstop timers (used by animation skip).
+   * Finish the score and remove any visual beats still in flight.
    */
   skipActive() {
+    for (const badge of this._badges.keys()) this._removeBadge(badge);
+    for (const box of [this.chipsBoxEl, this.multBoxEl]) this._pulseAnims.get(box)?.cancel();
+    this._particles.length = 0;
+    this._rings.length = 0;
+    this._shards.length = 0;
+    this._coins.length = 0;
+    this._trails.length = 0;
+    this._fireParticles.length = 0;
+    this._fireCurrent = 0;
+    this.setFire(0);
+    this._shake.active = false;
+    if (this.shakeTargetEl) this.shakeTargetEl.style.transform = '';
     for (const [targetEl, roll] of this._activeRolls) {
       cancelAnimationFrame(roll.rafId);
       if (roll.finalText !== undefined && targetEl) {
@@ -1043,7 +1101,7 @@ export class VfxEngine {
   _stepFx(dt) {
     if (!this.fxCtx) return;
     const hasWork =
-      this._particles.length > 0 || this._shards.length > 0 || this._rings.length > 0 || this._coins.length > 0;
+      this._particles.length > 0 || this._shards.length > 0 || this._rings.length > 0 || this._coins.length > 0 || this._trails.length > 0;
     if (!hasWork) {
       if (this._fxWasDirty) {
         this.fxCtx.clearRect(0, 0, this._fxW, this._fxH);
@@ -1056,6 +1114,8 @@ export class VfxEngine {
     const ctx = this.fxCtx;
     const stepScale = dt * 60;
     ctx.clearRect(0, 0, this._fxW, this._fxH);
+
+    this._stepTrails(ctx, dt);
 
     // 1. Expanding impact / shatter rings
     for (let i = this._rings.length - 1; i >= 0; i--) {
@@ -1424,22 +1484,7 @@ export class VfxEngine {
       }
     }
 
-    for (const [, roll] of this._activeRolls) {
-      cancelAnimationFrame(roll.rafId);
-      roll.resolve();
-    }
-    this._activeRolls.clear();
-
-    for (const entry of this._hitstopTimers) {
-      clearTimeout(entry.timer);
-      entry.resolve();
-    }
-    this._hitstopTimers.clear();
-
-    if (this.shakeTargetEl) {
-      this.shakeTargetEl.style.transform = '';
-    }
-    this.setFire(0);
+    this.skipActive();
 
     if (this.fxCtx) {
       this.fxCtx.clearRect(0, 0, this._fxW, this._fxH);

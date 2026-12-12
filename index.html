@@ -14,6 +14,10 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./deck-viewer.css" />
+  <link rel="stylesheet" href="./table.css" />
+  <link rel="stylesheet" href="./shop.css" />
+  <link rel="stylesheet" href="./masquerade.css" />
+  <link rel="preload" href="./assets/ma-shan-zheng.woff" as="font" type="font/woff" crossorigin />
 </head>
 <body>
   <div id="game" class="om-game-root">
@@ -21,7 +25,7 @@
     <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
     <!-- Main Playing Layout -->
-    <div id="app-shell" class="app-shell">
+    <div id="app-shell" class="app-shell" inert>
       <!-- Left CRT Score & Run HUD Sidebar -->
       <aside class="sidebar">
         <div class="blind-panel" id="blind-panel">
@@ -91,11 +95,11 @@
         <div class="sidebar-tools">
           <button type="button" class="tool-btn" id="btn-run-info" title="查看牌型等级 (H)">牌型表</button>
           <button type="button" class="tool-btn mobile-menu-btn" id="btn-mobile-menu" title="更多设置与功能" aria-label="菜单">☰ 菜单</button>
-          <button type="button" class="tool-btn desk-only-tool" id="btn-speed" title="切换跳分倍速 (F)">倍速 1×</button>
+          <button type="button" class="tool-btn desk-only-tool" id="btn-speed" title="切换跳分倍速 (F)">倍速 2×</button>
           <button type="button" class="tool-btn mute-tool-btn" id="btn-mute" title="开关声音 (M)" aria-label="开关声音"><span class="mute-icon">🔊</span><span class="mute-label"> 音效: 开</span></button>
           <button type="button" class="tool-btn desk-only-tool" id="btn-collection-hud" title="查看图鉴与历史战绩">图鉴</button>
           <button type="button" class="tool-btn skin-tool-btn desk-only-tool" id="btn-skin" title="随时切换扑克卡面套组 (K)">🎨 卡面</button>
-          <button type="button" class="tool-btn danger-btn desk-only-tool" id="btn-new-run" title="返回标题或重开">重开</button>
+          <button type="button" class="tool-btn danger-btn desk-only-tool" id="btn-new-run" title="保留进度并返回主菜单">主菜单</button>
         </div>
       </aside>
 
@@ -125,9 +129,7 @@
         <section class="center-stage" id="center-stage">
           <!-- Active Scoring Stage -->
           <div class="play-zone" id="play-zone">
-            <div class="played-cards-row" id="played-cards-row">
-              <div class="play-hint-pill" id="play-hint-pill">点击或按住左键滑动批量选牌（最多 5 张），右键一键取消</div>
-            </div>
+            <div class="played-cards-row" id="played-cards-row"></div>
             <button type="button" class="skip-anim-pill hidden" id="skip-anim-pill">点击或按 Space 快进跳分 ⏭</button>
             <div class="floating-pop-layer" id="floating-pop-layer"></div>
           </div>
@@ -151,8 +153,8 @@
             <div class="cashout-col-right">
               <div class="cashout-ledger">
                 <div class="cashout-ledger-head">
-                  <span>赏金点钞明细 · PAYOUT RECEIPT</span>
-                  <span class="cashout-ledger-tag">逐项计息</span>
+                  <span>赏金明细</span>
+                  <span class="cashout-ledger-tag" id="cashout-balance"></span>
                 </div>
                 <div class="cashout-rows" id="cashout-rows"></div>
               </div>
@@ -163,13 +165,13 @@
             </div>
           </div>
 
-          <!-- Compact 3-Zone Balatro Casino Counter Shop (Desktop Inline / Mobile Fullscreen Modal) -->
+          <!-- Shop -->
           <div class="stage-modal shop-modal hidden" id="shop-panel">
             <!-- Mobile-Only Sticky Modal Header + Held Roster Strip (display:none on desktop > 820px) -->
             <div class="shop-mobile-top" id="shop-mobile-top">
               <div class="shop-mobile-bar">
                 <div class="shop-mobile-title-wrap">
-                  <span class="shop-mobile-title" id="shop-mobile-title">🛒 商店 · 底注 1</span>
+                  <span class="shop-mobile-title" id="shop-mobile-title">商店 · 底注 1</span>
                   <span class="shop-mobile-money" id="shop-mobile-money">$4</span>
                 </div>
                 <div class="shop-mobile-quick-btns">
@@ -184,12 +186,9 @@
             <div class="shop-marquee">
               <div class="shop-brand">
                 <div class="shop-neon-sign">
-                  <span class="neon-star">★</span>
                   <span class="neon-cn">小丑商店</span>
-                  <span class="neon-en">SHOP</span>
-                  <span class="neon-star">★</span>
                 </div>
-                <div class="shop-tip" id="shop-tip">每存 $5 吃 $1 利息 (上限 $5) · 合理搭配筹码 / +倍率 / ×倍率</div>
+                <div class="shop-tip" id="shop-tip" role="status"></div>
               </div>
               <div class="shop-actions-top">
                 <button type="button" class="reroll-btn" id="btn-reroll">↻ 刷新 $5</button>
@@ -201,7 +200,7 @@
               <!-- Zone 1: Single Cards Shelf -->
               <div class="shop-section">
                 <div class="shop-zone-head">
-                  <span class="tray-label">单卡货架 · JOKERS &amp; CONSUMABLES</span>
+                  <span class="tray-label">单卡货架</span>
                   <span class="tray-sub" id="shop-discount-pill"></span>
                 </div>
                 <div class="shop-grid" id="shop-grid"></div>
@@ -211,16 +210,16 @@
               <div class="shop-bottom-row">
                 <div class="shop-voucher-zone">
                   <div class="shop-zone-head">
-                    <span class="tray-label voucher-label">优惠券专区 · VOUCHER</span>
-                    <span class="tray-sub">每底注限购 1 张</span>
+                    <span class="tray-label voucher-label">优惠券</span>
+                    <span class="tray-sub">本局永久生效</span>
                   </div>
                   <div class="shop-voucher-slot" id="shop-voucher-slot"></div>
                 </div>
 
                 <div class="shop-packs-zone">
                   <div class="shop-zone-head">
-                    <span class="tray-label pack-label">补充包专区 · BOOSTER PACKS</span>
-                    <span class="tray-sub">即开多选一</span>
+                    <span class="tray-label pack-label">补充包</span>
+                    <span class="tray-sub">购买后立即拆包</span>
                   </div>
                   <div class="shop-packs-row" id="shop-packs-row"></div>
                 </div>
@@ -301,49 +300,95 @@
     <!-- Mobile-Only Backdrop for Shop / Pack Fullscreen Modal (display:none on desktop) -->
     <div class="mobile-stage-backdrop hidden" id="mobile-stage-backdrop" aria-hidden="true"></div>
 
-    <!-- Title / Start Overlay -->
     <div class="full-overlay" id="title-overlay">
+      <img class="masquerade-art" alt="" src="./assets/masquerade.webp" fetchpriority="high" />
+      <div class="poster-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="best-hand">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0zM6 6H2a6 6 0 0 0 5 6m11-6h4a6 6 0 0 1-5 6m-5 3v5m-4 0h8"/></svg>
+        <span id="title-record-pill"></span>
+      </div>
       <div class="title-top-actions">
-        <button type="button" class="mute-title-pill" id="btn-mute-title" title="开关声音 (M)" aria-label="开关声音">🔊</button>
-        <button type="button" class="fs-title-pill fs-trigger" id="btn-fullscreen-title" title="切换全屏 / 手机真全屏指南" aria-label="全屏游玩">
-          <span class="fs-pill-icon">⛶</span>
-          <span class="fs-btn-label">全屏</span>
+        <button type="button" id="btn-mute-title" title="开关声音 (M)" aria-label="开关声音">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 8q3 4 0 8m3-11q5 7 0 14"/><path class="silent" d="m16 10 5 5m0-5-5 5"/></svg>
+        </button>
+        <button type="button" id="btn-fullscreen-title" title="全屏游玩" aria-label="切换全屏">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg>
         </button>
       </div>
-      <div class="title-card">
-        <div class="title-col-left">
-          <div class="title-joker-fan" id="title-joker-fan"></div>
-          <div class="title-eyebrow">BALATRO-STYLE 8-ANTE ROGUELIKE POKER</div>
-          <h1 class="game-logo">小丑狂牌</h1>
-          <p class="title-subtitle">8 轮底注指数构筑：修牌塔罗、蜡封印章、补充包与优惠券全套联动，迎战 8 大机制 Boss！</p>
-        </div>
-        <div class="title-col-right">
-          <div class="stake-selector" id="stake-selector">
-            <button type="button" class="stake-chip active" data-stake="white">白注 · 10万</button>
-            <button type="button" class="stake-chip" data-stake="green">绿注 · 20万</button>
-            <button type="button" class="stake-chip" data-stake="purple">紫注 · 40万</button>
-            <button type="button" class="stake-chip" data-stake="gold">金注 · 地狱</button>
-          </div>
-          <div class="stake-desc" id="stake-desc">经典 8 轮底注 (300 → 100,000)，0 小丑 / $4 起步</div>
-          <div class="skin-selector-wrap">
-            <div class="skin-selector-label">🎨 扑克卡面套组</div>
-            <div class="skin-selector" id="skin-selector"></div>
-          </div>
-        </div>
-        <div class="title-col-actions">
-          <div class="title-cta-row">
-            <button type="button" class="continue-cta hidden" id="btn-continue-run">
-              <span class="continue-label">继续上次牌局</span>
-              <span class="continue-meta" id="continue-meta"></span>
+      <main class="lobby">
+        <header class="wordmark">
+          <div class="suits" aria-hidden="true">♠ <b>♥</b> ♣ <b>♦</b></div>
+          <h1>小丑狂牌</h1>
+          <div class="marquee" lang="en">Joker’s Gambit</div>
+        </header>
+        <div class="run-actions">
+          <button type="button" class="lacquer hidden" id="btn-continue-run">
+            <span>继续牌局</span><small id="continue-meta"></small>
+          </button>
+          <button type="button" class="lacquer" id="start"><span>开始新局</span></button>
+          <div class="run-options">
+            <button type="button" id="btn-mode" title="选择流派和注码" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>
+              <span id="mode-label">经典 · 白注</span>
             </button>
-            <button type="button" class="start-cta pulse-cta" id="start">开始新局</button>
-          </div>
-          <div class="title-footer-row">
-            <button type="button" class="tool-btn" id="btn-open-collection">🃏 图鉴 &amp; 历史战绩</button>
-            <span class="title-record-pill" id="title-record-pill">最高单手：0</span>
+            <button type="button" id="btn-daily" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/><path fill="currentColor" stroke="none" d="m12 11 3.5 4.5L12 20l-3.5-4.5z"/></svg>
+              每日挑战
+            </button>
           </div>
         </div>
-      </div>
+        <nav class="lobby-nav" aria-label="游戏资料和外观">
+          <button type="button" id="btn-open-collection">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></svg>图鉴
+          </button>
+          <button type="button" data-panel="skins">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="4" width="12" height="17" rx="2"/><path d="M6 18 2 6l5-2"/><path d="m15 9 2.5 3.5L15 16l-2.5-3.5z"/></svg>卡面
+          </button>
+          <button type="button" data-panel="guide">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .6-1 1-1 2m0 3h.01"/></svg>玩法
+          </button>
+        </nav>
+      </main>
+      <dialog id="lobby-dialog" aria-labelledby="lobby-heading">
+        <div class="lobby-sheet">
+          <header>
+            <h2 id="lobby-heading"></h2>
+            <button type="button" id="close-sheet" aria-label="关闭">×</button>
+          </header>
+          <section id="mode-panel" hidden>
+            <h3>开局流派</h3>
+            <div id="style-selector"></div>
+            <h3>挑战注码</h3>
+            <div id="stake-selector"></div>
+            <p id="stake-desc" aria-live="polite"></p>
+            <button type="button" id="confirm-mode" class="lacquer"><span>确认选择</span></button>
+          </section>
+          <section id="daily-panel" hidden>
+            <p id="daily-date"></p>
+            <h3 id="daily-mode"></h3>
+            <p id="daily-description"></p>
+            <p id="daily-stake"></p>
+            <p id="daily-record"></p>
+            <p class="sheet-note">每天北京时间零点换局。所有玩家使用相同开局，进度单独保存。</p>
+            <button type="button" id="daily-start" class="lacquer"><span></span></button>
+          </section>
+          <section id="skins-panel" hidden><div class="skin-selector" id="skin-selector"></div></section>
+          <section id="guide-panel" hidden>
+            <h3>凑牌过关</h3>
+            <p>点选或滑选 1–5 张牌。每手得分为筹码 × 倍率。出牌次数用完前，累计得分达到目标就能过关。</p>
+            <h3>认准计分牌</h3>
+            <p>一对只计算对子中的两张牌，同花和顺子会计算全部五张。选牌时查看桌心的预计得分。点「牌型表」查看搭配示例。</p>
+            <h3>弃牌与换位</h3>
+            <p>弃掉选中的牌，抽取等量新牌。拖动已选牌调整顺序。键盘可用数字键选牌，空格出牌，D 弃牌，V 查看牌组，F 切换倍速。</p>
+            <h3>经营牌组</h3>
+            <p>过关后用金币购买小丑牌和强化。小丑牌从左向右结算，试着把乘倍率的牌拖到最后。攒下的金币每 $5 可赚 $1 利息。</p>
+          </section>
+          <section id="replace-panel" hidden>
+            <p id="save-description"></p>
+            <button type="button" class="lacquer" id="replace-run"><span>替换并开始</span></button>
+          </section>
+        </div>
+      </dialog>
     </div>
 
     <!-- Win / Loss Overlay -->
@@ -353,11 +398,14 @@
         <h2 class="game-logo end-logo" id="end-title">底注制霸!</h2>
         <p class="title-subtitle" id="end-subtitle"></p>
         <div class="end-stats" id="end-stats"></div>
+        <p id="end-advice"></p>
         <div class="end-seed-row">
           <button type="button" class="seed-code-pill" id="end-seed-pill" title="点击复制本局种子码">SEED · --------</button>
         </div>
         <div class="end-btn-row">
           <button type="button" class="primary-cta hidden" id="btn-endless">进入无尽模式</button>
+          <button type="button" class="tool-btn" id="btn-end-menu">返回主菜单</button>
+          <button type="button" class="tool-btn" id="btn-replay">同局再战</button>
           <button type="button" class="start-cta" id="btn-restart-end">再来一局</button>
         </div>
       </div>
@@ -443,12 +491,12 @@
           <button type="button" class="tool-btn" id="btn-close-mobile-menu">关闭</button>
         </div>
         <div class="mobile-menu-grid">
-          <button type="button" class="mobile-menu-item" id="mm-speed">⚡ 倍速 1×</button>
+          <button type="button" class="mobile-menu-item" id="mm-speed">⚡ 倍速 2×</button>
           <button type="button" class="mobile-menu-item" id="mm-mute">🔊 音效: 开</button>
           <button type="button" class="mobile-menu-item" id="mm-collection">🃏 图鉴与战绩</button>
           <button type="button" class="mobile-menu-item" id="mm-skin">🎨 卡面套组</button>
           <button type="button" class="mobile-menu-item fs-trigger" id="mm-fullscreen">⛶ <span class="fs-btn-label">全屏游玩</span></button>
-          <button type="button" class="mobile-menu-item is-danger" id="mm-new-run">↻ 重开新局</button>
+          <button type="button" class="mobile-menu-item is-danger" id="mm-new-run">返回主菜单</button>
         </div>
       </div>
     </div>

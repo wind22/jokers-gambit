@@ -871,24 +871,6 @@ html, body {
   min-height: 148px;
 }
 
-.play-hint-pill {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: transparent;
-  border: none;
-  color: rgba(226, 232, 240, 0.4);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.play-hint-pill.faded {
-  opacity: 0;
-  transform: translateY(6px);
-  pointer-events: none;
-}
-
 .skip-anim-pill {
   border: 1.5px solid rgba(253, 224, 71, 0.6);
   background: rgba(15, 23, 35, 0.86);
@@ -1335,7 +1317,7 @@ html, body {
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.46), inset 0 0 0 1px rgba(255, 252, 242, 0.92);
 }
 
-.om-game-root[data-card-skin="dwarf_bunny"] .playing-card:not(.has-face-art)::before {
+.om-game-root[data-card-skin="dwarf_bunny"] .playing-card:not(.has-face-art, .will-score)::before {
   content: "";
   position: absolute;
   inset: 4px;
@@ -1351,7 +1333,7 @@ html, body {
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.92);
 }
 
-.om-game-root[data-card-skin="ragdoll_cat"] .playing-card:not(.has-face-art)::before {
+.om-game-root[data-card-skin="ragdoll_cat"] .playing-card:not(.has-face-art, .will-score)::before {
   content: "";
   position: absolute;
   inset: 4px;
@@ -1456,28 +1438,6 @@ html, body {
 }
 
 /* Title Card Skin Selector Strip */
-.skin-selector-wrap {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 2px;
-}
-
-.skin-selector-label {
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.6px;
-  color: #fde68a;
-  opacity: 0.92;
-}
-
-.skin-selector {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
 .skin-chip {
   display: flex;
   align-items: center;
@@ -1560,6 +1520,8 @@ html, body {
 
 .skin-popover {
   position: fixed;
+  max-height: calc(100dvh - 30px);
+  overflow-y: auto;
   z-index: 70;
   width: 288px;
   background: rgba(11, 18, 30, 0.98);
@@ -1663,36 +1625,6 @@ html, body {
 }
 
 /* ===== Smart Fullscreen & Sound Controls + iOS True-Fullscreen PWA Guide Sheet ===== */
-.title-top-actions {
-  position: fixed;
-  top: max(12px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
-  z-index: 46;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.mute-title-pill {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(251, 191, 36, 0.45);
-  background: rgba(12, 20, 32, 0.88);
-  backdrop-filter: blur(6px);
-  color: #fef08a;
-  font-size: 16px;
-  font-weight: 900;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
-  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
-}
-
-.mute-title-pill.is-muted,
 .mute-tool-btn.is-muted,
 .shop-mobile-mute-btn.is-muted {
   border-color: rgba(248, 113, 113, 0.45);
@@ -1700,27 +1632,6 @@ html, body {
   background: rgba(69, 10, 10, 0.55);
 }
 
-.fs-title-pill {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 13px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(251, 191, 36, 0.55);
-  background: rgba(12, 20, 32, 0.88);
-  backdrop-filter: blur(6px);
-  color: #fef08a;
-  font-size: 12.5px;
-  font-weight: 900;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  cursor: pointer;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
-  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
-}
-
-.fs-title-pill.is-fs,
 .fs-rack-btn.is-fs {
   border-color: #4ade80;
   color: #bbf7d0;
@@ -1754,7 +1665,6 @@ html, body {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .fs-title-pill:hover,
   .fs-rack-btn:hover {
     background: rgba(38, 54, 74, 0.96);
     border-color: #fde047;
@@ -2485,9 +2395,6 @@ html, body {
 
 .shop-scroll-body,
 .pack-scroll-body,
-.title-col-left,
-.title-col-right,
-.title-col-actions,
 .cashout-col-left,
 .cashout-col-right {
   display: contents;
@@ -3559,37 +3466,9 @@ html, body {
   padding: 12px 30px;
 }
 
-.continue-cta {
-  border: 2px solid #86efac;
-  background: linear-gradient(180deg, #16a34a, #15803d);
-  color: #fff;
-  font-weight: 900;
-  padding: 9px 20px;
-  border-radius: 12px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  box-shadow: 0 4px 0 #14532d, 0 10px 20px rgba(0, 0, 0, 0.4);
-  transition: transform 0.12s ease, filter 0.12s ease;
-}
-
-.continue-label { font-size: 16px; }
-.continue-meta  { font-size: 11px; color: #dcfce7; font-weight: 700; }
-
-.primary-cta:hover, .start-cta:hover, .continue-cta:hover {
+.primary-cta:hover, .start-cta:hover {
   transform: translateY(-2px);
   filter: brightness(1.06);
-}
-
-.pulse-cta {
-  animation: ctaPulse 1.9s ease-in-out infinite;
-}
-
-@keyframes ctaPulse {
-  0%, 100% { box-shadow: 0 4px 0 #92400e, 0 0 0 0 rgba(251, 191, 36, 0.55); }
-  50%      { box-shadow: 0 4px 0 #92400e, 0 0 0 11px rgba(251, 191, 36, 0); }
 }
 
 .blinds-row {
@@ -3671,50 +3550,6 @@ html, body {
   gap: 10px;
 }
 
-.title-joker-fan {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 118px;
-  margin-bottom: 2px;
-}
-
-.fan-card {
-  position: relative;
-  width: 84px;
-  height: 112px;
-  border-radius: 10px;
-  border: 2px solid #fde68a;
-  background-size: cover;
-  background-position: center;
-  background-color: #1e1b2e;
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55);
-  display: grid;
-  place-items: center;
-  font-size: 34px;
-  overflow: hidden;
-}
-
-.fan-card img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: 2;
-}
-
-.fan-card:nth-child(1) { transform: translateX(18px) rotate(-12deg); }
-.fan-card:nth-child(2) { transform: translateY(-8px) scale(1.06); z-index: 2; }
-.fan-card:nth-child(3) { transform: translateX(-18px) rotate(12deg); }
-
-.title-eyebrow {
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 2px;
-  color: var(--gold);
-}
-
 .game-logo {
   font-size: 42px;
   font-weight: 900;
@@ -3730,67 +3565,6 @@ html, body {
   color: #cbd5e1;
   line-height: 1.45;
   max-width: 480px;
-}
-
-.stake-selector {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.stake-chip {
-  border: 2px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.06);
-  color: #e2e8f0;
-  font-size: 12px;
-  font-weight: 900;
-  padding: 5px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
-}
-
-.stake-chip:hover { transform: translateY(-1px); }
-.stake-chip.active[data-stake="white"]  { border-color: #f8fafc; background: rgba(248, 250, 252, 0.2); color: #fff; }
-.stake-chip.active[data-stake="green"]  { border-color: #4ade80; background: rgba(74, 222, 128, 0.22); color: #bbf7d0; }
-.stake-chip.active[data-stake="purple"] { border-color: #c084fc; background: rgba(192, 132, 252, 0.22); color: #f3e8ff; }
-.stake-chip.active[data-stake="gold"]   { border-color: #fbbf24; background: rgba(251, 191, 36, 0.25); color: #fef08a; }
-
-.stake-desc {
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--gold-soft);
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
-  padding: 5px 12px;
-}
-
-.title-cta-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 2px;
-}
-
-.title-footer-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.title-record-pill {
-  font-size: 12px;
-  font-weight: 800;
-  color: #fde68a;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(251, 191, 36, 0.28);
-  padding: 6px 11px;
-  border-radius: 999px;
 }
 
 .end-stats {
@@ -4760,7 +4534,7 @@ html, body {
 }
 
 /* ===== Shared Mobile Fullscreen Modal & Menu Chrome (Portrait + Short Landscape) ===== */
-@media (max-width: 820px) and (min-height: 521px), (max-height: 520px) and (orientation: landscape) {
+@media (max-width: 820px), (max-height: 520px) {
   .btn-kbd,
   .kbd-only,
   .card-key-hint,
@@ -5091,7 +4865,7 @@ html, body {
 }
 
 /* ===== Mobile Portrait Adaptation (STRICTLY Portrait: 390x844 / 390x664 / 375x667 / 430x932) ===== */
-@media (max-width: 820px) and (min-height: 521px) {
+@media (max-width: 820px) and (min-height: 521px), (max-height: 520px) and (orientation: portrait) {
   html, body, .om-game-root {
     overflow-x: hidden;
     overflow-y: auto;
@@ -5214,7 +4988,6 @@ html, body {
 
   .played-cards-row { min-height: 32px; gap: 5px; }
   .played-cards-row .playing-card { width: 66px; height: 92px; }
-  .play-hint-pill { padding: 4px 10px; font-size: 11px; }
 
   /* Symmetrical 2x4 Big Touch-Friendly Hand Grid */
   .hand-area { gap: 7px; padding-bottom: 2px; }
@@ -5270,13 +5043,9 @@ html, body {
 
   /* Title Portrait */
   .title-card { padding: 14px 14px; gap: 8px; }
-  .title-joker-fan { height: 92px; }
-  .fan-card { width: 66px; height: 88px; }
   .game-logo { font-size: 32px; }
   .title-subtitle { font-size: 12px; }
-  .stake-chip { min-height: 34px; padding: 5px 10px; }
-  .start-cta, .continue-cta { min-height: 46px; }
-  .skin-selector { gap: 5px; }
+  .start-cta { min-height: 46px; }
   .skin-chip { padding: 5px; gap: 5px; min-height: 46px; }
   .skin-chip-thumb { width: 26px; height: 35px; font-size: 14px; }
   .skin-chip-name { font-size: 11px; }
@@ -5441,7 +5210,7 @@ html, body {
 }
 
 /* Extra-Compact Short Portrait Tweaks (390x664 Safari w/ URL bar & 375x667 SE) */
-@media (max-width: 820px) and (min-height: 521px) and (max-height: 700px) {
+@media (max-width: 820px) and (min-height: 521px) and (max-height: 700px), (max-height: 520px) and (orientation: portrait) {
   .playing-card { height: 94px; }
   .hand-cards-row { min-height: 168px; gap: 5px; padding-top: 8px; }
   .joker-card, .joker-slot-empty,
@@ -5468,79 +5237,10 @@ html, body {
     overflow: hidden;
   }
 
-  /* Title Screen: Crisp 2-Column Landscape Card (100% Zero Scroll, #start Always Centered & Clickable!) */
-  .title-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    grid-template-rows: 1fr auto;
-    gap: 8px 14px;
-    width: min(760px, calc(100vw - 24px));
-    padding: 10px 14px;
-    border-radius: 16px;
-    text-align: left;
-    align-items: center;
-  }
-  .title-col-left {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    text-align: center;
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .title-col-right {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 6px;
-    grid-column: 2;
-    grid-row: 1 / 3;
-    min-width: 0;
-  }
-  .title-col-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .title-joker-fan { height: 64px; margin-bottom: 0; }
-  .fan-card { width: 46px; height: 62px; border-radius: 7px; font-size: 20px; }
-  .title-eyebrow { font-size: 9px; letter-spacing: 1.2px; }
+  .title-card { width: min(600px, calc(100vw - 24px)); padding: 12px 14px; gap: 6px; }
   .game-logo { font-size: 28px; letter-spacing: 2px; }
-  .title-subtitle { display: none; }
-  .stake-selector {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
-    width: 100%;
-  }
-  .stake-chip { font-size: 11px; padding: 5px 8px; text-align: center; }
-  .stake-desc { font-size: 10.5px; padding: 4px 8px; text-align: center; }
-  .skin-selector-label { font-size: 10px; }
-  .skin-selector { gap: 5px; }
-  .skin-chip { padding: 4px 5px; gap: 5px; min-height: 40px; border-radius: 9px; }
-  .skin-chip-thumb { width: 24px; height: 32px; font-size: 12px; }
-  .skin-chip-name { font-size: 10.5px; }
+  .start-cta { padding: 9px 20px; font-size: 15px; min-height: 42px; }
   .skin-chip-sub { display: none; }
-  .title-cta-row { width: 100%; gap: 8px; margin-top: 0; }
-  .start-cta { padding: 9px 20px; font-size: 15px; min-height: 42px; flex: 1; }
-  .continue-cta { padding: 6px 12px; min-height: 42px; flex: 1; }
-  .continue-label { font-size: 13px; }
-  .continue-meta { font-size: 9.5px; }
-  .title-footer-row { gap: 6px; }
-  .title-footer-row .tool-btn { padding: 4px 9px; font-size: 10.5px; }
-  .title-record-pill { font-size: 10.5px; padding: 4px 8px; }
-  .title-top-actions {
-    top: max(8px, env(safe-area-inset-top));
-    right: max(10px, env(safe-area-inset-right));
-    gap: 6px;
-  }
-  .mute-title-pill { min-height: 36px; min-width: 36px; padding: 0 8px; font-size: 14px; }
-  .fs-title-pill { min-height: 36px; min-width: 36px; padding: 0 10px; font-size: 11px; }
 
   /* Main Play Table Landscape (Clean Zero-Overflow Even at 667x375 & 844x320!) */
   .app-shell {
@@ -5615,7 +5315,6 @@ html, body {
   .center-stage { min-height: 0; overflow: hidden; align-items: center; }
   .played-cards-row { min-height: 62px; gap: 5px; }
   .played-cards-row .playing-card { width: 52px; height: 72px; }
-  .play-hint-pill { padding: 3px 8px; font-size: 10px; }
 
   /* Fluid 8-Card Hand & Fluid Single-Row Controls Bar (Fits 667x375 & 844x320 Zero Overflow!) */
   .hand-area { gap: 4px; padding-bottom: 0; }
@@ -5876,10 +5575,9 @@ html, body {
 
 /* Ultra-Short Landscape Safety (844x320 w/ Mobile Browser Toolbars) */
 @media (max-height: 360px) and (orientation: landscape) {
-  .title-joker-fan { display: none; }
   .title-card { padding: 8px 12px; gap: 6px 12px; }
   .game-logo { font-size: 24px; }
-  .start-cta, .continue-cta { min-height: 38px; padding: 7px 16px; font-size: 14px; }
+  .start-cta { min-height: 38px; padding: 7px 16px; font-size: 14px; }
   .pack-choice-card .shop-card-face,
   .pack-modal.has-pack-hand .pack-choice-card .shop-card-face { width: 62px; height: 70px; padding: 3px 3px 3px; }
   .pack-choice-card .shop-svg-emblem { width: 22px; height: 22px; }

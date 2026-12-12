@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./deck-viewer.css" />
   <link rel="stylesheet" href="./table.css" />
   <link rel="stylesheet" href="./shop.css" />
+  <link rel="stylesheet" href="./mobile-cashout.css" />
   <link rel="stylesheet" href="./masquerade.css" />
   <link rel="preload" href="./assets/ma-shan-zheng.woff" as="font" type="font/woff" crossorigin />
 </head>
@@ -153,77 +154,49 @@
             <div class="cashout-col-right">
               <div class="cashout-ledger">
                 <div class="cashout-ledger-head">
+                  <input type="checkbox" class="cashout-toggle" aria-label="显示赏金明细" aria-controls="cashout-rows" />
                   <span>赏金明细</span>
                   <span class="cashout-ledger-tag" id="cashout-balance"></span>
                 </div>
                 <div class="cashout-rows" id="cashout-rows"></div>
               </div>
               <button type="button" class="cashout-cta" id="btn-cashout">
-                <span class="cashout-cta-text">领取赏金 · 前往商店</span>
-                <span class="cashout-cta-amount" id="cashout-cta-amount">+$5</span>
+                <span class="cashout-cta-text">领取<span>赏金 · 前往商店</span></span>
+                <span class="cashout-cta-amount" id="cashout-cta-amount">$5</span>
               </button>
             </div>
           </div>
 
           <!-- Shop -->
           <div class="stage-modal shop-modal hidden" id="shop-panel">
-            <!-- Mobile-Only Sticky Modal Header + Held Roster Strip (display:none on desktop > 820px) -->
-            <div class="shop-mobile-top" id="shop-mobile-top">
-              <div class="shop-mobile-bar">
-                <div class="shop-mobile-title-wrap">
-                  <span class="shop-mobile-title" id="shop-mobile-title">商店 · 底注 1</span>
-                  <span class="shop-mobile-money" id="shop-mobile-money">$4</span>
-                </div>
-                <div class="shop-mobile-quick-btns">
-                  <button type="button" class="shop-mobile-chip-btn shop-mobile-mute-btn" id="btn-shop-mobile-mute" title="开关声音" aria-label="开关声音">🔊</button>
-                  <button type="button" class="shop-mobile-chip-btn" id="btn-shop-mobile-hands">牌型表</button>
-                  <button type="button" class="shop-mobile-chip-btn" id="btn-shop-mobile-deck">牌组</button>
-                </div>
+            <div class="market-mobile">
+              <div class="market-funds">
+                <span id="shop-mobile-money">$4</span>
+                <span id="shop-mobile-title"></span>
               </div>
-              <div class="shop-mobile-roster" id="shop-mobile-roster" aria-label="已持有小丑与消耗品"></div>
+              <button type="button" class="shop-mobile-chip-btn" id="btn-shop-mobile-hands" aria-label="牌型表">牌型</button>
+              <button type="button" class="shop-mobile-chip-btn shop-mobile-mute-btn" id="btn-shop-mobile-mute" aria-label="开关声音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 8q3 4 0 8m3-11q5 7 0 14"/><path class="silent" d="m16 10 5 5m0-5-5 5"/></svg></button>
+              <button type="button" class="shop-mobile-chip-btn" id="btn-shop-mobile-deck" aria-label="查看牌组">
+                <span class="market-deck-art"></span><span class="market-deck-count"></span>
+              </button>
+              <div id="shop-mobile-roster" aria-label="持有的小丑牌和消耗品"></div>
             </div>
 
-            <div class="shop-marquee">
-              <div class="shop-brand">
-                <div class="shop-neon-sign">
-                  <span class="neon-cn">小丑商店</span>
-                </div>
-                <div class="shop-tip" id="shop-tip" role="status"></div>
-              </div>
-              <div class="shop-actions-top">
+            <header class="market-sign">
+              <span class="market-name"><i aria-hidden="true">✦</i> 小丑商店 <i aria-hidden="true">✦</i></span>
+            </header>
+            <div class="market-shelves">
+              <div class="market-controls">
+                <button type="button" class="next-round-btn" id="btn-next-round">下一关 <span aria-hidden="true">→</span></button>
                 <button type="button" class="reroll-btn" id="btn-reroll">↻ 刷新 $5</button>
-                <button type="button" class="next-round-btn" id="btn-next-round">下一关 →</button>
               </div>
+              <div class="market-tray market-singles" id="shop-grid" role="group" aria-label="单卡"></div>
+              <div class="market-tray market-ticket" id="shop-voucher-slot" role="group" aria-label="优惠券"></div>
+              <div class="market-tray market-boosters" id="shop-packs-row" role="group" aria-label="补充包"></div>
             </div>
-
-            <div class="shop-scroll-body" id="shop-scroll-body">
-              <!-- Zone 1: Single Cards Shelf -->
-              <div class="shop-section">
-                <div class="shop-zone-head">
-                  <span class="tray-label">单卡货架</span>
-                  <span class="tray-sub" id="shop-discount-pill"></span>
-                </div>
-                <div class="shop-grid" id="shop-grid"></div>
-              </div>
-
-              <!-- Zone 2 & 3: Voucher (Left) + Booster Packs (Right) -->
-              <div class="shop-bottom-row">
-                <div class="shop-voucher-zone">
-                  <div class="shop-zone-head">
-                    <span class="tray-label voucher-label">优惠券</span>
-                    <span class="tray-sub">本局永久生效</span>
-                  </div>
-                  <div class="shop-voucher-slot" id="shop-voucher-slot"></div>
-                </div>
-
-                <div class="shop-packs-zone">
-                  <div class="shop-zone-head">
-                    <span class="tray-label pack-label">补充包</span>
-                    <span class="tray-sub">购买后立即拆包</span>
-                  </div>
-                  <div class="shop-packs-row" id="shop-packs-row"></div>
-                </div>
-              </div>
+            <div class="market-foot">
+              <span id="shop-discount-pill"></span>
+              <span id="shop-tip">↑ 上拖购买 · 轻点查看</span>
             </div>
           </div>
 
@@ -381,7 +354,7 @@
             <h3>弃牌与换位</h3>
             <p>弃掉选中的牌，抽取等量新牌。拖动已选牌调整顺序。键盘可用数字键选牌，空格出牌，D 弃牌，V 查看牌组，F 切换倍速。</p>
             <h3>经营牌组</h3>
-            <p>过关后用金币购买小丑牌和强化。小丑牌从左向右结算，试着把乘倍率的牌拖到最后。攒下的金币每 $5 可赚 $1 利息。</p>
+            <p>轻点商品查看效果，上拖到绿色区域购买，拖到橙色区域购买并立即使用。拖回货架取消。小丑牌从左向右结算，把乘倍率的牌放在最后。每存 $5 可赚 $1 利息。</p>
           </section>
           <section id="replace-panel" hidden>
             <p id="save-description"></p>
@@ -502,6 +475,7 @@
     </div>
 
     <!-- Balatro Spatial Drag-and-Drop Zones & Floating Card Ghost -->
+    <aside class="market-inspector hidden" id="market-inspector" aria-label="商品详情"></aside>
     <div class="drag-drop-zones hidden" id="drag-drop-zones" aria-hidden="true"></div>
     <div class="drag-ghost hidden" id="drag-ghost" aria-hidden="true"></div>
 

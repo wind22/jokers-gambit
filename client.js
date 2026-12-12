@@ -2,6 +2,7 @@
 import {
   setup,
   applyAction,
+  validateAction,
   evaluatePokerHand,
   cardChipValue,
   rankLabel,
@@ -22,6 +23,7 @@ import {
   SEAL_DEFS,
   VOUCHER_CATALOG,
 } from './logic.js';
+import { renderVoucherArt } from './shop-art.js';
 import { BalatroAudio } from './audio.js';
 import { VfxEngine, formatNum } from './vfx.js';
 import { initLobby, recordDailyScore } from './lobby.js';
@@ -605,7 +607,7 @@ const el = {
   btnShopMobileMute: document.getElementById('btn-shop-mobile-mute'),
   btnShopMobileHands: document.getElementById('btn-shop-mobile-hands'),
   btnShopMobileDeck: document.getElementById('btn-shop-mobile-deck'),
-  shopTip: document.getElementById('shop-tip'),
+  marketInspector: document.getElementById('market-inspector'),
   shopDiscountPill: document.getElementById('shop-discount-pill'),
   shopGrid: document.getElementById('shop-grid'),
   shopVoucherSlot: document.getElementById('shop-voucher-slot'),
@@ -1535,44 +1537,40 @@ function triggerConsumableUse(item, anchorEl) {
 }
 
 // ===== Unified Balatro Spatial Pointer Drag-and-Drop Engine (Mouse & Touch) =====
-let armedShopKey = null;
+let inspectedProduct = null;
+let inspectorPinned = false;
 let lastSpatialDragEndAt = 0;
 
-function clearArmedShop() {
-  if (!armedShopKey) return;
-  armedShopKey = null;
-  document.querySelectorAll('.is-armed').forEach(n => n.classList.remove('is-armed'));
-  updateShopTip();
+function closeMarketInspector() {
+  if (!inspectedProduct) return;
+  inspectedProduct.setAttribute('aria-expanded', 'false');
+  inspectedProduct = null;
+  inspectorPinned = false;
+  el.marketInspector.classList.add('hidden');
+  el.marketInspector.replaceChildren();
 }
 
-function setArmedShop(key, elNode) {
-  if (armedShopKey === key) {
-    clearArmedShop();
-    return false;
+window.addEventListener('resize', closeMarketInspector);
+document.addEventListener('pointerdown', ev => {
+  if (inspectedProduct && !inspectedProduct.contains(ev.target) && !el.marketInspector.contains(ev.target)) {
+    closeMarketInspector();
   }
-  clearArmedShop();
-  armedShopKey = key;
-  if (elNode) elNode.classList.add('is-armed');
-  audio.playSelect(true);
-  return true;
-}
+}, true);
 
 const spatialDrag = {
   active: false,
   promoted: false,
   pointerId: null,
   pointerType: 'mouse',
+  isOffer: false,
   startX: 0,
   startY: 0,
   lastX: 0,
-  offsetX: 0,
-  offsetY: 0,
-  holdTimer: null,
-  held: false,
+  origin: null,
   sourceEl: null,
   spec: null,
   zones: [],
-  hoveredZoneId: null,
+  hoveredZone: null,
   reorderTargetIdx: -1,
 };
 
@@ -1595,25 +1593,24 @@ function renderSpatialDropZones(zones) {
   el.dragDropZones.classList.add('active');
 }
 
-function promoteSpatialDrag(clientX, clientY) {
-  if (!spatialDrag.active || spatialDrag.promoted || !spatialDrag.spec) return;
+function promoteSpatialDrag() {
+  const { sourceEl: src, spec, isOffer } = spatialDrag;
   spatialDrag.promoted = true;
-  clearTimeout(spatialDrag.holdTimer);
-  spatialDrag.holdTimer = null;
   hidePopover();
   hideHoverTooltip();
-  clearArmedShop();
+  closeMarketInspector();
+  spec.onDragStart?.();
 
-  const src = spatialDrag.sourceEl;
-  const ghostSrc = spatialDrag.spec.ghostEl || src;
+  const ghostSrc = spec.ghostEl || src;
   const rect = ghostSrc.getBoundingClientRect();
-  spatialDrag.offsetX = rect.width * 0.5;
-  spatialDrag.offsetY = rect.height * 0.5;
+  spatialDrag.origin = rect;
+  el.dragDropZones?.classList.toggle('shop-drag', spec.kind.startsWith('shop_'));
 
   if (el.dragGhost) {
+    el.dragGhost.classList.toggle('shop-drag', isOffer);
     el.dragGhost.innerHTML = '';
     const clone = ghostSrc.cloneNode(true);
-    clone.classList.remove('is-armed', 'dragging', 'is-drag-source', 'drop-left', 'drop-right');
+    clone.classList.remove('dragging', 'is-drag-source', 'drop-left', 'drop-right');
     clone.style.width = `${Math.round(rect.width)}px`;
     clone.style.height = `${Math.round(rect.height)}px`;
     clone.style.margin = '0';
@@ -1622,12 +1619,11 @@ function promoteSpatialDrag(clientX, clientY) {
     el.dragGhost.style.width = `${Math.round(rect.width)}px`;
     el.dragGhost.style.height = `${Math.round(rect.height)}px`;
     el.dragGhost.classList.remove('hidden');
-    updateSpatialGhostPos(clientX, clientY, 0);
   }
 
   src.classList.add('is-drag-source');
-  if (spatialDrag.spec.zones && spatialDrag.spec.zones.length > 0) {
-    spatialDrag.zones = spatialDrag.spec.zones.map(z => ({ ...z }));
+  if (spec.zones?.length) {
+    spatialDrag.zones = spec.zones.map(z => ({ ...z }));
     renderSpatialDropZones(spatialDrag.zones);
   }
   audio.playSelect(true);
@@ -1635,23 +1631,49 @@ function promoteSpatialDrag(clientX, clientY) {
 
 function updateSpatialGhostPos(clientX, clientY, vx = 0) {
   if (!el.dragGhost || !spatialDrag.promoted) return;
-  const tx = clientX - spatialDrag.offsetX;
-  const ty = clientY - spatialDrag.offsetY;
-  const tilt = Math.max(-14, Math.min(14, vx * 0.45));
-  el.dragGhost.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(1.06) rotate(${tilt.toFixed(1)}deg)`;
+  const { origin, isOffer, startX } = spatialDrag;
+  const scale = isOffer ? Math.min(0.88, 112 / origin.height, 84 / origin.width) : 1.06;
+  let x = clientX;
+  let y = clientY;
+  if (isOffer) {
+    const halfWidth = origin.width * scale / 2;
+    const halfHeight = origin.height * scale / 2;
+    const target = spatialDrag.hoveredZone?.el;
+    const side = startX < window.innerWidth / 2 ? -1 : 1;
+    // Follow the finger until it enters a target. Leave that target's price unobscured.
+    if (target) {
+      const bounds = target.getBoundingClientRect();
+      const middle = bounds.left + bounds.width / 2;
+      const safeDistance = halfWidth + 48;
+      const offset = bounds.width < 160 && bounds.left > window.innerWidth / 2 ? -1 : side;
+      x = offset < 0 ? Math.min(x, middle - safeDistance) : Math.max(x, middle + safeDistance);
+    }
+    x = Math.max(halfWidth, Math.min(window.innerWidth - halfWidth, x));
+    y = Math.max(halfHeight, Math.min(window.innerHeight - halfHeight, y - 32));
+  }
+  const tilt = prefersReducedMotion() ? 0 : Math.max(-12, Math.min(12, vx * 0.4));
+  el.dragGhost.style.transform = `translate3d(${x - origin.width / 2}px, ${y - origin.height / 2}px, 0) scale(${scale}) rotate(${tilt}deg)`;
 }
 
-function updateSpatialHover(clientX, clientY) {
-  let hitZone = null;
-  for (const z of spatialDrag.zones) {
-    if (!z.el) continue;
+function updateSpatialHover(clientX, clientY, distance) {
+  const { zones, isOffer, pointerType } = spatialDrag;
+  const pad = isOffer ? 0 : 12;
+  // An offer can start under a newly revealed target. Lifting it alone cannot buy it.
+  const hitZone = isOffer && distance < 18 ? null : zones.find(z => {
+    if (!z.el?.isConnected) return false;
     const r = z.el.getBoundingClientRect();
-    const pad = 12;
-    const inside = clientX >= r.left - pad && clientX <= r.right + pad && clientY >= r.top - pad && clientY <= r.bottom + pad;
-    z.el.classList.toggle('is-over', inside);
-    if (inside) hitZone = z;
+    return r.width > 0 && r.height > 0 && clientX >= r.left - pad && clientX <= r.right + pad
+      && clientY >= r.top - pad && clientY <= r.bottom + pad;
+  });
+  if (hitZone !== spatialDrag.hoveredZone) {
+    spatialDrag.hoveredZone?.el.classList.remove('is-over');
+    spatialDrag.hoveredZone = hitZone;
+    hitZone?.el.classList.add('is-over');
+    if (hitZone && !hitZone.disabled) {
+      audio.playHover();
+      if (pointerType === 'touch' && !prefersReducedMotion()) navigator.vibrate?.(8);
+    }
   }
-  spatialDrag.hoveredZoneId = hitZone ? hitZone.id : null;
 
   // Live horizontal reorder indicator when dragging a Joker inside #joker-rack
   if (spatialDrag.spec?.kind === 'joker' && spatialDrag.spec.canReorderInRack) {
@@ -1681,66 +1703,79 @@ function updateSpatialHover(clientX, clientY) {
   }
 }
 
+function returnOfferGhost(origin) {
+  const ghost = el.dragGhost;
+  if (prefersReducedMotion() || !ghost?.animate || !ghost.firstElementChild) return;
+  // A separate element can finish its return while the next card is picked up.
+  const returning = ghost.cloneNode(false);
+  returning.removeAttribute('id');
+  returning.appendChild(ghost.firstElementChild);
+  ghost.after(returning);
+  const anim = returning.animate([
+    { transform: ghost.style.transform, opacity: 1 },
+    { transform: `translate3d(${origin.left}px, ${origin.top}px, 0)`, opacity: 0.2 },
+  ], { duration: 160, easing: 'ease-out' });
+  anim.onfinish = anim.oncancel = () => returning.remove();
+}
+
 function endSpatialDrag(ev, cancelled = false) {
   if (!spatialDrag.active) return;
-  clearTimeout(spatialDrag.holdTimer);
-  spatialDrag.holdTimer = null;
-
-  const wasPromoted = spatialDrag.promoted;
-  const spec = spatialDrag.spec;
-  const src = spatialDrag.sourceEl;
-  const hitId = spatialDrag.hoveredZoneId;
-  const hitZone = hitId ? spatialDrag.zones.find(z => z.id === hitId) : null;
+  const { sourceEl: src, pointerId, spec, promoted, isOffer, origin } = spatialDrag;
+  const distance = cancelled ? 0 : Math.hypot(ev.clientX - spatialDrag.startX, ev.clientY - spatialDrag.startY);
+  const aborted = cancelled || !src.isConnected || isAnimating;
+  // A pointerup can arrive at a new position without a corresponding pointermove.
+  if (promoted && !aborted) updateSpatialHover(ev.clientX, ev.clientY, distance);
+  const hitZone = aborted ? null : spatialDrag.hoveredZone;
   const reorderIdx = spatialDrag.reorderTargetIdx;
 
   spatialDrag.active = false;
   spatialDrag.promoted = false;
   spatialDrag.pointerId = null;
-  spatialDrag.held = false;
+  spatialDrag.origin = null;
   spatialDrag.sourceEl = null;
   spatialDrag.spec = null;
   spatialDrag.zones = [];
-  spatialDrag.hoveredZoneId = null;
+  spatialDrag.hoveredZone = null;
   spatialDrag.reorderTargetIdx = -1;
+  if (src.hasPointerCapture(pointerId)) src.releasePointerCapture(pointerId);
 
-  if (src) src.classList.remove('is-drag-source');
+  if (!promoted) {
+    if (!aborted && distance < (isOffer ? 9 : 8)) spec.onTap?.(ev);
+    return;
+  }
+
+  lastSpatialDragEndAt = performance.now();
+  if (isOffer && src.isConnected && (!hitZone || hitZone.disabled)) returnOfferGhost(origin);
+  src.classList.remove('is-drag-source');
   clearJokerRackIndicators();
   if (el.dragGhost) {
+    el.dragGhost.classList.remove('shop-drag');
     el.dragGhost.classList.add('hidden');
     el.dragGhost.innerHTML = '';
     el.dragGhost.style.transform = '';
   }
   if (el.dragDropZones) {
-    el.dragDropZones.classList.remove('active');
+    el.dragDropZones.classList.remove('active', 'shop-drag', 'side-use');
     el.dragDropZones.classList.add('hidden');
     el.dragDropZones.innerHTML = '';
   }
-
-  if (wasPromoted) {
-    lastSpatialDragEndAt = performance.now();
-    if (!cancelled && spec) {
-      if (hitZone && !hitZone.disabled && typeof hitZone.onDrop === 'function') {
-        hitZone.onDrop();
-      } else if (hitZone && hitZone.disabled && hitZone.disabledMsg) {
-        vfx.pop(src || el.scoreMachine, hitZone.disabledMsg, 'debuff');
-        audio.playModal(false);
-      } else if (spec.kind === 'joker' && spec.canReorderInRack && reorderIdx >= 0) {
-        const curIdx = state.jokers.findIndex(j => j.uid === spec.uid);
-        if (curIdx >= 0 && curIdx !== reorderIdx) {
-          audio.playReorderSnap(reorderIdx > curIdx ? 0.15 : -0.15);
-          dispatch({ type: 'reorderJoker', uid: spec.uid, toIndex: reorderIdx });
-        }
-      }
+  if (aborted) return;
+  if (hitZone && !hitZone.disabled) {
+    hitZone.onDrop?.();
+  } else if (hitZone?.disabledMsg) {
+    vfx.pop(src, hitZone.disabledMsg, 'debuff');
+    audio.playModal(false);
+  } else if (spec.kind === 'joker' && spec.canReorderInRack && reorderIdx >= 0) {
+    const curIdx = state.jokers.findIndex(j => j.uid === spec.uid);
+    if (curIdx >= 0 && curIdx !== reorderIdx) {
+      audio.playReorderSnap(reorderIdx > curIdx ? 0.15 : -0.15);
+      dispatch({ type: 'reorderJoker', uid: spec.uid, toIndex: reorderIdx });
     }
-  } else if (!cancelled && spec && typeof spec.onTap === 'function') {
-    spec.onTap(ev);
   }
 }
 
 window.addEventListener('touchmove', (ev) => {
-  if (spatialDrag.active && (spatialDrag.promoted || spatialDrag.held)) {
-    if (ev.cancelable) ev.preventDefault();
-  }
+  if (spatialDrag.promoted && ev.cancelable) ev.preventDefault();
 }, { passive: false });
 
 window.addEventListener('pointermove', (ev) => {
@@ -1751,25 +1786,13 @@ window.addEventListener('pointermove', (ev) => {
   const vx = ev.clientX - spatialDrag.lastX;
   spatialDrag.lastX = ev.clientX;
 
-  if (!spatialDrag.promoted) {
-    if (spatialDrag.pointerType === 'touch' && spatialDrag.spec.kind.startsWith('shop_')) {
-      // Let the browser pan the shelf. A stationary long press never purchases an item.
-      const sidePull = Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.1;
-      if ((spatialDrag.held && dist >= 14) || sidePull) {
-        promoteSpatialDrag(ev.clientX, ev.clientY);
-      } else if (!spatialDrag.held && Math.abs(dy) > 10) {
-        endSpatialDrag(ev, true);
-        return;
-      }
-    } else if (dist >= 8) {
-      promoteSpatialDrag(ev.clientX, ev.clientY);
-    }
-  }
+  if (!spatialDrag.sourceEl.isConnected) return endSpatialDrag(ev, true);
+  if (!spatialDrag.promoted && dist >= (spatialDrag.isOffer ? 9 : 8)) promoteSpatialDrag();
 
   if (spatialDrag.promoted) {
     if (ev.cancelable) ev.preventDefault();
+    updateSpatialHover(ev.clientX, ev.clientY, dist);
     updateSpatialGhostPos(ev.clientX, ev.clientY, vx);
-    updateSpatialHover(ev.clientX, ev.clientY);
   }
 }, { passive: false });
 
@@ -1783,34 +1806,38 @@ window.addEventListener('pointercancel', (ev) => {
   endSpatialDrag(ev, true);
 });
 
+window.addEventListener('lostpointercapture', (ev) => {
+  if (ev.pointerId === spatialDrag.pointerId) endSpatialDrag(ev, true);
+});
+window.addEventListener('blur', (ev) => endSpatialDrag(ev, true));
+window.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') endSpatialDrag(ev, true);
+});
+
 function attachSpatialDrag(sourceEl, getSpec) {
+  sourceEl.addEventListener('dragstart', ev => ev.preventDefault());
+  // Pointer taps are handled on release. Leave keyboard activation and explicit buttons alone.
+  sourceEl.addEventListener('click', (ev) => {
+    if (ev.detail === 0 || ev.target.closest('.buy-btn')) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+  }, true);
   sourceEl.addEventListener('pointerdown', (ev) => {
-    if (isAnimating || spatialDrag.active) return;
-    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    if (isAnimating || spatialDrag.active || !ev.isPrimary || ev.button !== 0) return;
     if (ev.target && ev.target.closest('.buy-btn')) return; // let confirm button click directly
     const spec = getSpec();
     if (!spec) return;
 
+    if (ev.isTrusted) sourceEl.setPointerCapture(ev.pointerId);
     spatialDrag.active = true;
-    spatialDrag.promoted = false;
+    spatialDrag.isOffer = spec.kind.startsWith('shop_') || spec.kind === 'pack_pick';
     spatialDrag.pointerId = ev.pointerId;
     spatialDrag.pointerType = ev.pointerType || 'mouse';
     spatialDrag.startX = ev.clientX;
     spatialDrag.startY = ev.clientY;
     spatialDrag.lastX = ev.clientX;
-    spatialDrag.held = false;
     spatialDrag.sourceEl = sourceEl;
     spatialDrag.spec = spec;
-    spatialDrag.zones = [];
-    spatialDrag.hoveredZoneId = null;
-    spatialDrag.reorderTargetIdx = -1;
-
-    if (spatialDrag.pointerType === 'touch' && spec.kind.startsWith('shop_')) {
-      clearTimeout(spatialDrag.holdTimer);
-      spatialDrag.holdTimer = setTimeout(() => {
-        spatialDrag.held = true;
-      }, 300);
-    }
   });
 }
 
@@ -2261,19 +2288,21 @@ function renderMobileShopRoster(container, { jokersOnly = false } = {}) {
 
   container.innerHTML = '';
 
-  const counts = document.createElement('div');
-  counts.className = 'smr-counts';
-  counts.innerHTML = jokersOnly
-    ? `<span class="smr-badge${jokers.length >= maxJokers ? ' is-full' : ''}">小丑 ${jokers.length}/${maxJokers}</span>`
-    : `<span class="smr-badge${jokers.length >= maxJokers ? ' is-full' : ''}">小丑 ${jokers.length}/${maxJokers}</span><span class="smr-badge smr-cons${consumables.length >= maxCons ? ' is-full' : ''}">消耗 ${consumables.length}/${maxCons}</span>`;
-  container.appendChild(counts);
-
-  if (jokers.length === 0 && consumables.length === 0) {
-    const empty = document.createElement('span');
-    empty.className = 'smr-empty-hint';
-    empty.textContent = jokersOnly ? '暂无持有小丑' : '轻点商品查看购买后的余额和利息';
-    container.appendChild(empty);
-    return;
+  function heldRow(name, count, capacity) {
+    const row = document.createElement('div');
+    row.className = 'market-held';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', name);
+    row.dataset.count = count + '/' + capacity;
+    row.style.flex = capacity;
+    row.style.setProperty('--capacity', capacity);
+    container.append(row);
+    return row;
+  }
+  const jokerRow = jokersOnly ? container : heldRow('小丑牌', jokers.length, maxJokers);
+  const consRow = jokersOnly ? null : heldRow('消耗品', consumables.length, maxCons);
+  if (jokersOnly) {
+    container.innerHTML = `<span class="smr-badge${jokers.length >= maxJokers ? ' is-full' : ''}">小丑 ${jokers.length}/${maxJokers}</span>`;
   }
 
   for (const joker of jokers) {
@@ -2334,7 +2363,8 @@ function renderMobileShopRoster(container, { jokersOnly = false } = {}) {
       };
     });
 
-    container.appendChild(chip);
+    chip.setAttribute('aria-label', chip.title);
+    jokerRow.appendChild(chip);
   }
 
   for (const item of consumables) {
@@ -2397,7 +2427,18 @@ function renderMobileShopRoster(container, { jokersOnly = false } = {}) {
       };
     });
 
-    container.appendChild(chip);
+    chip.setAttribute('aria-label', item.name);
+    consRow.appendChild(chip);
+  }
+  if (!jokersOnly) {
+    for (const [row, capacity] of [[jokerRow, maxJokers], [consRow, maxCons]]) {
+      while (row.childElementCount < capacity) {
+        const empty = document.createElement('i');
+        empty.setAttribute('aria-hidden', 'true');
+        row.append(empty);
+      }
+    }
+    if (!jokers.length && !consumables.length) jokerRow.classList.add('can-teach');
   }
 }
 
@@ -2416,295 +2457,235 @@ function describeShopCard(item) {
   return formatRichDesc(item.desc);
 }
 
-function updateShopTip(action) {
-  const interest = getInterest(state);
-  if (action) {
-    // Run the purchase on a copy so instant-use cards and interest upgrades count too.
-    const preview = JSON.parse(JSON.stringify(state));
-    applyAction(preview, state.selfId, action, { tick: state.tick });
-    el.shopTip.textContent = `购买后余额 $${formatNum(preview.money)} · 预计利息 $${interest} → $${getInterest(preview)}`;
-  } else {
-    el.shopTip.textContent = `当前余额 $${formatNum(state.money)} · 预计利息 +$${interest} / $${state.maxInterest}`;
+// All purchase paths use the same validation, including instant use and storage.
+function marketActions(item) {
+  const { uid } = item;
+  const choices = [];
+  function offer(id, verb, action, reason = '暂不可用') {
+    const disabled = !validateAction(state, state.selfId, action);
+    const message = state.money < item.cost ? '金币不足' : reason;
+    choices.push({ id, action, verb, disabled, disabledMsg: disabled ? message : '' });
   }
+  if (item.voucherId) {
+    offer('buy_voucher', '兑换', { type: 'buyVoucher' });
+  } else if (item.packId) {
+    offer('open_pack', '打开', { type: 'buyPack', uid });
+  } else if (item.itemType === 'joker') {
+    offer('buy', '购买', { type: 'buyShop', uid }, '小丑槽已满');
+  } else {
+    offer('slot', '收纳', { type: 'buyShop', uid, mode: 'slot' }, '消耗槽已满');
+    if (!item.minTargets) {
+      const reason = item.kind === 'fool'
+        ? (state.lastUsedConsumable ? '消耗槽已满' : '暂无可复制的牌')
+        : '需要无版本小丑';
+      offer('use', '立即使用', { type: 'buyShop', uid, mode: 'use' }, reason);
+    }
+  }
+  return choices;
 }
 
-function bindShopPurchase(slot, key, item, action, buy) {
-  slot.setAttribute('role', 'group');
-  slot.setAttribute('aria-label', item.name);
-  const button = slot.querySelector('.shop-confirm-btn');
-  if (button.disabled) {
-    if (armedShopKey === key) clearArmedShop();
-    return clearArmedShop;
+function buyMarketItem(button, item, action) {
+  if (!button.isConnected || item.sold || !validateAction(state, state.selfId, action)) return;
+  const rect = button.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  closeMarketInspector();
+  if (action.type === 'buyPack') {
+    audio.playPackOpen();
+    vfx.packRevealBurst(x, y, item.accent || '#38bdf8');
+  } else {
+    if (action.type === 'buyVoucher') audio.playVoucherBuy();
+    else audio.playCoin();
+    vfx.burst(x, y, item.accent || '#fbbf24', 20, { ring: true });
   }
-  const confirmation = button.textContent.trim();
-  button.innerHTML = `<span class="shop-select">选购 $${item.cost}</span><span class="shop-confirm">${confirmation}</span>`;
-  const select = () => {
-    if (isAnimating) return;
-    if (setArmedShop(key, slot)) updateShopTip(action);
-  };
-  button.addEventListener('click', (ev) => {
-    ev.stopPropagation();
-    if (armedShopKey === key) buy();
-    else select();
+  dispatch(action);
+}
+
+// Only the selected product shows details and optional tap/keyboard actions.
+function inspectProduct(button, item, choices, pinned) {
+  if (spatialDrag.promoted || isAnimating) return;
+  const wasOpen = inspectedProduct === button && inspectorPinned;
+  closeMarketInspector();
+  if (wasOpen && pinned) return;
+  hidePopover();
+  hideHoverTooltip();
+  const panel = el.marketInspector;
+  inspectedProduct = button;
+  inspectorPinned = pinned;
+  button.setAttribute('aria-expanded', 'true');
+  const desc = item.packId || item.voucherId ? formatRichDesc(item.desc) : describeShopCard(item);
+  panel.innerHTML = `<strong></strong><div>${desc}</div>`;
+  panel.firstElementChild.textContent = item.name;
+  const primary = choices.find(choice => choice.id === 'use' && !choice.disabled) || choices.find(choice => !choice.disabled);
+  if (primary) {
+    // Include immediate money effects and interest-cap upgrades in the preview.
+    const preview = JSON.parse(JSON.stringify(state));
+    applyAction(preview, state.selfId, primary.action, { tick: state.tick });
+    const note = document.createElement('small');
+    const slot = choices.find(choice => choice.id === 'slot' && !choice.disabled);
+    const after = state.money - item.cost;
+    note.textContent = slot && preview.money !== after
+      ? `使用后 ${formatNum(preview.money)} · 收纳后 ${formatNum(after)}`
+      : `余额 ${formatNum(preview.money)} · 利息 +${getInterest(preview)}`;
+    panel.append(note);
+  } else {
+    const reason = document.createElement('small');
+    reason.className = 'market-error';
+    reason.textContent = choices[0].disabledMsg;
+    panel.append(reason);
+  }
+
+  panel.classList.toggle('pinned', pinned);
+  if (pinned) {
+    audio.playSelect(true);
+    const actions = document.createElement('div');
+    actions.className = 'market-actions';
+    for (const choice of choices) {
+      if (choice.disabled) continue;
+      const actionButton = document.createElement('button');
+      actionButton.type = 'button';
+      actionButton.dataset.action = choice.id;
+      actionButton.textContent = `${choice.verb} $${item.cost}`;
+      actionButton.onclick = () => buyMarketItem(button, item, choice.action);
+      actions.appendChild(actionButton);
+    }
+    if (actions.childElementCount) panel.append(actions);
+  }
+  panel.classList.remove('hidden');
+  const card = button.getBoundingClientRect();
+  const { width, height } = panel.getBoundingClientRect();
+  const left = Math.max(8, Math.min(window.innerWidth - width - 8, card.left + (card.width - width) / 2));
+  // Landscape leaves room alongside the illustration, portrait leaves room above it.
+  const beside = window.innerWidth > window.innerHeight &&
+    (card.left > width + 18 || window.innerWidth - card.right > width + 18);
+  const above = card.top - height - 10;
+  const top = beside ? card.top + (card.height - height) / 2 : above >= 8 ? above : card.bottom + 10;
+  const side = card.left > width + 18 ? card.left - width - 10 : card.right + 10;
+  panel.style.left = (beside ? side : left) + 'px';
+  panel.style.top = Math.max(8, Math.min(window.innerHeight - height - 8, top)) + 'px';
+}
+
+// Anchor to the visible inventory. In landscape, leave a separate lane next to the cards.
+function positionMarketTargets() {
+  const mobile = el.shopMobileRoster.offsetWidth > 0;
+  const rack = (mobile ? el.shopMobileRoster : document.querySelector('.top-racks-row')).getBoundingClientRect();
+  const shelf = el.shopGrid.getBoundingClientRect();
+  const panel = el.shopPanel.getBoundingClientRect();
+  const right = Math.min(window.innerWidth - 8, Math.max(rack.right, panel.right - 8));
+  const laneWidth = right - shelf.right - 8;
+  const zones = el.dragDropZones;
+  zones.classList.toggle('side-use', laneWidth >= 77 && window.innerWidth > window.innerHeight);
+  zones.style.setProperty('--drop-left', rack.left + 'px');
+  zones.style.setProperty('--drop-right', window.innerWidth - right + 'px');
+  zones.style.setProperty('--drop-top', rack.top + 'px');
+  zones.style.setProperty('--drop-height', (mobile ? rack.height : shelf.top - rack.top - 8) + 'px');
+  zones.style.setProperty('--side-top', shelf.top + 'px');
+  zones.style.setProperty('--side-width', laneWidth + 'px');
+  zones.style.setProperty('--side-height', shelf.height + 'px');
+}
+
+function displayProduct(parent, item, className, face) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'market-product ' + className;
+  if (item.packId) button.dataset.packUid = item.uid;
+  else button.dataset.shopUid = item.uid;
+  if (item.sold) {
+    button.classList.add('sold');
+    button.disabled = true;
+    button.setAttribute('aria-label', item.name + ' 已售出');
+    button.innerHTML = '<span class="market-vacancy">已售</span>';
+    parent.appendChild(button);
+    return;
+  }
+
+  const choices = marketActions(item);
+  const blocked = choices.every(choice => choice.disabled);
+  const reason = blocked ? choices[0].disabledMsg : '';
+  button.classList.toggle('unavailable', blocked);
+  button.setAttribute('aria-label', `${item.name}，$${item.cost}，${reason || '向上拖动或点按查看'}`);
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-controls', 'market-inspector');
+  button.innerHTML = `<span class="market-price">$${item.cost}</span>`;
+  face.setAttribute('aria-hidden', 'true');
+  button.append(face);
+  parent.append(button);
+
+  button.addEventListener('pointerenter', ev => {
+    if (ev.pointerType !== 'mouse' || spatialDrag.active || inspectorPinned) return;
+    audio.playHover();
+    inspectProduct(button, item, choices, false);
   });
-  if (armedShopKey === key) updateShopTip(action);
-  return select;
+  button.addEventListener('pointerleave', () => {
+    if (!inspectorPinned && inspectedProduct === button) closeMarketInspector();
+  });
+  button.addEventListener('click', ev => {
+    if (ev.detail !== 0) return;
+    inspectProduct(button, item, choices, true);
+    el.marketInspector.querySelector('button')?.focus({ preventScroll: true });
+  });
+  attachSpatialDrag(button, () => ({
+    kind: 'shop_product',
+    uid: item.uid,
+    ghostEl: face,
+    onDragStart: positionMarketTargets,
+    zones: (blocked ? choices.slice(0, 1) : choices).map(choice => ({
+      id: choice.id,
+      cls: 'market-drop ' + (choice.id === 'use' ? 'market-use' : 'market-buy'),
+      label: choice.disabled ? choice.disabledMsg : choice.id === 'use' ? '购买并使用' : choice.id === 'slot' ? '购买' : choice.verb,
+      sub: '$' + item.cost,
+      disabled: choice.disabled,
+      disabledMsg: choice.disabledMsg,
+      onDrop: () => buyMarketItem(button, item, choice.action),
+    })),
+    onTap: () => inspectProduct(button, item, choices, true),
+  }));
 }
 
 function renderShop() {
-  const firstItem = state.shopItems?.[0];
-  if (firstItem && el.shopGrid.firstElementChild?.dataset.shopUid !== String(firstItem.uid)) {
-    document.getElementById('shop-scroll-body').scrollTop = 0;
-  }
-  updateShopTip();
-  el.shopDiscountPill.textContent = state.shopDiscount > 0 ? `清仓特卖 · 已减 ${Math.round(state.shopDiscount * 100)}%` : '';
-
-  if (el.shopMobileTitle) {
-    el.shopMobileTitle.textContent = `商店 · 底注 ${state.ante}`;
-  }
-  if (el.shopMobileMoney) {
-    el.shopMobileMoney.textContent = `$${formatNum(state.money)}`;
-  }
+  closeMarketInspector();
+  el.shopDiscountPill.textContent = state.shopDiscount > 0 ? Math.round((1 - state.shopDiscount) * 100) / 10 + ' 折' : '';
+  el.shopMobileTitle.textContent = `底注 ${state.ante}`;
+  el.shopMobileMoney.textContent = `$${formatNum(state.money)}`;
+  el.btnShopMobileDeck.querySelector('.market-deck-art').style.backgroundImage = `url('${getCardSkinDef().back}')`;
+  el.btnShopMobileDeck.querySelector('.market-deck-count').textContent = state.masterDeck.length + ' 张';
   renderMobileShopRoster(el.shopMobileRoster);
 
-  const freeRerolls = state.freeRerolls || 0;
-  if (freeRerolls > 0) {
-    el.btnReroll.textContent = `🎲 免费刷新 (${freeRerolls})`;
-    el.btnReroll.disabled = false;
-    el.btnReroll.classList.add('is-free-reroll');
+  const free = state.freeRerolls > 0;
+  el.btnReroll.innerHTML = `<span>↻ 刷新</span> <b>${free ? '免费 ×' + state.freeRerolls : '$' + state.rerollCost}</b>`;
+  el.btnReroll.disabled = !free && state.money < state.rerollCost;
+  el.btnReroll.classList.toggle('is-free-reroll', free);
+
+  el.shopGrid.replaceChildren();
+  for (const item of state.shopItems) {
+    displayProduct(el.shopGrid, item, 'shop-slot', item.sold ? null : renderShopCardFace(item));
+  }
+
+  el.shopVoucherSlot.replaceChildren();
+  const voucher = state.shopVoucher;
+  if (voucher) {
+    const ticket = document.createElement('span');
+    ticket.className = 'voucher-art';
+    ticket.innerHTML = renderVoucherArt(voucher);
+    displayProduct(el.shopVoucherSlot, voucher, 'voucher-card', ticket);
   } else {
-    el.btnReroll.textContent = `↻ 刷新 $${state.rerollCost}`;
-    el.btnReroll.disabled = state.money < state.rerollCost;
-    el.btnReroll.classList.remove('is-free-reroll');
+    el.shopVoucherSlot.innerHTML = '<span class="market-vacancy">已集齐</span>';
   }
 
-  // Single cards
-  el.shopGrid.innerHTML = '';
-  const maxJokers = state.maxJokers || 5;
-  const maxCons = state.maxConsumables || 2;
-
-  for (const item of state.shopItems || []) {
-    const slotKey = `item:${item.uid}`;
-    const slot = document.createElement('div');
-    slot.className = 'shop-slot' + (item.sold ? ' sold' : '') + (armedShopKey === slotKey && !item.sold ? ' is-armed' : '');
-    slot.dataset.shopUid = String(item.uid);
-
-    const isFoolShop = item.itemType === 'tarot' && item.kind === 'fool';
-    const hasLastConsumable = !!(state.lastUsedConsumable && (state.lastUsedConsumable.itemType === 'planet' || (state.lastUsedConsumable.itemType === 'tarot' && state.lastUsedConsumable.tarotId !== 'fool')));
-    const wheelNeedsSlot =
-      item.itemType === 'tarot' &&
-      item.tarotId === 'wheel_of_fortune' &&
-      !state.jokers.some(j => !j.edition);
-    const goesToConsSlot = (item.itemType === 'tarot' && (item.minTargets || 0) > 0) || (isFoolShop && !hasLastConsumable) || wheelNeedsSlot;
-    const isInstantUse = !goesToConsSlot && (item.itemType === 'planet' || item.itemType === 'tarot');
-    const fullJokers = item.itemType === 'joker' && state.jokers.length >= maxJokers;
-    const fullCons = (goesToConsSlot || isFoolShop) && (state.consumables || []).length >= maxCons;
-    const canAfford = state.money >= item.cost && !item.sold && !fullJokers && !fullCons;
-    const disabledReason = fullJokers ? '小丑槽已满' : fullCons ? '消耗槽已满' : state.money < item.cost ? '金币不足' : '';
-
-    const face = renderShopCardFace(item);
-    slot.appendChild(face);
-
-    const meta = document.createElement('div');
-    meta.className = 'shop-card-meta';
-    const action = { type: 'buyShop', uid: item.uid };
-    if (goesToConsSlot) action.mode = 'slot';
-    let buyText = '确认购买';
-    if (goesToConsSlot) buyText = '买并入槽';
-    else if (isFoolShop) buyText = '买并复制';
-    else if (isInstantUse) buyText = '买并使用';
-    if (!canAfford) buyText = disabledReason;
-    buyText = item.sold ? '已售出' : `${buyText} $${item.cost}`;
-
-    meta.innerHTML = `
-      <div class="shop-item-desc">${describeShopCard(item)}</div>
-      <button type="button" class="buy-btn shop-confirm-btn" ${canAfford ? '' : 'disabled'}>${buyText}</button>
-    `;
-    slot.appendChild(meta);
-
-    const performBuyShopItem = () => {
-      if (!canAfford) {
-        if (disabledReason) vfx.pop(slot, disabledReason, 'debuff');
-        return;
-      }
-      clearArmedShop();
-      hideHoverTooltip();
-      audio.playCoin();
-      const r = slot.getBoundingClientRect();
-      vfx.burst(r.left + r.width / 2, r.top + r.height / 2, item.accent || '#fbbf24', 18);
-      dispatch(action);
-    };
-
-    const selectItem = bindShopPurchase(slot, slotKey, item, action, performBuyShopItem);
-    if (!item.sold) {
-      attachSpatialDrag(slot, () => {
-        if (item.sold) return null;
-        return {
-          kind: 'shop_item',
-          uid: item.uid,
-          ghostEl: face,
-          zones: [
-            {
-              id: 'buy',
-              cls: isInstantUse ? 'zone-use' : 'zone-buy-top',
-              icon: canAfford ? (isInstantUse ? '✨' : '🛒') : '🚫',
-              label: canAfford
-                ? (isInstantUse ? `买并使用 ($${item.cost})` : goesToConsSlot ? `拖入买并入槽 ($${item.cost})` : `拖入购买 ($${item.cost})`)
-                : `${disabledReason} ($${item.cost})`,
-              sub: canAfford ? item.name.split('·')[0].trim() : '放回取消',
-              disabled: !canAfford,
-              disabledMsg: disabledReason || '暂不可购买',
-              onDrop: performBuyShopItem,
-            },
-          ],
-          onTap: selectItem,
-        };
-      });
-    }
-
-    el.shopGrid.appendChild(slot);
-  }
-
-  // Zone 2: Persistent Ante Voucher (Spatial Drag-to-Buy + 2-Tap Confirm)
-  el.shopVoucherSlot.innerHTML = '';
-  const v = state.shopVoucher;
-  if (v) {
-    const vKey = 'voucher';
-    const canBuyV = !v.sold && state.money >= v.cost;
-    const vCard = document.createElement('div');
-    vCard.className = 'voucher-card' + (v.sold ? ' sold' : '') + (armedShopKey === vKey && !v.sold ? ' is-armed' : '');
-    vCard.innerHTML = `
-      <div class="voucher-ticket-icon">${v.icon || '🎟️'}</div>
-      <div class="voucher-body">
-        <div class="voucher-name-row">
-          <span class="voucher-name">${v.name}</span>
-        </div>
-        <div class="voucher-desc">${formatRichDesc(v.desc)}</div>
-        <button type="button" class="buy-btn shop-confirm-btn" ${canBuyV ? '' : 'disabled'}>
-          ${v.sold ? '本底注已领' : `${canBuyV ? '确认购买' : '金币不足'} $${v.cost}`}
-        </button>
-      </div>
-    `;
-
-    const voucherAction = { type: 'buyVoucher' };
-    const performBuyVoucher = () => {
-      if (!canBuyV) {
-        if (!v.sold) vfx.pop(vCard, '金币不足', 'debuff');
-        return;
-      }
-      clearArmedShop();
-      hideHoverTooltip();
-      audio.playVoucherBuy();
-      const r = vCard.getBoundingClientRect();
-      vfx.burst(r.left + r.width / 2, r.top + r.height / 2, '#fde047', 26, { ring: true });
-      dispatch(voucherAction);
-    };
-
-    const selectVoucher = bindShopPurchase(vCard, vKey, v, voucherAction, performBuyVoucher);
-    if (!v.sold) {
-      attachSpatialDrag(vCard, () => {
-        if (v.sold) return null;
-        return {
-          kind: 'shop_voucher',
-          ghostEl: vCard.querySelector('.voucher-ticket-icon') || vCard,
-          zones: [
-            {
-              id: 'buy_voucher',
-              cls: 'zone-buy-top',
-              icon: canBuyV ? '🎟️' : '🚫',
-              label: canBuyV ? `拖入购买优惠券 ($${v.cost})` : `金币不足 ($${v.cost})`,
-              sub: v.name,
-              disabled: !canBuyV,
-              disabledMsg: '金币不足',
-              onDrop: performBuyVoucher,
-            },
-          ],
-          onTap: selectVoucher,
-        };
-      });
-    }
-    el.shopVoucherSlot.appendChild(vCard);
-  } else {
-    el.shopVoucherSlot.innerHTML = `<div style="margin:auto;font-size:12px;color:#94a3b8;font-weight:800;">全部优惠券已集齐!</div>`;
-  }
-
-  // Zone 3: Booster Packs (Spatial Drag-to-Open + 2-Tap Confirm)
-  el.shopPacksRow.innerHTML = '';
-  for (const pk of state.shopPacks || []) {
-    const pkKey = `pack:${pk.uid}`;
-    const canBuyPk = !pk.sold && state.money >= pk.cost;
-    const pkCard = document.createElement('div');
-    pkCard.className = 'pack-shop-card' + (pk.sold ? ' sold' : '') + (armedShopKey === pkKey && !pk.sold ? ' is-armed' : '');
-    pkCard.dataset.packUid = String(pk.uid);
-
-    const thumb = document.createElement('div');
-    thumb.className = 'pack-cover-thumb';
-    thumb.style.borderColor = pk.accent || '#fde047';
-    const fb = document.createElement('span');
-    fb.className = 'pack-cover-fallback';
-    fb.textContent = pk.icon || '🎴';
-    thumb.appendChild(fb);
-    const pkUrl = getPackArtUrl(pk.art);
-    if (pkUrl) {
-      thumb.appendChild(createProgressiveImg(pkUrl, pk.name, '', fb));
-    }
-    pkCard.appendChild(thumb);
-
-    const info = document.createElement('div');
-    info.className = 'pack-info';
-    const tierCls = pk.tier === 'mega' ? ' tier-mega' : pk.tier === 'jumbo' ? ' tier-jumbo' : '';
-    info.innerHTML = `
-      <div class="voucher-name-row">
-        <span class="pack-name">${pk.name}</span>
-        <span class="rarity-pill r-pack${tierCls}">${pk.size}选${pk.choose}</span>
-      </div>
-      <div class="pack-desc">${pk.desc}</div>
-      <button type="button" class="buy-btn shop-confirm-btn" ${canBuyPk ? '' : 'disabled'}>
-        ${pk.sold ? '已开启' : `${canBuyPk ? '确认拆包' : '金币不足'} $${pk.cost}`}
-      </button>
-    `;
-    pkCard.appendChild(info);
-
-    const packAction = { type: 'buyPack', uid: pk.uid };
-    const performBuyPack = () => {
-      if (!canBuyPk) {
-        if (!pk.sold) vfx.pop(pkCard, '金币不足', 'debuff');
-        return;
-      }
-      clearArmedShop();
-      hideHoverTooltip();
-      audio.playPackOpen();
-      const r = pkCard.getBoundingClientRect();
-      vfx.packRevealBurst(r.left + r.width / 2, r.top + r.height / 2, pk.accent || '#38bdf8');
-      dispatch(packAction);
-    };
-
-    const selectPack = bindShopPurchase(pkCard, pkKey, pk, packAction, performBuyPack);
-    if (!pk.sold) {
-      attachSpatialDrag(pkCard, () => {
-        if (pk.sold) return null;
-        return {
-          kind: 'shop_pack',
-          uid: pk.uid,
-          ghostEl: thumb,
-          zones: [
-            {
-              id: 'open_pack',
-              cls: 'zone-use',
-              icon: canBuyPk ? '📦' : '🚫',
-              label: canBuyPk ? `松手拆包 ($${pk.cost})` : `金币不足 ($${pk.cost})`,
-              sub: `${pk.name} (${pk.size}选${pk.choose})`,
-              disabled: !canBuyPk,
-              disabledMsg: '金币不足',
-              onDrop: performBuyPack,
-            },
-          ],
-          onTap: selectPack,
-        };
-      });
-    }
-
-    el.shopPacksRow.appendChild(pkCard);
+  el.shopPacksRow.replaceChildren();
+  for (const pack of state.shopPacks) {
+    const wrapper = document.createElement('span');
+    wrapper.className = 'booster-art ' + pack.tier;
+    const fallback = document.createElement('span');
+    fallback.textContent = pack.name;
+    wrapper.append(fallback);
+    const url = getPackArtUrl(pack.art);
+    if (url) wrapper.append(createProgressiveImg(url, pack.name, '', fallback));
+    const tag = document.createElement('span');
+    tag.className = 'booster-label';
+    tag.textContent = `${pack.size}选${pack.choose}`;
+    wrapper.append(tag);
+    displayProduct(el.shopPacksRow, pack, 'pack-shop-card', wrapper);
   }
 }
 
@@ -2716,12 +2697,12 @@ function renderPackOverlay(freshPack) {
   el.packTitle.textContent = pack.name;
   el.packSub.textContent =
     pack.kind === 'arcana'
-      ? '先点选下方手牌，再点击上方塔罗/蜡封印章施放'
+      ? '需要目标时先选手牌，再拖动牌面或点按钮施放'
       : pack.kind === 'buffoon'
-        ? '选择小丑加入阵容'
+        ? '拖动牌面或点按钮，让小丑加入阵容'
         : pack.kind === 'celestial'
-          ? '选择星球永久升级牌型'
-          : '选择扑克牌永久加入牌组';
+          ? '拖动牌面或点按钮，永久升级牌型'
+          : '拖动牌面或点按钮，永久加入牌组';
   el.packPicksBadge.textContent = `还可选 ${pack.remainingPicks} 张`;
 
   if (el.packMobileRoster) {
@@ -2802,7 +2783,9 @@ function renderPackOverlay(freshPack) {
       btnLabel = item.picked ? '已入库' : '加入牌组';
       const wrap = document.createElement('div');
       wrap.className = 'pack-std-card-wrap';
-      wrap.appendChild(buildPlayingCardEl(item, -1, false));
+      const cardFace = buildPlayingCardEl(item, -1, false);
+      cardFace.tabIndex = -1;
+      wrap.appendChild(cardFace);
       col.appendChild(wrap);
     }
 
@@ -2818,16 +2801,47 @@ function renderPackOverlay(freshPack) {
     `;
     col.appendChild(meta);
 
-    meta.querySelector('.buy-btn')?.addEventListener('click', () => {
-      if (!canPick) return;
+    const pickAction = { type: 'pickPackItem', uid: item.uid };
+    if (item.minTargets > 0) pickAction.targetUids = state.selectedUids.slice();
+    const pick = () => {
+      // Changing Arcana targets redraws the choices. Ignore a drag from the old row.
+      if (!canPick || item.picked || state.pack !== pack || !col.isConnected) return;
       hideHoverTooltip();
       if (item.itemType === 'tarot') audio.playTarotUse(item.kind === 'destroy' ? 'destroy' : 'enhance');
       else if (item.itemType !== 'planet') audio.playCoin();
 
       const r = col.getBoundingClientRect();
       vfx.cardTransformFlash(r, item.accent || '#fde047');
-      dispatch({ type: 'pickPackItem', uid: item.uid });
-    });
+      dispatch(pickAction);
+    };
+    const choiceName = item.itemType === 'card' ? descTxt : item.name;
+    const pickButton = meta.querySelector('.buy-btn');
+    pickButton.setAttribute('aria-label', `${btnLabel} · ${choiceName}`);
+    pickButton.addEventListener('click', pick);
+
+    if (canPick) {
+      const face = col.querySelector('.shop-card-face, .playing-card');
+      face.classList.add('pack-drag-face');
+      let dropLabel = `松手${btnLabel}`;
+      if (item.itemType === 'tarot') dropLabel = '松手施放';
+      if (item.itemType === 'planet') dropLabel = '松手升级';
+      attachSpatialDrag(face, () => {
+        const rect = face.getBoundingClientRect();
+        const useBottom = rect.top + rect.height / 2 < window.innerHeight / 2;
+        return {
+          kind: 'pack_pick',
+          uid: item.uid,
+          ghostEl: face,
+          zones: [{
+            id: 'pack_pick',
+            cls: useBottom ? 'zone-pack-pick pack-drop-low' : 'zone-pack-pick',
+            label: dropLabel,
+            sub: item.minTargets > 0 ? btnLabel : choiceName,
+            onDrop: pick,
+          }],
+        };
+      });
+    }
 
     el.packChoicesRow.appendChild(col);
   });
@@ -2844,7 +2858,7 @@ function renderPackOverlay(freshPack) {
     } else if (hasDeath) {
       el.packHandTitle.textContent = '死神需选 2 张，左牌变为右牌';
     } else {
-      el.packHandTitle.textContent = '选中手牌后，点击塔罗按钮施放';
+      el.packHandTitle.textContent = '选中手牌后，拖动塔罗或点按钮施放';
     }
     el.packHandSel.textContent = `已选 ${state.selectedUids.length} 张`;
 
@@ -2967,6 +2981,7 @@ function renderCashoutPanel() {
   const cashoutKey = `${state.ante}:${state.blindIndex}:${state.blindsCleared}:${c.totalEarn}`;
   const isFreshOpen = lastCashoutRenderKey !== cashoutKey;
   lastCashoutRenderKey = cashoutKey;
+  if (isFreshOpen) el.cashoutPanel.querySelector('.cashout-toggle').checked = false;
 
   let html = '';
   rows.forEach((row, idx) => {
@@ -3038,7 +3053,7 @@ function renderCashoutPanel() {
 
   el.cashoutRows.innerHTML = html;
   document.getElementById('cashout-balance').textContent = `余额 $${formatNum(state.money)} → $${formatNum(state.money + c.totalEarn)}`;
-  el.cashoutCtaAmount.textContent = `+$${c.totalEarn}`;
+  el.cashoutCtaAmount.textContent = `$${c.totalEarn}`;
 
   if (isFreshOpen && !prefersReducedMotion()) {
     rows.forEach((row, idx) => {
@@ -3103,7 +3118,7 @@ function renderCenterStage(preview) {
   }
 
   if (state.screen !== 'shop') {
-    clearArmedShop();
+    closeMarketInspector();
   }
 
   if (state.screen !== 'cashout') {
@@ -4444,13 +4459,13 @@ document.getElementById('btn-cashout').addEventListener('click', () => {
 });
 
 el.btnReroll.addEventListener('click', () => {
-  clearArmedShop();
+  closeMarketInspector();
   audio.playDeal();
   dispatch({ type: 'reroll' });
 });
 
 document.getElementById('btn-next-round').addEventListener('click', () => {
-  clearArmedShop();
+  closeMarketInspector();
   audio.playSelect(true);
   dispatch({ type: 'leaveShop' });
 });
@@ -4551,7 +4566,6 @@ function syncMuteButtons() {
     el.btnMuteTitle.setAttribute('aria-pressed', m ? 'true' : 'false');
   }
   if (el.btnShopMobileMute) {
-    el.btnShopMobileMute.textContent = icon;
     el.btnShopMobileMute.classList.toggle('is-muted', m);
     el.btnShopMobileMute.setAttribute('aria-pressed', m ? 'true' : 'false');
   }
@@ -4796,9 +4810,6 @@ document.addEventListener('click', (ev) => {
   if (!el.skinPopover.classList.contains('hidden') && !el.skinPopover.contains(ev.target) && ev.target !== el.btnSkin && ev.target !== el.mmSkin) {
     hideSkinPopover();
   }
-  if (armedShopKey !== null && !ev.target.closest('.shop-slot, .voucher-card, .pack-shop-card')) {
-    clearArmedShop();
-  }
 });
 
 window.addEventListener('keydown', (ev) => {
@@ -4821,7 +4832,8 @@ window.addEventListener('keydown', (ev) => {
     if (dismissActiveCelebration()) return;
     closeMobileMenu();
     closeIosFsGuide();
-    clearArmedShop();
+    if (el.marketInspector.contains(document.activeElement)) inspectedProduct?.focus({ preventScroll: true });
+    closeMarketInspector();
     el.infoOverlay.classList.add('hidden');
     el.collectionOverlay.classList.add('hidden');
     hidePopover();

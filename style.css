@@ -2388,75 +2388,14 @@ html, body {
 
 /* Mobile-Only Modal Helpers (100% Inert on Desktop > 820px & > 520px) */
 .mobile-stage-backdrop,
-.shop-mobile-top,
 .pack-mobile-roster {
   display: none;
 }
 
-.shop-scroll-body,
 .pack-scroll-body,
 .cashout-col-left,
 .cashout-col-right {
   display: contents;
-}
-
-/* Authentic Balatro Buttonless Shop Cards + Tap-to-Confirm (.is-armed) */
-.shop-slot,
-.voucher-card,
-.pack-shop-card {
-  cursor: pointer;
-  touch-action: none;
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease;
-}
-
-.shop-confirm-btn {
-  display: none;
-}
-
-.shop-slot.is-armed,
-.voucher-card.is-armed,
-.pack-shop-card.is-armed {
-  transform: translateY(-4px);
-  z-index: 8;
-}
-
-.shop-slot.is-armed .shop-card-face {
-  border-color: #fef08a;
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.72), 0 0 22px rgba(253, 224, 71, 0.65);
-}
-
-.voucher-card.is-armed,
-.pack-shop-card.is-armed {
-  border-color: #fef08a !important;
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.72), 0 0 22px rgba(253, 224, 71, 0.58) !important;
-}
-
-.shop-slot.is-armed .shop-confirm-btn,
-.voucher-card.is-armed .shop-confirm-btn,
-.pack-shop-card.is-armed .shop-confirm-btn {
-  display: block;
-  animation: confirmPopIn 0.16s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-@keyframes confirmPopIn {
-  0%   { opacity: 0; transform: scale(0.86) translateY(4px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-.pack-price-badge {
-  position: absolute;
-  top: -7px;
-  right: 8px;
-  z-index: 6;
-  padding: 1.5px 8px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #fde047, #d97706);
-  color: #111827;
-  font-size: 11.5px;
-  font-weight: 900;
-  border: 1.5px solid #fffbeb;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Minimalist Joker Popover Footer */
@@ -2573,22 +2512,6 @@ html, body {
 .drop-zone .dz-icon  { font-size: 20px; line-height: 1; }
 .drop-zone .dz-label { font-size: 14.5px; font-weight: 900; letter-spacing: 0.3px; }
 .drop-zone .dz-sub   { font-size: 11px; font-weight: 700; color: rgba(226, 232, 240, 0.8); }
-
-.drop-zone.zone-buy-top {
-  top: max(18px, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  border-color: rgba(74, 222, 128, 0.8);
-  background: rgba(6, 36, 24, 0.92);
-}
-
-.drop-zone.zone-buy-top.is-over {
-  transform: translateX(-50%) scale(1.08);
-  border-color: #86efac;
-  border-style: solid;
-  background: rgba(16, 86, 52, 0.96);
-  box-shadow: 0 0 34px rgba(74, 222, 128, 0.72);
-}
 
 .drop-zone.zone-use {
   top: 46%;
@@ -2722,61 +2645,6 @@ html, body {
 }
 
 /* ===== Compact 3-Zone Casino Counter Shop (Fits 1280x720 with Zero Overflow) ===== */
-.shop-modal {
-  width: min(940px, 100%);
-  background: linear-gradient(180deg, rgba(24, 18, 28, 0.97) 0%, rgba(12, 17, 25, 0.98) 100%);
-  border: 2.5px solid #d97706;
-  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.74), inset 0 0 0 1.5px rgba(253, 224, 71, 0.16);
-  padding: 9px 13px 10px;
-  gap: 7px;
-}
-
-.shop-marquee {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 6px;
-  border-bottom: 1.5px solid rgba(251, 191, 36, 0.22);
-}
-
-.shop-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.shop-neon-sign {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 11px;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #991b1b 0%, #5b1019 100%);
-  border: 2px solid #fbbf24;
-  box-shadow: 0 0 16px rgba(239, 68, 68, 0.42), inset 0 1px 0 rgba(254, 240, 138, 0.45);
-  flex-shrink: 0;
-}
-
-.neon-star { color: #fde047; font-size: 12px; }
-.neon-cn   { font-size: 15px; font-weight: 900; color: #fffbeb; letter-spacing: 1.2px; }
-.neon-en   { font-size: 10px; font-weight: 900; letter-spacing: 1.6px; color: #fde047; background: rgba(0, 0, 0, 0.35); padding: 1.5px 5px; border-radius: 4px; }
-
-.shop-tip {
-  font-size: 11.5px;
-  color: #cbd5e1;
-  font-weight: 700;
-}
-
-.shop-actions-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
 .reroll-btn {
   border: 2px solid #86efac;
   background: linear-gradient(180deg, #16a34a, #15803d);
@@ -2812,79 +2680,6 @@ html, body {
 }
 
 .next-round-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
-
-.shop-section {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.shop-zone-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 2px;
-}
-
-.tray-label {
-  font-size: 10.5px;
-  font-weight: 900;
-  letter-spacing: 0.8px;
-  color: #fde68a;
-}
-
-.voucher-label { color: #fbbf24; }
-.pack-label    { color: #7dd3fc; }
-
-.tray-sub {
-  font-size: 10.5px;
-  font-weight: 800;
-  color: #94a3b8;
-}
-
-.shop-grid {
-  display: flex;
-  justify-content: center;
-  align-items: stretch;
-  gap: 14px;
-  padding: 9px 12px 8px;
-  border-radius: 12px;
-  background: radial-gradient(circle at 50% 0%, rgba(16, 46, 37, 0.72), rgba(8, 13, 20, 0.88));
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.shop-slot {
-  position: relative;
-  flex: 0 1 224px;
-  width: 100%;
-  max-width: 230px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding-top: 8px;
-  min-width: 0;
-}
-
-.shop-slot.sold {
-  opacity: 0.32;
-  filter: grayscale(0.75);
-}
-
-.shop-price-tag {
-  position: absolute;
-  top: -2px;
-  z-index: 6;
-  padding: 1px 9px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #fde047, #d97706);
-  color: #111827;
-  font-size: 12px;
-  font-weight: 900;
-  border: 1.5px solid #fffbeb;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
-  font-variant-numeric: tabular-nums;
-}
 
 .shop-card-face {
   position: relative;
@@ -3042,183 +2837,6 @@ html, body {
 }
 
 /* Bottom Row: Voucher Zone (Left) + Booster Packs Zone (Right) */
-.shop-bottom-row {
-  display: grid;
-  grid-template-columns: minmax(220px, 0.95fr) minmax(0, 1.55fr);
-  gap: 10px;
-}
-
-.shop-voucher-zone,
-.shop-packs-zone {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
-
-.shop-voucher-slot,
-.shop-packs-row {
-  flex: 1;
-  border-radius: 12px;
-  padding: 8px;
-  background: rgba(10, 16, 26, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.shop-voucher-slot {
-  border-color: rgba(251, 191, 36, 0.28);
-  background: radial-gradient(circle at 20% 50%, rgba(180, 83, 9, 0.22), rgba(10, 16, 26, 0.9) 75%);
-  display: flex;
-  align-items: stretch;
-}
-
-.voucher-card {
-  position: relative;
-  width: 100%;
-  display: grid;
-  grid-template-columns: 54px minmax(0, 1fr);
-  gap: 9px;
-  align-items: center;
-  padding: 7px 9px;
-  border-radius: 10px;
-  border: 2px dashed rgba(251, 191, 36, 0.65);
-  background: linear-gradient(135deg, rgba(120, 53, 15, 0.35), rgba(15, 23, 42, 0.92));
-}
-
-.voucher-card.sold {
-  opacity: 0.45;
-  filter: grayscale(0.7);
-}
-
-.voucher-ticket-icon {
-  width: 54px;
-  height: 70px;
-  border-radius: 8px;
-  background: linear-gradient(155deg, #f59e0b, #92400e);
-  border: 1.5px solid #fef08a;
-  display: grid;
-  place-items: center;
-  font-size: 26px;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
-}
-
-.voucher-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.voucher-name-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.voucher-name {
-  font-size: 13px;
-  font-weight: 900;
-  color: #fef08a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.voucher-desc {
-  font-size: 11px;
-  color: #e2e8f0;
-  line-height: 1.32;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.shop-packs-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-  border-color: rgba(56, 189, 248, 0.28);
-}
-
-.pack-shop-card {
-  position: relative;
-  display: grid;
-  grid-template-columns: 74px minmax(0, 1fr);
-  gap: 8px;
-  align-items: center;
-  padding: 7px 8px;
-  border-radius: 10px;
-  border: 2px solid rgba(56, 189, 248, 0.45);
-  background: linear-gradient(145deg, rgba(18, 30, 48, 0.94), rgba(10, 15, 25, 0.96));
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.pack-shop-card:not(.sold):hover {
-  transform: translateY(-2px);
-  border-color: #fde047;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.55), 0 0 16px rgba(56, 189, 248, 0.25);
-}
-
-.pack-shop-card.sold {
-  opacity: 0.36;
-  filter: grayscale(0.75);
-}
-
-.pack-cover-thumb {
-  position: relative;
-  width: 72px;
-  height: 94px;
-  border-radius: 8px;
-  overflow: visible;
-  background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.16), transparent 72%);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.6));
-}
-
-.pack-cover-thumb img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.pack-cover-fallback {
-  font-size: 28px;
-  position: relative;
-  z-index: 1;
-}
-
-.pack-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.pack-name {
-  font-size: 13px;
-  font-weight: 900;
-  color: #fffbeb;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pack-desc {
-  font-size: 11px;
-  color: #cbd5e1;
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
 .kw-chips { color: #60a5fa; font-weight: 900; }
 .kw-mult  { color: #fb7185; font-weight: 900; }
 .kw-xmult {
@@ -4601,52 +4219,6 @@ html, body {
   }
 
   /* Mobile Roster Strip Inside Shop & Buffoon Pack */
-  .shop-mobile-top {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    order: 0;
-    flex-shrink: 0;
-    padding: 8px 10px 7px;
-    background: linear-gradient(180deg, rgba(28, 20, 34, 0.98) 0%, rgba(15, 20, 30, 0.98) 100%);
-    border-bottom: 1px solid rgba(251, 191, 36, 0.24);
-  }
-  .shop-mobile-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .shop-mobile-title-wrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-width: 0;
-  }
-  .shop-mobile-title {
-    font-size: 14px;
-    font-weight: 900;
-    color: #fffbeb;
-    white-space: nowrap;
-  }
-  .shop-mobile-money {
-    font-size: 13.5px;
-    font-weight: 900;
-    color: #111827;
-    background: linear-gradient(180deg, #fef08a, #f59e0b);
-    border: 1.5px solid #fffbeb;
-    padding: 1.5px 8px;
-    border-radius: 999px;
-    font-variant-numeric: tabular-nums;
-    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
-    white-space: nowrap;
-  }
-  .shop-mobile-quick-btns {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    flex-shrink: 0;
-  }
   .shop-mobile-chip-btn {
     min-height: 30px;
     padding: 3px 9px;
@@ -4672,12 +4244,6 @@ html, body {
   }
   .shop-mobile-roster::-webkit-scrollbar { display: none; }
 
-  .smr-counts {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex-shrink: 0;
-  }
   .smr-badge {
     font-size: 9.5px;
     font-weight: 900;
@@ -4699,12 +4265,6 @@ html, body {
     color: #fecaca;
     background: rgba(220, 38, 38, 0.28);
     border-color: rgba(248, 113, 113, 0.62);
-  }
-  .smr-empty-hint {
-    font-size: 11px;
-    font-weight: 700;
-    color: #94a3b8;
-    white-space: nowrap;
   }
   .smr-item {
     position: relative;
@@ -4793,25 +4353,6 @@ html, body {
     border-width: 2px;
     display: flex;
     flex-direction: column;
-  }
-
-  .shop-brand { display: none; }
-  .shop-marquee {
-    order: 3;
-    flex-shrink: 0;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    padding: 7px 10px max(8px, env(safe-area-inset-bottom));
-    border-bottom: none;
-    border-top: 1px solid rgba(251, 191, 36, 0.26);
-    background: rgba(11, 16, 25, 0.98);
-  }
-  .shop-actions-top {
-    display: grid;
-    grid-template-columns: 1fr 1.12fr;
-    gap: 8px;
-    width: 100%;
   }
 
   .pack-badge,
@@ -5131,45 +4672,7 @@ html, body {
   .cashout-pips { display: none; }
   .cashout-cta { flex-shrink: 0; min-height: 48px; padding: 10px 14px; font-size: 15px; }
 
-  /* Portrait Fullscreen Shop Modal Body */
-  .shop-scroll-body {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    order: 2;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-    padding: 10px 10px 14px;
-  }
-  .reroll-btn, .next-round-btn { min-height: 48px; font-size: 15px; border-radius: 12px; }
-  .shop-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    padding: 9px 7px 8px;
-  }
-  .shop-slot { flex: none; max-width: none; }
-  .shop-card-face { width: 92px; height: 122px; }
   .buy-btn { min-height: 42px; font-size: 13px; border-radius: 9px; }
-  .shop-bottom-row { grid-template-columns: 1fr; gap: 10px; }
-  .shop-packs-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 7px; }
-  .pack-shop-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 5px;
-    padding: 8px 7px;
-  }
-  .pack-shop-card .pack-cover-thumb { width: 64px; height: 84px; }
-  .pack-shop-card .pack-info { width: 100%; align-items: center; gap: 4px; }
-  .pack-shop-card .voucher-name-row { width: 100%; justify-content: center; flex-wrap: wrap; gap: 4px; }
-  .pack-shop-card .pack-name { font-size: 12px; }
-  .pack-shop-card .pack-desc { font-size: 10.5px; min-height: 26px; }
 
   /* Portrait Pack Opening Modal Body */
   .pack-choices-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -5219,11 +4722,7 @@ html, body {
   .sidebar-tools .tool-btn { min-height: 40px; }
   .sidebar-tools .mute-tool-btn { min-height: 40px; min-width: 44px; }
   .play-btn, .discard-btn { min-height: 44px; font-size: 15px; }
-  .shop-mobile-top { padding: 6px 9px 5px; gap: 4px; }
-  .shop-scroll-body { padding: 8px 8px 10px; gap: 8px; }
   .shop-card-face { width: 82px; height: 109px; }
-  .pack-shop-card .pack-cover-thumb { width: 56px; height: 74px; }
-  .shop-marquee { padding: 6px 9px max(7px, env(safe-area-inset-bottom)); }
   .reroll-btn, .next-round-btn { min-height: 44px; font-size: 14px; }
   .pack-choice-card .shop-card-face,
   .pack-modal.has-pack-hand .pack-choice-card .shop-card-face { width: 72px; height: 96px; }
@@ -5443,62 +4942,13 @@ html, body {
   .cashout-cta { flex-shrink: 0; min-height: 40px; padding: 7px 14px; font-size: 14px; border-radius: 10px; }
   .cashout-cta-amount { font-size: 14px; padding: 1px 8px; }
 
-  /* Landscape Fullscreen Shop Modal: Slim Top + 2-Col Scroll Body + Sticky Bottom */
-  .shop-modal { max-width: min(820px, calc(100vw - 16px)); }
-  .shop-mobile-top {
-    flex-direction: row;
-    align-items: center;
-    padding: 5px 10px;
-    gap: 8px;
-  }
-  .shop-mobile-bar { flex-shrink: 0; gap: 6px; }
-  .shop-mobile-title { font-size: 12.5px; }
-  .shop-mobile-money { font-size: 12px; padding: 1px 7px; }
   .shop-mobile-chip-btn { min-height: 26px; padding: 2px 7px; font-size: 10.5px; }
   .shop-mobile-roster { flex: 1 1 auto; min-width: 0; }
-  .smr-counts { flex-direction: row; gap: 3px; }
   .smr-item { min-height: 30px; padding: 2px 6px 2px 3px; }
   .smr-thumb { width: 18px; height: 24px; }
   .smr-sub { display: none; }
 
-  .shop-scroll-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-    gap: 8px;
-    order: 2;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-    padding: 7px 9px;
-    align-items: start;
-  }
-  .shop-section { min-width: 0; }
-  .shop-grid {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    padding: 6px 6px;
-  }
-  .shop-slot { flex: 1 1 0; max-width: 148px; padding-top: 6px; gap: 3px; }
-  .shop-card-face { width: 68px; height: 90px; padding: 8px 4px 4px; }
   .shop-card-title-bar { font-size: 10.5px; }
-  .shop-card-meta { padding: 4px 5px; gap: 3px; }
-  .shop-item-desc { font-size: 9.5px; min-height: 22px; }
-  .shop-bottom-row { grid-template-columns: 1fr; gap: 6px; }
-  .shop-voucher-slot, .shop-packs-row { padding: 5px 6px; }
-  .voucher-card { grid-template-columns: 40px minmax(0, 1fr); padding: 5px 7px; gap: 7px; }
-  .voucher-ticket-icon { width: 40px; height: 50px; font-size: 20px; }
-  .voucher-name { font-size: 11.5px; }
-  .voucher-desc { font-size: 9.5px; }
-  .shop-packs-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .pack-shop-card { grid-template-columns: 46px minmax(0, 1fr); gap: 6px; padding: 5px 6px; }
-  .pack-cover-thumb { width: 44px; height: 58px; }
-  .pack-name { font-size: 11px; }
-  .pack-desc { font-size: 9px; -webkit-line-clamp: 2; }
-  .shop-marquee { padding: 5px 10px max(5px, env(safe-area-inset-bottom)); }
-  .reroll-btn, .next-round-btn { min-height: 38px; padding: 5px 12px; font-size: 13px; border-radius: 9px; }
   .buy-btn { min-height: 30px; padding: 3px 6px; font-size: 11px; }
 
   /* Landscape Fullscreen Pack Modal: Single-Row Choices + Full Clear 8-Card Hand */
@@ -5586,7 +5036,6 @@ html, body {
   .pack-hand-row { min-height: 70px; padding-top: 8px; }
   .pack-hand-row .playing-card { height: 64px; }
   .shop-card-face { width: 58px; height: 78px; }
-  .shop-marquee { padding: 4px 8px; }
   .reroll-btn, .next-round-btn { min-height: 34px; font-size: 12px; }
   .blind-choice { padding: 6px 8px; gap: 3px; }
   .bc-target { font-size: 15px; }

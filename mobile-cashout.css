@@ -1,0 +1,132 @@
+.cashout-toggle { display: none; }
+@media (min-width: 821px) and (min-height: 521px) {
+  .cashout-cta-amount::before { content: "+"; }
+}
+
+/* Keep the payout and score in reach even when the breakdown is long. */
+@media (max-width: 820px), (max-height: 520px) {
+  #cashout-panel {
+    display: flex;
+    flex-direction: column;
+    max-width: min(372px, 92vw);
+    padding: 17px 17px 9px;
+    gap: 0;
+    border: 1px solid #e0ba78;
+    background: radial-gradient(ellipse at top, #22615a, transparent 85%), #0a2d2b;
+    box-shadow: inset 0 0 0 4px #031b19, 0 18px 38px #001410d9;
+  }
+  .cashout-inner-frame { inset: 5px; border-radius: 11px; }
+  .cashout-col-left, .cashout-col-right { display: contents; }
+  #btn-cashout {
+    order: -1;
+    min-height: clamp(56px, 12vh, 74px);
+    border: 1px solid #ffecb8;
+    border-radius: 10px;
+    color: #3c230f;
+    background: linear-gradient(#ffe6a0, #f6bc59 70%, #efad45);
+    box-shadow: inset 0 0 0 3px #ffda8e, inset 0 0 0 4px #93551f80,
+      0 4px #98612b, 0 8px 11px #02181670;
+    font: 900 26px/1 "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+    text-shadow: 0 1px #ffedb5;
+    gap: 10px;
+  }
+  #btn-cashout:active { transform: translateY(3px); }
+  .cashout-cta-amount {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: 900 34px/1 Georgia, serif;
+  }
+  .cashout-cta-text > span,
+  .cashout-defeated-stamp,
+  .cashout-overkill-pill { display: none; }
+  .cashout-hero {
+    flex-direction: row;
+    text-align: left;
+    padding: 20px 6px 14px;
+    gap: 14px;
+  }
+  .cashout-hero-copy { align-items: flex-start; gap: 4px; }
+  .cashout-chip-wrap { width: 52px; height: 52px; }
+  .cashout-chip-seal { width: 50px; height: 50px; }
+  .cashout-eyebrow { color: var(--coin); font-size: 12px; }
+  .cashout-title {
+    font-size: 21px;
+    color: var(--ivory);
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
+  .cashout-score-strip { color: var(--muted); font-size: 14px; }
+  .cashout-score-strip strong { color: var(--ivory); }
+  #cashout-panel .cashout-ledger {
+    flex: 0 1 auto;
+    padding: 0;
+    gap: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+  }
+  .cashout-ledger-head {
+    position: relative;
+    border: 0;
+    border-top: 1px dashed #d4b77a65;
+    flex: none;
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: 13px;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  .cashout-toggle {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .cashout-ledger-head:has(:focus-visible) { outline: 2px solid var(--coin); outline-offset: -2px; }
+  .cashout-toggle + span::after {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    margin: 0 0 3px 9px;
+    transform: rotate(45deg);
+  }
+  .cashout-toggle:checked + span::after { transform: translateY(3px) rotate(-135deg); }
+  .cashout-ledger-tag { background: none; border: 0; padding: 0; font-size: 13px; }
+  .cashout-ledger-head:has(.cashout-toggle:not(:checked)) + .cashout-rows { display: none; }
+  .cashout-rows {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #69978b transparent;
+    padding: 10px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    background: var(--inset);
+    gap: 12px;
+  }
+  .cashout-line { flex: none; font-size: 14px; gap: 6px; animation: none; }
+  .cashout-row-label { white-space: normal; }
+  .cashout-row-sub { display: block; }
+  .cashout-line:has(.cashout-planet-pills) { flex-wrap: wrap; }
+  .cashout-planet-pills { margin-left: auto; }
+}
+@media (max-height: 520px) {
+  .cashout-hero { padding-block: 13px 9px; }
+  .cashout-hero-copy { gap: 2px; }
+  .cashout-title { font-size: 18px; }
+  .cashout-eyebrow { font-size: 11px; }
+  .cashout-rows { padding-block: 5px; gap: 6px; }
+}

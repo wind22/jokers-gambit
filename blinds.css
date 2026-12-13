@@ -77,10 +77,28 @@
   --disc: clamp(26px, 9 * var(--unit), 48px);
   position: relative;
   width: 33.33%;
+}
+#blinds-row button {
   display: grid;
   justify-items: center;
   align-items: center;
   gap: .4em;
+  width: 100%;
+  min-height: 44px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-shadow: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#blinds-row button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 #blinds-row li:nth-child(2) { --chip: #97450f; }
 #blinds-row li:last-child { --chip: #8f1824; }
@@ -89,6 +107,7 @@
   content: "";
   height: 1px;
   background: #f3c373b8;
+  pointer-events: none;
   top: calc(var(--disc) / 2);
   left: calc(50% + var(--disc) * .7);
   right: calc(-50% + var(--disc) * .7);
@@ -98,13 +117,17 @@
   height: var(--disc);
   filter: drop-shadow(0 1px 2px black);
 }
-#blinds-row [aria-current] { color: #fff3c4; }
-#blinds-row [aria-current] svg {
+#blinds-row [aria-pressed="true"] { color: #fff3c4; }
+#blinds-row [aria-pressed="true"] svg {
   transform: scale(1.2);
   filter: drop-shadow(0 0 5px #ffad3c);
 }
 #blinds-row li:has(~ [aria-current]) { color: #a8d0bf; --chip: #153e35; }
 #blinds-row [aria-current] ~ li { color: #dbc096; }
+#blinds-row button:active svg { transform: scale(.95); }
+@media (hover: hover) {
+  #blinds-row button:hover { color: #fff; }
+}
 
 .blind-offer {
   display: flex;
@@ -156,23 +179,38 @@
   color: #fff4d9;
 }
 .blind-terms .blind-payout { color: var(--gold); font-size: 1.95em; }
+/* Keep the route chips still when switching to the shorter inspection view. */
+.blind-decision {
+  display: grid;
+  gap: inherit;
+  width: 100%;
+}
+.blind-actions, .blind-inspection {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+}
+.blind-actions[inert] { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  /* The global short transition must not defer visibility or hit testing. */
+  .blind-decision, .blind-decision * { transition: none !important; }
+}
 .blind-bonuses { color: #ffdc95; font-weight: 600; line-height: 1.25; }
 .blind-bonuses:empty { display: none; }
 .blind-warning {
-  font-size: .92em;
+  font-size: 1.06em;
   line-height: 1.45;
   text-wrap: balance;
-  color: #c2d3c6;
-  order: 1;
+  color: #d0e1d7;
 }
-.blind-warning strong { color: #ffab95; padding-right: .75em; }
-[data-blind="2"] .blind-warning {
-  order: 0;
-  font-size: 1.06em;
-  color: #ffc7b2;
-}
-.blind-warning strong:empty { display: none; }
+.blind-warning:empty, .blind-offer [hidden] { display: none; }
+[data-blind="2"] .blind-warning { color: #ffc7b2; }
 .blind-offer button {
+  -webkit-appearance: none;
+  appearance: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: transform .15s, filter .15s;
@@ -188,7 +226,45 @@
   height: clamp(44px, 15.8 * var(--unit), 80px);
   font-size: clamp(19px, 6.5 * var(--unit), 32px);
   margin-top: .18em;
-  padding-bottom: 3px;
+  padding: 0;
+}
+/* Anchor the label and both ornaments to the same box, including in iOS WebViews. */
+.blind-poster .lacquer span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  white-space: nowrap;
+}
+#btn-preview-boss:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  color: #ffcf9f;
+  background: none;
+  border: 0;
+  min-height: 40px;
+  margin-block: -4px;
+  padding-inline: 10px;
+  font-family: inherit;
+  font-size: 1em;
+  font-weight: 600;
+}
+#btn-preview-boss svg { width: 1.1em; fill: currentColor; }
+#btn-preview-boss svg:last-child { width: .8em; }
+#btn-return-blind {
+  width: 88%;
+  min-height: clamp(44px, 14 * var(--unit), 68px);
+  margin-top: .4em;
+  color: var(--ivory);
+  font: bold 1.14em/1.3 var(--display);
+  background: #072e2b;
+  border: 1px solid var(--bronze);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 3px #061c18, inset 0 0 0 4px #bb914348;
 }
 #btn-skip-blind:not([hidden]) {
   width: 88%;
@@ -253,6 +329,9 @@
 @container (max-width: 600px) and (min-aspect-ratio: 11/10) {
   #blinds-row { inset-inline: 12% 6%; bottom: 9%; font-size: 12px; }
 }
+@container (max-aspect-ratio: 11/10) {
+  .blind-inspection .blind-warning { font-size: 1.08em; }
+}
 @container (max-height: 650px) and (max-aspect-ratio: 11/10) {
   [data-blind="0"] .blind-portrait { object-position: center 45%; }
   [data-blind="1"] .blind-portrait { object-position: center 34%; }
@@ -263,8 +342,10 @@
   .blind-poster .lacquer { margin-top: 0; }
   #blind-select-heading { font-size: 32px; }
   .blind-warning, .blind-bonuses { font-size: 11px; }
+  #btn-preview-boss:not([hidden]) { min-height: 32px; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  #blinds-row svg { transition: transform .18s, filter .18s; }
   .blind-poster { animation: poster-in .3s ease-out both; }
   @keyframes poster-in {
     from { opacity: 0; transform: translateY(7px); }

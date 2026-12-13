@@ -50,37 +50,69 @@ export function renderBlindSelect(panel, state) {
   const route = [0, 1, 2].map(i => previewBlind(state, i));
   const current = route[blindIndex];
   const { boss } = route[2];
-  const isBoss = blindIndex === 2;
   const query = selector => panel.querySelector(selector);
-  panel.dataset.blind = blindIndex;
-  query('.blind-portrait').src = `./assets/blind-${blindIndex}.webp`;
-  query('#blinds-row').innerHTML = route.map((blind, i) => {
+  const chips = query('#blinds-row');
+  chips.innerHTML = route.map((blind, i) => {
     const target = formatNum(blind.blindTarget);
-    const label = `${blind.blindName} · 目标 ${target} · 赏金 $${blind.blindReward}`;
-    return `<li title="${label}" aria-label="${label}" ${i === blindIndex ? 'aria-current="step"' : ''}>
-      ${routeChip(i, i < blindIndex)}<span>${target}</span></li>`;
+    const label = `${i === blindIndex ? '当前' : '查看'}第 ${i + 1} 关 · ${blind.blindName} · 目标 ${target} · 赏金 $${blind.blindReward}`;
+    return `<li ${i === blindIndex ? 'aria-current="step"' : ''}>
+      <button type="button" title="${label}" aria-label="${label}">
+        ${routeChip(i, i < blindIndex)}<span>${target}</span>
+      </button>
+    </li>`;
   }).join('');
-  query('.blind-ante').textContent = `底注 ${ante}${state.endless ? ' ∞' : ' / ' + state.maxAnte} · ${getStakeDef(stake).short}`;
-  query('#blind-select-heading').textContent = current.blindName;
-  query('.blind-goal').textContent = formatNum(current.blindTarget);
-  query('.blind-payout').textContent = '$' + current.blindReward;
   query('.blind-bonuses').textContent = [
     state.tempHandSizeBonus > 0 && `手牌上限 +${state.tempHandSizeBonus}`,
     state.pendingFreeRerolls > 0 && `下次免费刷新 ×${state.pendingFreeRerolls}`,
     state.pendingInvestmentBonus > 0 && `首领奖金 +$${formatNum(state.pendingInvestmentBonus)}`,
   ].filter(Boolean).join(' · ');
 
-  const warning = query('.blind-warning');
-  const title = document.createElement('strong');
-  title.textContent = isBoss ? '' : boss.name;
-  warning.replaceChildren(title, boss.desc.replace(/^终极 Boss：/, ''));
-
+  const actions = query('.blind-actions');
+  const inspection = query('.blind-inspection');
+  const rule = boss.desc.replace(/^终极 Boss：/, '').replace('本回合', '在此关');
+  actions.querySelector('.blind-warning').textContent = current.boss ? rule : '';
   const enter = query('#btn-enter-blind');
-  enter.setAttribute('aria-label', '迎战' + current.blindName);
   const skip = query('#btn-skip-blind');
-  skip.hidden = isBoss || !skipTag;
-  if (!skip.hidden) {
+  const preview = query('#btn-preview-boss');
+  const back = query('#btn-return-blind');
+  enter.setAttribute('aria-label', '迎战' + current.blindName);
+  skip.hidden = !!current.boss || !skipTag;
+  preview.hidden = !!current.boss;
+  preview.querySelector('span').textContent = `预览第 3 关 · ${boss.name}`;
+  back.textContent = `← 返回${current.blindName}`;
+  if (skipTag && !current.boss) {
     skip.title = skipTag.name + ' · ' + skipTag.desc;
     skip.querySelector('span').textContent = skipOffer(state);
   }
+
+  // Inspection is local to the poster. Never advance the run or roll a skip
+  // reward for a future blind until the player actually reaches it.
+  const buttons = [...chips.querySelectorAll('button')];
+  function show(index) {
+    const blind = route[index];
+    const inspecting = index !== blindIndex;
+    panel.dataset.blind = index;
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    query('.blind-portrait').src = `./assets/blind-${index}.webp`;
+    query('.blind-ante').textContent = inspecting
+      ? `第 ${index + 1} 关 · ${index < blindIndex ? '已结束' : blind.boss ? '首领预览' : '关卡预览'}`
+      : `底注 ${ante}${state.endless ? ' ∞' : ' / ' + state.maxAnte} · ${getStakeDef(stake).short}`;
+    query('#blind-select-heading').textContent = blind.blindName;
+    query('.blind-goal').textContent = formatNum(blind.blindTarget);
+    query('.blind-payout').textContent = '$' + blind.blindReward;
+    actions.toggleAttribute('inert', inspecting);
+    inspection.hidden = !inspecting;
+    inspection.querySelector('.blind-warning').textContent = blind.boss
+      ? rule : index > blindIndex ? '可跳过，抵达时揭晓奖励' : '';
+  }
+  buttons.forEach((button, i) => button.onclick = () => show(i));
+  preview.onclick = () => {
+    show(2);
+    buttons[2].focus({ preventScroll: true });
+  };
+  back.onclick = () => {
+    show(blindIndex);
+    buttons[blindIndex].focus({ preventScroll: true });
+  };
+  show(blindIndex);
 }

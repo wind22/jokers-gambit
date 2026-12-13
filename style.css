@@ -1057,21 +1057,6 @@ html, body {
     opacity 0.16s ease;
 }
 
-.playing-card.deal-in {
-  animation: cardDealIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes cardDealIn {
-  0% {
-    opacity: 0;
-    transform: translate3d(32px, 44px, 0) scale(0.84) rotate(10deg);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, var(--fan-y, 0px), 0) rotate(var(--fan-rot, 0deg));
-  }
-}
-
 .playing-card.played-enter {
   animation: cardPlaySlam 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

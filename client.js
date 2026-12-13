@@ -23,6 +23,7 @@ import {
   VOUCHER_CATALOG,
 } from './logic.js';
 import { previewBlind, renderBlindSelect } from './blinds.js';
+import { createHandMotion, measureHand } from './hand-motion.js';
 import { renderVoucherArt } from './shop-art.js';
 import { BalatroAudio } from './audio.js';
 import { VfxEngine, formatNum } from './vfx.js';
@@ -1385,7 +1386,6 @@ function syncPlayingCardEl(btn, card, keyIndex = -1, interactive = true) {
   if (isDebuffed) classes.push('debuffed');
   if (card.enhancement) classes.push(`enh-${card.enhancement}`);
   if (selected) classes.push('selected');
-  if (btn.classList.contains('deal-in')) classes.push('deal-in');
   if (btn.classList.contains('tarot-flash')) classes.push('tarot-flash');
   btn.className = classes.join(' ');
 
@@ -2148,15 +2148,28 @@ function renderSidebar(preview) {
 
 // ===== Hand Render with DOM Reconciliation + Curved Fan Arc =====
 const handDomMap = new Map();
+const handMotion = createHandMotion(el, audio);
+REDUCED_MOTION_MQ?.addEventListener?.('change', handMotion.settle);
 
-function renderHand(customCards = null, preview = null) {
-  const inBlind = (state.screen === 'blind' && !state.result) || customCards !== null;
+function renderHand(customCards = null, preview = null, action = '') {
+  handMotion.settle();
+  const inBlind = hasStarted && ((state.screen === 'blind' && !state.result) || customCards !== null);
   el.handArea.classList.toggle('hidden', !inBlind);
-  if (!inBlind) return;
+  if (!inBlind) {
+    // Card IDs repeat when the next blind shuffles the same deck.
+    if (handDomMap.size) {
+      handDomMap.clear();
+      el.handCardsRow.replaceChildren();
+    }
+    return;
+  }
 
   const cardsToShow = customCards || state.hand;
   const interactive = customCards === null;
   const liveUids = new Set(cardsToShow.map(c => c.uid));
+  const changed = liveUids.size !== handDomMap.size || cardsToShow.some(c => !handDomMap.has(c.uid));
+  const before = changed && !skipScoring && !prefersReducedMotion() && el.handCardsRow.animate
+    ? measureHand(el.handCardsRow) : null;
 
   for (const [uid, node] of handDomMap) {
     if (!liveUids.has(uid)) {
@@ -2173,14 +2186,6 @@ function renderHand(customCards = null, preview = null) {
     const isNew = !node;
     if (isNew) {
       node = buildPlayingCardEl(card, interactive ? i : -1, interactive);
-      if (!prefersReducedMotion()) {
-        node.classList.add('deal-in');
-        node.style.animationDelay = `${Math.min(i, 8) * 26}ms`;
-        setTimeout(() => {
-          node.classList.remove('deal-in');
-          node.style.animationDelay = '';
-        }, 360 + Math.min(i, 8) * 26);
-      }
       handDomMap.set(card.uid, node);
     } else {
       syncPlayingCardEl(node, card, interactive ? i : -1, interactive);
@@ -2219,6 +2224,7 @@ function renderHand(customCards = null, preview = null) {
     const rightCard = state.hand[selIndices[1]];
     el.handDeathPreview.textContent = `💀 死神：左 [${formatCardShort(leftCard)}] → 变右 [${formatCardShort(rightCard)}]`;
   }
+  if (before) handMotion.play(before, action === 'discard' || action === 'refill', animSpeed);
 }
 
 // ===== Shop, Pack, Cashout & Blind Select Rendering =====
@@ -4054,7 +4060,7 @@ function processNewEvents() {
   }
 }
 
-function renderAll() {
+function renderAll(action = '') {
   audio.setBossMode(!!state.boss);
   const preview = state.screen === 'blind' && !isAnimating && state.selectedUids.length
     ? getHandPreview(state)
@@ -4063,7 +4069,7 @@ function renderAll() {
   renderJokers();
   renderConsumables();
   renderCenterStage(preview);
-  renderHand(null, preview);
+  renderHand(null, preview, action);
   renderEndOverlay();
   deckViewer.update(state);
   recordProfileFromState(state, false);
@@ -4321,8 +4327,8 @@ async function playHandAnimated() {
   }
 
   isAnimating = false;
+  renderAll('refill');
   skipScoring = false;
-  renderAll();
 }
 
 function dispatch(action) {
@@ -4333,7 +4339,7 @@ function dispatch(action) {
     recordProfileFromState(state, true);
     clearSavedRun();
   }
-  renderAll();
+  renderAll(action.type);
 }
 
 function syncSpeedButton() {
@@ -4347,6 +4353,7 @@ function syncSpeedButton() {
 
 // ===== Event Wiring =====
 function resetDomPools() {
+  handMotion.settle();
   handDomMap.clear();
   jokerDomMap.clear();
   el.handCardsRow.innerHTML = '';
@@ -4603,6 +4610,7 @@ window.addEventListener('keydown', handleGlobalAudioUnlock, { capture: true, pas
 function returnToTitleMenu() {
   if (isAnimating) return;
   closeMobileMenu();
+  handMotion.settle();
   audio.playDeal();
   hasStarted = false;
   hidePopover();

@@ -165,29 +165,57 @@
   --fan-rot: 0deg !important;
 }
 
-:is(.hand-cards-row, .played-cards-row) .playing-card {
+:is(.hand-cards-row, .played-cards-row, .hand-flight) .playing-card {
   container-type: inline-size;
   padding: clamp(3px, .4vw, 6px);
   border-radius: 8px;
 }
 
-:where([data-card-skin="classic"]) :is(.hand-cards-row, .played-cards-row) .playing-card:not([class*="enh-"], .debuffed, .has-face-art, .selected) {
+:where([data-card-skin="classic"]) :is(.hand-cards-row, .played-cards-row, .hand-flight) .playing-card:not([class*="enh-"], .debuffed, .has-face-art, .selected) {
   background: linear-gradient(145deg, #fffdf5, #f7edd9);
   border-color: #f4e9ce;
   box-shadow: inset 0 0 0 1px #c9ac7666, 0 2px #ac9974, 0 8px 13px #010f1469;
 }
 
-:is(.hand-cards-row, .played-cards-row) .card-corner {
+:is(.hand-cards-row, .played-cards-row, .hand-flight) .card-corner {
   width: 24cqw;
   font-family: Georgia, "Times New Roman", serif;
   line-height: .96;
 }
 
-:is(.hand-cards-row, .played-cards-row) .card-rank { font-size: clamp(13px, 29cqw, 26px); }
-:is(.hand-cards-row, .played-cards-row) .card-suit-sm { font-size: clamp(10px, 21cqw, 18px); }
-:is(.hand-cards-row, .played-cards-row) .card-center-pip { font-size: clamp(15px, 55cqw, 48px); }
+:is(.hand-cards-row, .played-cards-row, .hand-flight) .card-rank { font-size: clamp(13px, 29cqw, 26px); }
+:is(.hand-cards-row, .played-cards-row, .hand-flight) .card-suit-sm { font-size: clamp(10px, 21cqw, 18px); }
+:is(.hand-cards-row, .played-cards-row, .hand-flight) .card-center-pip { font-size: clamp(15px, 55cqw, 48px); }
 .hand-cards-row .card-seal { width: min(28cqw, 23px); height: min(28cqw, 23px); }
 .hand-cards-row .card-key-hint { color: #514a3e; font-weight: 700; }
+
+/* Animation copies have two back-to-back faces and never enter the hand grid. */
+.hand-flight {
+  position: absolute;
+  z-index: 19;
+  transform-style: preserve-3d;
+}
+.hand-flight, .hand-flight * { pointer-events: none; }
+.hand-flight > .playing-card, .hand-flight > .dv-card-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  transform: none;
+  transition: none;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.hand-flight > .dv-card-back {
+  transform: rotateY(180deg);
+  border-radius: 8px;
+  box-shadow: 0 5px 12px #03120f66, inset 0 0 0 1px #edc780;
+}
+.hand-flight :is(.card-glare, .card-key-hint) { display: none; }
+@media (max-width: 820px), (max-height: 520px) {
+  .hand-flight > .playing-card { padding: 3px; }
+}
 
 @container (max-width: 52px) {
   .playing-card .card-enh-tag { font-size: 8px; padding: 1px; top: 2px; right: 1px; }

@@ -491,9 +491,9 @@
 }
 .court-pips i { position: absolute; font-style: normal; translate: -50% -50%; }
 @container (min-width: 56px) {
-  :is(.hand-cards-row, .played-cards-row) .court-pips { display: block; }
-  :is(.hand-cards-row, .played-cards-row) .card-center-pip:has(+ .court-pips) { display: none; }
-  [data-card-skin="court"] :is(.hand-cards-row, .played-cards-row) .card-corner {
+  :is(.hand-cards-row, .played-cards-row, .hand-flight) .court-pips { display: block; }
+  :is(.hand-cards-row, .played-cards-row, .hand-flight) .card-center-pip:has(+ .court-pips) { display: none; }
+  [data-card-skin="court"] :is(.hand-cards-row, .played-cards-row, .hand-flight) .card-corner {
     width: 14cqw;
     line-height: 1;
   }
